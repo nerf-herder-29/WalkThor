@@ -147,6 +147,9 @@ object ArtAccounts {
         if (GameArt.Kind.COVER in kinds) best("box-2D")?.let { out[GameArt.Kind.COVER] = it }
         if (GameArt.Kind.HERO in kinds) (best("fanart") ?: best("ss"))?.let { out[GameArt.Kind.HERO] = it }
         if (GameArt.Kind.LOGO in kinds) (best("wheel-hd") ?: best("wheel"))?.let { out[GameArt.Kind.LOGO] = it }
+        // A scan of its disc, cartridge or card.
+        if (GameArt.Kind.MEDIA in kinds) best("support-2D")?.let { out[GameArt.Kind.MEDIA] = it }
+        GameInfo.markMedia(c, rom.id)
         return out
     }
 }

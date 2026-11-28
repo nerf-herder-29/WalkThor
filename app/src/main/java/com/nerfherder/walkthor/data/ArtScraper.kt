@@ -164,7 +164,11 @@ object ArtScraper {
             GameInfo.load(c)
             val wanted = roms.filter {
                 RomLibrary.isGame(it) && it.system != PinnedShortcuts.SYSTEM &&
-                    (kinds.any { k -> !art.has(it, k) } || (infos && RomLibrary.system(it.system)?.screenScraperId?.let { id -> id > 0 } == true && !GameInfo.checked(c, it.id)))
+                    (kinds.any { k -> !art.has(it, k) } ||
+                        // PC games: from Steam's store.
+                        (it.system in PC && !GameInfo.checked(c, it.id)) ||
+                        (infos && RomLibrary.system(it.system)?.screenScraperId?.let { id -> id > 0 } == true &&
+                            (!GameInfo.checked(c, it.id) || (!GameInfo.mediaChecked(c, it.id) && !art.has(it, GameArt.Kind.MEDIA)))))
             }
             var descriptions = 0
             var covers = 0
@@ -186,8 +190,9 @@ object ArtScraper {
                                 // The sites with your accounts first (icons, heroes, logos), then the free ones.
                                 val knewIt = GameInfo.get(c, rom.id)?.description != null
                                 val fromAccounts = if (accounts) runCatching { fetchAccounts(c, art, rom, kinds) }.getOrDefault(emptyMap()) else emptyMap()
-                                if (!knewIt && GameInfo.get(c, rom.id)?.description != null) synchronized(this@ArtScraper) { descriptions++ }
                                 val got = runCatching { fetch(c, art, rom, heroes, listings) }.getOrDefault(0 to 0)
+                                if (rom.system in PC && !GameInfo.checked(c, rom.id)) runCatching { steamInfo(c, rom) }
+                                if (!knewIt && GameInfo.get(c, rom.id)?.description != null) synchronized(this@ArtScraper) { descriptions++ }
                                 synchronized(this@ArtScraper) {
                                     covers += got.first + (fromAccounts[GameArt.Kind.COVER] ?: 0)
                                     shots += got.second + (fromAccounts[GameArt.Kind.HERO] ?: 0)
@@ -238,15 +243,17 @@ object ArtScraper {
             }
             art.refresh()
         }
-        if (sgdbStop == null && ArtAccounts.hasSteamGridDb(c) && missing().isNotEmpty()) {
+        if (sgdbStop == null && ArtAccounts.hasSteamGridDb(c) && (missing() - GameArt.Kind.MEDIA).isNotEmpty()) {
             try {
                 val steam = if (rom.system == "windows") steamId(c, rom) else null
-                take(ArtAccounts.steamGridDb(c, rom, steam, missing()))
+                take(ArtAccounts.steamGridDb(c, rom, steam, missing() - GameArt.Kind.MEDIA))
             } catch (e: ArtAccounts.Stop) { sgdbStop = e.message }
         }
-        if (ssStop == null && ArtAccounts.hasScreenScraper(c) && (missing().isNotEmpty() || !GameInfo.checked(c, rom.id))) {
+        val askMedia = !GameInfo.mediaChecked(c, rom.id) && !art.has(rom, GameArt.Kind.MEDIA)
+        val ssKinds = (missing() - GameArt.Kind.MEDIA) + (if (askMedia) setOf(GameArt.Kind.MEDIA) else emptySet())
+        if (ssStop == null && ArtAccounts.hasScreenScraper(c) && (ssKinds.isNotEmpty() || !GameInfo.checked(c, rom.id))) {
             try {
-                ssGate.withPermit { take(ArtAccounts.screenScraper(c, rom, missing())) }
+                ssGate.withPermit { take(ArtAccounts.screenScraper(c, rom, ssKinds)) }
             } catch (e: ArtAccounts.Stop) { ssStop = e.message }
         }
         return got
@@ -259,8 +266,8 @@ object ArtScraper {
         val safe = base.replace(Regex("""[\\/:*?"<>|]"""), "_")
         var covers = 0
         var shots = 0
-        if (rom.system == "windows") {
-            val id = steamId(c, rom) ?: return 0 to 0
+        if (rom.system in PC) {
+            val id = steamId(c, rom) ?: steamSearch(rom) ?: return 0 to 0
             if (!art.has(rom, GameArt.Kind.COVER)) {
                 val f = File(dir, "COVER/$safe.jpg")
                 if (download(listOf(
@@ -375,6 +382,43 @@ object ArtScraper {
     }
 
     /** The Steam id in a PC game's shortcut file, if it has one. */
+    /** PC games' systems: their pictures and descriptions come from Steam. */
+    private val PC = setOf("windows", "pc", "dos")
+
+    private fun getText(url: String): String? = runCatching {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 15_000
+            conn.readTimeout = 25_000
+            conn.setRequestProperty("User-Agent", AGENT)
+            if (conn.responseCode != 200) null else conn.inputStream.use { it.readBytes().decodeToString() }
+        } finally { conn.disconnect() }
+    }.getOrNull()
+
+    private val searched = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** The Steam game whose name is clearly the game's, by searching Steam's store. */
+    private fun steamSearch(rom: Rom): String? {
+        searched[rom.id]?.let { return it.ifEmpty { null } }
+        val body = getText("https://store.steampowered.com/api/storesearch/?l=english&cc=US&term=" + java.net.URLEncoder.encode(rom.title, "UTF-8"))
+        val items = runCatching { org.json.JSONObject(body ?: "").getJSONArray("items") }.getOrNull()
+        val want = Matcher.words(rom.title).toSet()
+        val best = items?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }
+            ?.maxByOrNull { Matcher.closeness(want, Matcher.words(it.optString("name")).toSet()) }
+            ?.takeIf { Matcher.closeness(want, Matcher.words(it.optString("name")).toSet()) >= 0.8f }
+            ?.optInt("id")?.takeIf { it > 0 }?.toString()
+        searched[rom.id] = best.orEmpty()
+        return best
+    }
+
+    /** A PC game's description and details from its Steam store page. */
+    private suspend fun steamInfo(c: Context, rom: Rom) {
+        val id = steamId(c, rom) ?: steamSearch(rom) ?: run { GameInfo.put(c, rom.id, null); return }
+        val body = getText("https://store.steampowered.com/api/appdetails?l=english&appids=$id") ?: return
+        val data = runCatching { org.json.JSONObject(body).getJSONObject(id).takeIf { it.optBoolean("success") }?.getJSONObject("data") }.getOrNull()
+        GameInfo.put(c, rom.id, data?.let { GameInfo.fromSteam(it) })
+    }
+
     private suspend fun steamId(c: Context, rom: Rom): String? {
         if (!rom.file.endsWith(".steam", true) && !rom.file.endsWith(".steamappid", true)) return null
         val uri = RomLibrary.get(c).document(rom) ?: return null

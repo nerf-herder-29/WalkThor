@@ -26,6 +26,8 @@ class GameArt private constructor(private val context: Context) {
         /** The big picture behind the top screen. */
         HERO(listOf("fanart", "hero", "heroes", "background", "backgrounds", "screenshots", "screenshot", "screen", "snap", "snaps", "titlescreens", "titlescreen", "titles", "title")),
         LOGO(listOf("marquees", "marquee", "wheel", "logos", "logo", "clearlogo")),
+        /** The game's disc, cartridge or card, as a picture (ES-DE's "physicalmedia"). */
+        MEDIA(listOf("physicalmedia", "discs", "disc", "cartridges", "cartridge", "carts", "cart", "labels")),
         ;
         fun rank(word: String) = words.indexOf(word)
     }
@@ -240,6 +242,7 @@ class GameArt private constructor(private val context: Context) {
             Kind.COVER -> listOf(Kind.COVER)
             Kind.HERO -> listOf(Kind.HERO, Kind.COVER)
             Kind.LOGO -> listOf(Kind.LOGO)
+            Kind.MEDIA -> listOf(Kind.MEDIA)
         }
         for (k in kinds) {
             val files = index[rom.system]?.get(k)

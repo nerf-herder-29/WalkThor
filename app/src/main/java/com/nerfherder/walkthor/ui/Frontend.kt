@@ -112,6 +112,8 @@ data class Spotlight(
     val favorite: Boolean,
     /** What ScreenScraper says about it: year, developer, genre, players. */
     val info: com.nerfherder.walkthor.data.GameInfo.Info? = null,
+    /** A picture of its disc, cartridge or card, if there is one. */
+    val media: Uri? = null,
 )
 
 object Frontend {
@@ -515,6 +517,7 @@ fun FrontendScreen(
             hero = art.picture(rom, GameArt.Kind.HERO),
             cover = art.picture(rom, GameArt.Kind.COVER),
             logo = art.picture(rom, GameArt.Kind.LOGO),
+            media = art.picture(rom, GameArt.Kind.MEDIA),
             info = com.nerfherder.walkthor.data.GameInfo.get(context, rom.id),
             description = com.nerfherder.walkthor.data.GameInfo.get(context, rom.id)?.description ?: art.description(rom),
             lastPlayed = GamePlays.whenText(GamePlays.lastPlayed(context, rom)),
@@ -530,18 +533,14 @@ fun FrontendScreen(
         scope.launch {
             // The ripple: rings spread out, the others are pushed away, the top screen sweeps and fades.
             launchAnim.snapTo(0f)
-            val ripple = launch {
-                launchAnim.animateTo(1f, androidx.compose.animation.core.tween(1250, easing = androidx.compose.animation.core.LinearEasing))
-            }
-            kotlinx.coroutines.delay(600)
+            // The whole animation first, then the game.
+            launchAnim.animateTo(1f, androidx.compose.animation.core.tween(1250, easing = androidx.compose.animation.core.LinearEasing))
             val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.topDisplay(context) }.getOrNull())
             if (error != null) {
-                ripple.cancel()
                 launchAnim.snapTo(0f)
                 Frontend.launching.value = null
                 launchError = error
             } else {
-                ripple.join()
                 // Back to normal shortly (the game is up by now; if it isn't, the games come back).
                 kotlinx.coroutines.delay(1500)
                 launchAnim.snapTo(0f)
@@ -566,6 +565,19 @@ fun FrontendScreen(
         // By time: start on the latest, or most played. Otherwise stay on the same game.
         if (next == Arrange.RECENT || next == Arrange.MOST) selectedId = null
     }
+    /** One game along within the group you're in, wrapping round inside it. */
+    fun stepInGroup(dir: Int) {
+        if (shown.isEmpty()) return
+        val keys = groupsOf(shown)
+        val at = selected.coerceIn(0, shown.lastIndex)
+        var start = at; while (start > 0 && keys[start - 1] == keys[at]) start--
+        var end = at; while (end < shown.lastIndex && keys[end + 1] == keys[at]) end++
+        val i = if (dir > 0) (if (at < end) at + 1 else start) else (if (at > start) at - 1 else end)
+        if (i != at) select(i)
+    }
+    val triggerRepeat = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+    val stepRef = androidx.compose.runtime.rememberUpdatedState<(Int) -> Unit> { d -> stepInGroup(d) }
+    fun stepNow(d: Int) = stepRef.value(d)
     fun moveShelf(by: Int) {
         shelfIndex = (shelfIndex + by + shelves.size) % shelves.size
         selectedId = null
@@ -579,6 +591,11 @@ fun FrontendScreen(
             if (k.action == KeyEvent.ACTION_DOWN && query.isNotBlank()) { query = ""; bTaken = true; return true }
             if (k.action == KeyEvent.ACTION_UP && bTaken) { bTaken = false; return true }
             return false
+        }
+        // Letting go of L2 / R2 stops them.
+        if (k.action == KeyEvent.ACTION_UP && (k.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || k.keyCode == KeyEvent.KEYCODE_BUTTON_R2)) {
+            triggerRepeat[0]?.cancel(); triggerRepeat[0] = null
+            return true
         }
         if (k.action != KeyEvent.ACTION_DOWN) return k.keyCode in HANDLED
         val rom = shown.getOrNull(selected)
@@ -602,17 +619,22 @@ fun FrontendScreen(
                 com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                 menuFor = it
             }
-            // L2 / R2: the previous or next group (letter, system, or time); R3 the next, round and round.
-            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_THUMBR -> if (shown.isNotEmpty()) {
+            // L2 / R2: the previous or next game in this group (held, they keep going).
+            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2 -> if (k.repeatCount == 0) {
+                val dir = if (k.keyCode == KeyEvent.KEYCODE_BUTTON_R2) 1 else -1
+                stepInGroup(dir)
+                triggerRepeat[0]?.cancel()
+                triggerRepeat[0] = scope.launch {
+                    kotlinx.coroutines.delay(380)
+                    while (true) { stepNow(dir); kotlinx.coroutines.delay(110) }
+                }
+            }
+            // R3: the next group (letter, system or time), round and round.
+            KeyEvent.KEYCODE_BUTTON_THUMBR -> if (shown.isNotEmpty() && k.repeatCount == 0) {
                 val keys = groupsOf(shown)
                 val here = keys.getOrElse(selected) { keys[0] }
-                fun startOf(j: Int): Int { var x = j; while (x > 0 && keys[x - 1] == keys[j]) x--; return x }
-                val i = when (k.keyCode) {
-                    KeyEvent.KEYCODE_BUTTON_L2 -> startOf(selected).let { st -> if (st > 0) startOf(st - 1) else -1 }
-                    else -> (selected + 1 until shown.size).firstOrNull { keys[it] != here }
-                        ?: if (k.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) 0 else -1
-                }
-                if (i >= 0 && i != selected) select(i)
+                val i = (selected + 1 until shown.size).firstOrNull { keys[it] != here } ?: 0
+                if (i != selected) select(i)
             }
             // L3: the next way of arranging the cloud.
             KeyEvent.KEYCODE_BUTTON_THUMBL -> if (k.repeatCount == 0) nextArrange()
@@ -734,14 +756,39 @@ fun FrontendScreen(
                                 }
                             }
                         }
-                        // How the cloud is arranged: tap (or L3) for the next way; R3 the next group.
+                        // The chosen game's name, under the cloud, and what the arrangement goes by.
+                        shown.getOrNull(selected)?.let { rom ->
+                            val detail = when (arrange) {
+                                Arrange.AZ -> null
+                                Arrange.SYSTEM -> systemName(rom.system) + " · " + shown.count { it.system == rom.system }.let { n -> if (n == 1) "1 game" else "$n games" }
+                                Arrange.RECENT -> GamePlays.whenText(GamePlays.lastPlayed(context, rom))?.let { "Played $it" } ?: "Not played yet"
+                                Arrange.MOST -> GamePlays.timeText(GamePlays.playTime(context, rom))?.let { "$it played" } ?: "Not played yet"
+                            }
+                            Column(
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC07080B))))
+                                    .fillMaxWidth()
+                                    .padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = if (query.isBlank()) 34.dp else 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    rom.title,
+                                    color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                if (detail != null) Text(
+                                    detail, color = frontAccent(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                )
+                            }
+                        }
+                        // How the cloud is arranged, at the bottom: tap (or L3) for the next way; R3 the next group.
                         if (query.isBlank()) Row(
-                            Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 10.dp)
+                            Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(Color(0x12FFFFFF))
-                                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(50))
                                 .clickable { nextArrange() }
-                                .padding(start = 12.dp, end = 7.dp, top = 6.dp, bottom = 6.dp),
+                                .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text("Arrange", color = Color(0xFF8A847B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -756,35 +803,8 @@ fun FrontendScreen(
                         if (query.isBlank()) Text(
                             "R3: next ${arrange.groupWord}",
                             color = Color(0xFF8A847B), fontSize = 11.sp,
-                            modifier = Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 15.dp),
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp),
                         )
-                        // The chosen game's name, under the cloud, and what the arrangement goes by.
-                        shown.getOrNull(selected)?.let { rom ->
-                            val detail = when (arrange) {
-                                Arrange.AZ -> null
-                                Arrange.SYSTEM -> systemName(rom.system) + " · " + shown.count { it.system == rom.system }.let { n -> if (n == 1) "1 game" else "$n games" }
-                                Arrange.RECENT -> GamePlays.whenText(GamePlays.lastPlayed(context, rom))?.let { "Played $it" } ?: "Not played yet"
-                                Arrange.MOST -> GamePlays.timeText(GamePlays.playTime(context, rom))?.let { "$it played" } ?: "Not played yet"
-                            }
-                            Column(
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC07080B))))
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp, vertical = 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    rom.title,
-                                    color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                )
-                                if (detail != null) Text(
-                                    detail, color = frontAccent(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -929,7 +949,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     // A game with a disc, cartridge or card: that goes in.
     val media = spot?.let { mediaFor(it.rom.system) }
     if (launching != null && spot != null && media != null) {
-        MediaLaunch(media, spot.cover, spot.rom.title, spot.rom.system, launching!!)
+        MediaLaunch(media, spot.cover, spot.rom.title, spot.rom.system, launching!!, spot.media)
     } else launching?.let { t ->
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             val sweep = (t / 0.8f).coerceIn(0f, 1f)

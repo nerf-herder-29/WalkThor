@@ -26,6 +26,8 @@ object GameInfo {
     val version = MutableStateFlow(0)
 
     private val known = HashMap<String, Info?>()
+    /** Games ScreenScraper has been asked for a picture of their disc or cartridge. */
+    private val mediaAsked = HashSet<String>()
     private var loaded = false
     private var dirty = false
 
@@ -35,6 +37,7 @@ object GameInfo {
     fun load(c: Context) {
         if (loaded) return
         loaded = true
+        runCatching { File(c.applicationContext.filesDir, "game-media-asked.txt").takeIf { it.exists() }?.readLines()?.let { mediaAsked += it } }
         runCatching {
             val f = file(c)
             if (!f.exists()) return
@@ -56,6 +59,12 @@ object GameInfo {
     @Synchronized
     fun checked(c: Context, id: String): Boolean { load(c); return known.containsKey(id) }
 
+    @Synchronized
+    fun mediaChecked(c: Context, id: String): Boolean { load(c); return id in mediaAsked }
+
+    @Synchronized
+    fun markMedia(c: Context, id: String) { load(c); if (mediaAsked.add(id)) dirty = true }
+
     /** What ScreenScraper said about [id] (null: it doesn't know the game). */
     @Synchronized
     fun put(c: Context, id: String, info: Info?) {
@@ -76,7 +85,10 @@ object GameInfo {
                     i.developer?.let { put("dev", it) }; i.genre?.let { put("g", it) }; i.players?.let { put("p", it) }
                 })
             }
-            o.toString()
+            o.toString() to mediaAsked.joinToString("\n")
+        }.let { (json, asked) ->
+            runCatching { File(c.applicationContext.filesDir, "game-media-asked.txt").writeText(asked) }
+            json
         }
         runCatching {
             val f = file(c)
@@ -85,6 +97,23 @@ object GameInfo {
             tmp.renameTo(f)
         }
         version.value++
+    }
+
+    /** Steam's store page for a game ("data" of appdetails) as an [Info]. */
+    fun fromSteam(data: JSONObject): Info {
+        val desc = data.optString("short_description").takeIf { it.isNotBlank() }?.let {
+            android.text.Html.fromHtml(it, android.text.Html.FROM_HTML_MODE_LEGACY).toString().replace(Regex("\\s+"), " ").trim()
+        }
+        val year = data.optJSONObject("release_date")?.optString("date")?.let { Regex("(19|20)\\d\\d").find(it)?.value }
+        val dev = data.optJSONArray("developers")?.optString(0)?.trim()?.ifEmpty { null }
+        val genre = data.optJSONArray("genres")?.optJSONObject(0)?.optString("description")?.trim()?.ifEmpty { null }
+        val cats = data.optJSONArray("categories")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("description") } }.orEmpty()
+        val players = when {
+            cats.any { "Multi-player" in it || "Co-op" in it || "PvP" in it } -> "Multiplayer"
+            cats.any { "Single-player" in it } -> "1 player"
+            else -> null
+        }
+        return Info(desc, year, dev, genre, players)
     }
 
     /** ScreenScraper's game ("jeu") as an [Info], in English where it has a choice. */
