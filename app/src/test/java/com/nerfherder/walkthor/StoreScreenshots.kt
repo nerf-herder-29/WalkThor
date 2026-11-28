@@ -877,6 +877,70 @@ class StoreScreenshots {
         shot("42-settings-top")
     }
 
+    private fun sampleUpdates() {
+        val U = com.nerfherder.walkthor.data.Updates
+        val now = System.currentTimeMillis()
+        U.entries.value = listOf(
+            U.Entry("app.eden", "Eden", "0.0.4", "https://github.com/eden", latest = "0.0.5", state = U.State.UPDATE, published = now - 2 * 86_400_000L, apkSize = 48_000_000L,
+                notes = "Faster shader building, fixes for flickering in several games, and better controller hot-plugging."),
+            U.Entry(U.DOLPHIN_PKG, "Dolphin", "2509", U.DOLPHIN_PAGE, latest = "2512", state = U.State.UPDATE, published = now - 5 * 86_400_000L, apkSize = 31_000_000L,
+                notes = "Improved texture loading and a new option for widescreen hacks."),
+            U.Entry("xyz.armsx2", "ARMSX2", "1.0.6", "https://github.com/armsx2", latest = "1.0.6", state = U.State.UP_TO_DATE, published = now - 12 * 86_400_000L),
+            U.Entry("com.pokedaisy.app", "PokeDaisy", "1.6.3", U.POKEDAISY_PAGE, latest = "1.6.3", state = U.State.UP_TO_DATE, published = now - 9 * 86_400_000L),
+            U.Entry("app.gamenative", "GameNative", "0.9.2", "https://github.com/utkarshdalal/GameNative", latest = "0.9.2", state = U.State.UP_TO_DATE, published = now - 20 * 86_400_000L),
+            U.Entry(app.packageName, "WalkThor", "2.0.0", U.WALKTHOR_PAGE, latest = "2.0.0", state = U.State.UP_TO_DATE, published = now - 3_600_000L),
+        )
+        U.checkedAt.value = now - 4 * 60_000L
+        U.offline.value = false
+    }
+
+    @Test
+    fun updatesTab() {
+        app.getSharedPreferences("updates", android.content.Context.MODE_PRIVATE).edit().putLong("checkedAt", System.currentTimeMillis()).apply()
+        content {
+            androidx.compose.foundation.layout.Column {
+                com.nerfherder.walkthor.ui.MainTabBar(com.nerfherder.walkthor.ui.MainTab.Updates, {}, onSearch = null)
+                com.nerfherder.walkthor.ui.UpdatesScreen(header = false)
+            }
+        }
+        settle()
+        Thread.sleep(600)
+        sampleUpdates()
+        settle()
+        shot("44-updates-tab")
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun updatesTop() {
+        content { com.nerfherder.walkthor.ui.UpdatesExplainer() }
+        settle()
+        sampleUpdates()
+        settle()
+        shot("45-updates-top")
+    }
+
+    private fun settingsTab(section: com.nerfherder.walkthor.ui.SettingsSection, name: String) {
+        com.nerfherder.walkthor.SwipeLauncher.prefs(app).edit().putBoolean("aynButton", true).apply()
+        content {
+            androidx.compose.foundation.layout.Column {
+                com.nerfherder.walkthor.ui.MainTabBar(com.nerfherder.walkthor.ui.MainTab.Settings(section), {}, onSearch = null)
+                LibraryScreen(
+                    startInSettings = section, settingsOnly = true, settingsInTabs = true,
+                    books = shelf, alwaysBottom = true, swipeToOpen = true, swipeNeedsPermission = false, actions = actions(),
+                )
+            }
+        }
+        settle()
+        shot(name)
+    }
+
+    @Test
+    fun controllersTab() = settingsTab(com.nerfherder.walkthor.ui.SettingsSection.CONTROLLERS, "46-controllers-tab")
+
+    @Test
+    fun shortcutsTab() = settingsTab(com.nerfherder.walkthor.ui.SettingsSection.SHORTCUTS, "47-shortcuts-tab")
+
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun libraryTop() {
