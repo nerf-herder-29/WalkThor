@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- WalkThor's games cloud, in one colour (for themed icons): the highlighted game in the middle, ringed in teal, with its
+         neighbours around it and more beyond the edge. Scaled so the whole design sits in the
+         part of an adaptive icon that shows. -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.72" android:scaleY="0.72">
+<path android:fillColor="#FFFFFFFF" android:pathData="M44.50,23.00 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M71.35,38.50 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M71.35,69.50 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M44.50,85.00 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M17.65,69.50 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M17.65,38.50 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M73.50,10.70 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M98.50,54.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M73.50,97.30 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M23.50,97.30 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M-1.50,54.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M23.50,10.70 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
+<path android:fillColor="#FFFFFFFF" android:pathData="M39.00,54.00 a15.00,15.00 0 1,0 30.00,0 a15.00,15.00 0 1,0 -30.00,0 Z"/>
+<path android:strokeColor="#FFFFFFFF" android:strokeWidth="3" android:fillColor="#00000000" android:pathData="M35.50,54.00 a18.50,18.50 0 1,0 37.00,0 a18.50,18.50 0 1,0 -37.00,0 Z"/>
+    </group>
+</vector>
