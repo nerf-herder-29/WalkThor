@@ -279,8 +279,20 @@ fun BubbleCloud(
                     fade = 1f - g
                 }
             }
+            // Going between Games and Apps: scattering out (outer rings first), or flying in
+            // from the edges (outer rings first, the middle last).
+            val sc = CloudSwap.scatter.floatValue
+            if (sc != 0f) {
+                val dn = (d / 4f).coerceAtMost(1f)
+                val e = if (sc > 0f) ((sc - (1f - dn) * 0.3f) / 0.7f).coerceIn(0f, 1f).let { it * it }
+                else ((-sc - dn * 0.3f) / 0.7f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }
+                push += e * 7f
+                fade *= 1f - e
+                s *= 1f - 0.35f * e
+            }
+            // The middle bubble has no "outward": it goes up.
             val px = if (d > 0.001f) vx / d * push * stepPx else 0f
-            val py = if (d > 0.001f) vy / d * push * stepPx else 0f
+            val py = if (d > 0.001f) vy / d * push * stepPx else -push * stepPx
             val phase = i * 1.7f
             val sysColor = ringColor(i)
             val label = if (s >= 0.8f) ringLabel(i) else null

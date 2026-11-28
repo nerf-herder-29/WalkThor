@@ -289,7 +289,7 @@ fun MainTabBar(selected: MainTab, onSelect: (MainTab) -> Unit, onSearch: (() -> 
 
 /** A rounded screen with a play mark: your games. */
 @Composable
-private fun GamesIcon(tint: Color) {
+internal fun GamesIcon(tint: Color) {
     Canvas(Modifier.size(20.dp)) {
         val s = size.width
         val w = 1.6.dp.toPx()
@@ -303,7 +303,7 @@ private fun GamesIcon(tint: Color) {
 
 /** An arrow down into a tray: updates. */
 @Composable
-private fun UpdatesIcon(tint: Color) {
+internal fun UpdatesIcon(tint: Color) {
     Canvas(Modifier.size(20.dp)) {
         val s = size.width
         val st = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)
@@ -318,7 +318,7 @@ private fun UpdatesIcon(tint: Color) {
 
 /** Four small squares: your apps. */
 @Composable
-private fun AppsIcon(tint: Color) {
+internal fun AppsIcon(tint: Color) {
     Canvas(Modifier.size(20.dp)) {
         val s = size.width
         val w = 1.6.dp.toPx()

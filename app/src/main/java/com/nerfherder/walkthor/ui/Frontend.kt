@@ -709,30 +709,32 @@ fun FrontendScreen(
                                 PlaceholderArt(rom.title, Modifier.fillMaxSize(), showTitle = false)
                             }
                         }
-                        // The group you're in, large and faint over the cloud (the cloud paints its own background, so
-                        // it goes on top, faint enough to read through).
-                        if (group != null && query.isBlank()) {
-                            androidx.compose.animation.Crossfade(group, label = "group") { g ->
-                                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                                    // As big as fits across the screen (with a margin), never bigger than 150sp.
-                                    val text = g.uppercase()
-                                    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-                                    val density = androidx.compose.ui.platform.LocalDensity.current
-                                    val style = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 100.sp)
-                                    val size = remember(text, maxWidth) {
-                                        val w = measurer.measure(text, style).size.width.toFloat()
-                                        val room = with(density) { (maxWidth - 40.dp).toPx() }
-                                        (100f * room / w.coerceAtLeast(1f)).coerceAtMost(150f)
-                                    }
-                                    Text(
-                                        text,
-                                        color = Color.White.copy(alpha = 0.045f), fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                                        fontSize = size.sp,
-                                        maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                                        modifier = Modifier.padding(top = 46.dp),
-                                    )
-                                }
+                        // Moving into a new system or letter: a pill drops in from the top for a moment.
+                        var pill by remember { mutableStateOf<String?>(null) }
+                        var pillText by remember { mutableStateOf("") }
+                        var lastGroup by remember { mutableStateOf<String?>(null) }
+                        LaunchedEffect(group) {
+                            val g = group ?: return@LaunchedEffect
+                            val was = lastGroup
+                            lastGroup = g
+                            if (was != null && was != g && query.isBlank()) {
+                                pill = g; pillText = g
+                                kotlinx.coroutines.delay(1300)
+                                pill = null
                             }
+                        }
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = pill != null,
+                            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
+                                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220)) { -it },
+                            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260)),
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+                        ) {
+                            val n = shown.count { arrangeGroup(context, arrange, it).second == pillText }
+                            GroupPill(
+                                pillText, if (n == 1) "1 game" else "$n games",
+                                if (arrange == Arrange.SYSTEM) here?.let { SystemColors.color(it.system) } ?: frontAccent() else frontAccent(),
+                            )
                         }
                         // The chosen game's name, under the cloud, and what the arrangement goes by.
                         shown.getOrNull(selected)?.let { rom ->
@@ -759,27 +761,15 @@ fun FrontendScreen(
                                 )
                             }
                         }
-                        // How the cloud is arranged, at the bottom: tap (or L3) for the next way; R3 the next group.
-                        if (query.isBlank()) Row(
-                            Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp)
-                                .clip(RoundedCornerShape(50))
-                                .clickable { nextArrange() }
-                                .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Arrange", color = Color(0xFF8A847B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.width(7.dp))
-                            Text(arrange.label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "L3", color = Color(0xFFCFC8BC), fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.border(1.dp, Color(0xFF8A847B), RoundedCornerShape(50)).padding(horizontal = 5.dp, vertical = 1.dp),
-                            )
-                        }
-                        if (query.isBlank()) Text(
-                            "R3: next ${arrange.groupWord}",
-                            color = Color(0xFF8A847B), fontSize = 11.sp,
-                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp),
+                        // Everything else, in one quiet line at the bottom.
+                        if (query.isBlank()) QuietLine(
+                            onApps = false,
+                            onSwitch = onOpenApps,
+                            onSettings = onOpenLibrary,
+                            onSearch = { searching = true },
+                            arrange = arrange.label,
+                            onArrange = { nextArrange() },
+                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp),
                         )
                     }
                 }

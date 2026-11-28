@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor
 
+import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.Application
 import android.content.Intent
@@ -828,8 +829,7 @@ class StoreScreenshots {
     @Test
     fun frontendBottom() {
         content {
-            androidx.compose.foundation.layout.Column {
-                com.nerfherder.walkthor.ui.MainTabBar(com.nerfherder.walkthor.ui.MainTab.Games, {}, onSearch = {})
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
                 com.nerfherder.walkthor.ui.FrontendScreen(
                     roms = frontendRoms(), books = shelf, coverFile = { null },
                     onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
@@ -838,6 +838,15 @@ class StoreScreenshots {
         }
         settle()
         shot("40-frontend-bottom")
+    }
+
+    @Test
+    fun appsHome() {
+        content {
+            com.nerfherder.walkthor.ui.AppsScreen(preview = fakeApps(), onSwitch = {}, onSettings = {})
+        }
+        settle()
+        shot("48-apps-home")
     }
 
     @Test
@@ -898,8 +907,7 @@ class StoreScreenshots {
     fun updatesTab() {
         app.getSharedPreferences("updates", android.content.Context.MODE_PRIVATE).edit().putLong("checkedAt", System.currentTimeMillis()).apply()
         content {
-            androidx.compose.foundation.layout.Column {
-                com.nerfherder.walkthor.ui.MainTabBar(com.nerfherder.walkthor.ui.MainTab.Updates, {}, onSearch = null)
+            com.nerfherder.walkthor.ui.SettingsRail(com.nerfherder.walkthor.ui.MainTab.Updates, {}, {}) {
                 com.nerfherder.walkthor.ui.UpdatesScreen(header = false)
             }
         }
@@ -923,8 +931,7 @@ class StoreScreenshots {
     private fun settingsTab(section: com.nerfherder.walkthor.ui.SettingsSection, name: String) {
         com.nerfherder.walkthor.SwipeLauncher.prefs(app).edit().putBoolean("aynButton", true).apply()
         content {
-            androidx.compose.foundation.layout.Column {
-                com.nerfherder.walkthor.ui.MainTabBar(com.nerfherder.walkthor.ui.MainTab.Settings(section), {}, onSearch = null)
+            com.nerfherder.walkthor.ui.SettingsRail(com.nerfherder.walkthor.ui.MainTab.Settings(section), {}, {}) {
                 LibraryScreen(
                     startInSettings = section, settingsOnly = true, settingsInTabs = true,
                     books = shelf, alwaysBottom = true, swipeToOpen = true, swipeNeedsPermission = false, actions = actions(),

@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -933,18 +934,60 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
     } else if (current != null) {
         Reader(current, onBack = { openId = null }, tabs = null)
     } else if (!gameOn) {
-        // ---- no game running: one row of tabs (your games, your apps, each settings section) ----
+        // ---- no game running: your games or your apps, all bubbles; Settings opens with Start ----
         DisposableEffect(Unit) { onDispose { com.nerfherder.walkthor.ui.Frontend.hideTopSoon() } }
-        // L1 and R1 move along the tabs, whichever has the controller.
-        val tabs = com.nerfherder.walkthor.ui.MainTab.all
+        val swapScope = rememberCoroutineScope()
+        val home = mainTab == com.nerfherder.walkthor.ui.MainTab.Games || mainTab == com.nerfherder.walkthor.ui.MainTab.Apps
+        var lastHome by remember { mutableStateOf<com.nerfherder.walkthor.ui.MainTab>(com.nerfherder.walkthor.ui.MainTab.Games) }
+        var lastSettings by remember { mutableStateOf<com.nerfherder.walkthor.ui.MainTab>(com.nerfherder.walkthor.ui.MainTab.Updates) }
+        // Games to Apps and back: the bubbles scatter out, then the others fly in.
+        fun swapHome() {
+            if (com.nerfherder.walkthor.ui.CloudSwap.busy) return
+            val to = if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) com.nerfherder.walkthor.ui.MainTab.Games else com.nerfherder.walkthor.ui.MainTab.Apps
+            com.nerfherder.walkthor.ui.CloudSwap.busy = true
+            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+            swapScope.launch {
+                val scatter = com.nerfherder.walkthor.ui.CloudSwap.scatter
+                try {
+                    androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(320)) { v, _ -> scatter.floatValue = v }
+                    scatter.floatValue = -1f
+                    mainTab = to
+                    lastHome = to
+                    kotlinx.coroutines.delay(40)
+                    androidx.compose.animation.core.animate(-1f, 0f, animationSpec = androidx.compose.animation.core.tween(560)) { v, _ -> scatter.floatValue = v }
+                } finally {
+                    scatter.floatValue = 0f
+                    com.nerfherder.walkthor.ui.CloudSwap.busy = false
+                }
+            }
+        }
+        fun openSettings() {
+            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+            mainTab = lastSettings
+        }
+        fun closeSettings() {
+            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+            mainTab = lastHome
+        }
+        // L1 / R1: Games and Apps, or Settings' sections. Start: Settings, and back.
         androidx.compose.runtime.SideEffect {
             com.nerfherder.walkthor.ui.MainTabs.shoulder = { e ->
-                if (e.keyCode != KeyEvent.KEYCODE_BUTTON_L1 && e.keyCode != KeyEvent.KEYCODE_BUTTON_R1) false
+                val shoulder = e.keyCode == KeyEvent.KEYCODE_BUTTON_L1 || e.keyCode == KeyEvent.KEYCODE_BUTTON_R1
+                val start = e.keyCode == KeyEvent.KEYCODE_BUTTON_START
+                if (!shoulder && !start) false
                 else {
                     if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
-                        val i = tabs.indexOf(mainTab).coerceAtLeast(0) + if (e.keyCode == KeyEvent.KEYCODE_BUTTON_R1) 1 else -1
-                        mainTab = tabs[(i + tabs.size) % tabs.size]
-                        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+                        val tabs = com.nerfherder.walkthor.ui.SettingsTabs
+                        when {
+                            start -> if (home) openSettings() else closeSettings()
+                            home -> swapHome()
+                            else -> {
+                                val i = tabs.indexOf(mainTab).coerceAtLeast(0) + if (e.keyCode == KeyEvent.KEYCODE_BUTTON_R1) 1 else -1
+                                mainTab = tabs[(i + tabs.size) % tabs.size]
+                                lastSettings = mainTab
+                                com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+                            }
+                        }
                     }
                     true
                 }
@@ -967,26 +1010,21 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                 com.nerfherder.walkthor.data.MenuMusic.showing(context, false)
             }
         }
-        Column(Modifier.fillMaxSize().background(BookColors.Ink)) {
-            com.nerfherder.walkthor.ui.MainTabBar(
-                mainTab, { if (it != mainTab) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB); mainTab = it },
-                onSearch = if (mainTab == com.nerfherder.walkthor.ui.MainTab.Games) ({ searchRequests++ }) else null,
-            )
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (val tab = mainTab) {
-                    com.nerfherder.walkthor.ui.MainTab.Games -> com.nerfherder.walkthor.ui.FrontendScreen(
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+            when (val tab = mainTab) {
+                com.nerfherder.walkthor.ui.MainTab.Games -> com.nerfherder.walkthor.ui.FrontendScreen(
                         roms = gamesAndShortcuts,
                         books = books,
                         coverFile = library::coverFile,
                         onOpenGuide = { openId = it.id },
                         onAddGuideFor = { game -> linkImportTo = game; host.pickGuide() },
-                        onOpenLibrary = { mainTab = com.nerfherder.walkthor.ui.MainTab.Settings(com.nerfherder.walkthor.ui.SettingsSection.GENERAL) },
-                        onOpenApps = { mainTab = com.nerfherder.walkthor.ui.MainTab.Apps },
+                        onOpenLibrary = { openSettings() },
+                        onOpenApps = { swapHome() },
                         onLinkRoms = host::pickRomFolder,
                         searchRequests = searchRequests,
                     )
                     com.nerfherder.walkthor.ui.MainTab.Apps -> {
-                        BackHandler { mainTab = com.nerfherder.walkthor.ui.MainTab.Games }
+                        BackHandler { swapHome() }
                         // The top screen shows the app you're on, the way Settings' does.
                         val appsActivity = context as? android.app.Activity
                         DisposableEffect(Unit) {
@@ -998,10 +1036,20 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                                 com.nerfherder.walkthor.ui.Frontend.hideTopSoon()
                             }
                         }
-                        com.nerfherder.walkthor.ui.AppsScreen(askWhere = true)
+                        com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, onSwitch = { swapHome() }, onSettings = { openSettings() })
                     }
-                    com.nerfherder.walkthor.ui.MainTab.Updates -> {
-                        BackHandler { mainTab = com.nerfherder.walkthor.ui.MainTab.Games }
+                else -> com.nerfherder.walkthor.ui.SettingsRail(
+                    selected = tab,
+                    onSelect = {
+                        if (it != mainTab) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+                        mainTab = it; lastSettings = it
+                    },
+                    onClose = { closeSettings() },
+                ) {
+                    BackHandler { closeSettings() }
+                    when (tab) {
+                        com.nerfherder.walkthor.ui.MainTab.Updates -> {
+                        
                         // The top screen sums up what's waiting.
                         val updatesActivity = context as? android.app.Activity
                         DisposableEffect(Unit) {
@@ -1014,7 +1062,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         }
                         com.nerfherder.walkthor.ui.UpdatesScreen(header = false)
                     }
-                    is com.nerfherder.walkthor.ui.MainTab.Settings -> LibraryScreen(
+                        is com.nerfherder.walkthor.ui.MainTab.Settings -> LibraryScreen(
                         startInSettings = tab.section,
                         settingsOnly = true,
                         settingsInTabs = true,
@@ -1022,8 +1070,10 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         alwaysBottom = alwaysBottom,
                         swipeToOpen = swipeOn,
                         swipeNeedsPermission = swipeNeedsPermission,
-                        actions = libraryActions { mainTab = com.nerfherder.walkthor.ui.MainTab.Games },
+                        actions = libraryActions { closeSettings() },
                     )
+                        else -> {}
+                    }
                 }
             }
         }

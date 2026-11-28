@@ -190,6 +190,9 @@ fun AppsScreen(
     askWhere: Boolean = false,
     /** Fixed apps for screenshots. */
     preview: List<InstalledApp>? = null,
+    /** Back to your games (L1 / R1, or the quiet line), and Settings (Start): with no game running. */
+    onSwitch: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val compact = LocalConfiguration.current.screenHeightDp < 480
@@ -246,7 +249,7 @@ fun AppsScreen(
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_UP,
                     android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_DPAD_CENTER,
                     android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_BUTTON_X,
-                )
+                ) + (if (onSettings != null) setOf(android.view.KeyEvent.KEYCODE_BUTTON_START) else emptySet())
                 if (k.action != android.view.KeyEvent.ACTION_DOWN) return k.keyCode in keys
                 when (k.keyCode) {
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT -> BubbleLayout.neighbor(selected, list.size, -1, 0)?.let(::select)
@@ -259,6 +262,7 @@ fun AppsScreen(
                             openOrAsk(list.getOrNull(selected))
                         }
                     android.view.KeyEvent.KEYCODE_BUTTON_X -> if (k.repeatCount == 0) menuFor = list.getOrNull(selected)
+                    android.view.KeyEvent.KEYCODE_BUTTON_START -> if (k.repeatCount == 0) onSettings?.invoke() ?: return false
                     else -> return false
                 }
                 return true
@@ -301,9 +305,14 @@ fun AppsScreen(
                         maxLines = 1, textAlign = TextAlign.Center,
                         modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC07080B))))
-                            .padding(horizontal = 24.dp, vertical = 10.dp),
+                            .padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = if (onSwitch != null) 34.dp else 10.dp),
                     )
                 }
+                // Everything else, in one quiet line at the bottom.
+                if (onSwitch != null && onSettings != null) QuietLine(
+                    onApps = true, onSwitch = onSwitch, onSettings = onSettings,
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp),
+                )
             }
         } else {
             val byPkg = remember(all) { all.associateBy { it.packageName } }
