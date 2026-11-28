@@ -751,7 +751,7 @@ private fun SettingsScreen(
                         val arrange by com.nerfherder.walkthor.ui.Frontend.arrange.collectAsState()
                         SettingRow(
                             "Arrange your games",
-                            "Which games sit around the one you’re on. On the Games tab, L3 changes it and R3 jumps to the next letter, system or time",
+                            "Which games sit around the one you’re on. On the Games tab, L3 changes it and R3 jumps to the next letter, system or play time, and L2 / R2 step through the games in it",
                             value = arrange.label,
                             buttons = {
                                 com.nerfherder.walkthor.ui.Arrange.entries.forEach { a ->

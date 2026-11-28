@@ -65,6 +65,26 @@ object GameInfo {
     @Synchronized
     fun markMedia(c: Context, id: String) { load(c); if (mediaAsked.add(id)) dirty = true }
 
+    /** Whether Steam's store has been asked about this PC game. */
+    @Synchronized
+    fun steamChecked(c: Context, id: String): Boolean { load(c); return "steam:$id" in mediaAsked }
+
+    @Synchronized
+    fun markSteam(c: Context, id: String) { load(c); if (mediaAsked.add("steam:$id")) dirty = true }
+
+    /** Keeps what's known about [id], adding [info] where nothing is known yet. */
+    @Synchronized
+    fun merge(c: Context, id: String, info: Info?) {
+        load(c)
+        val had = known[id]
+        if (info == null || info.isEmpty) { if (!known.containsKey(id)) known[id] = null; dirty = true; return }
+        known[id] = if (had == null) info else Info(
+            had.description ?: info.description, had.year ?: info.year, had.developer ?: info.developer,
+            had.genre ?: info.genre, had.players ?: info.players,
+        )
+        dirty = true
+    }
+
     /** What ScreenScraper said about [id] (null: it doesn't know the game). */
     @Synchronized
     fun put(c: Context, id: String, info: Info?) {

@@ -251,8 +251,7 @@ object Frontend {
 enum class Arrange(val label: String, val groupWord: String) {
     AZ("A to Z", "letter"),
     SYSTEM("By system", "system"),
-    RECENT("Recently played", "time"),
-    MOST("Most played", "time"),
+    MOST("Most played", "group"),
 }
 
 /** A system's name for people ("Switch", "GameCube"). */
@@ -267,18 +266,6 @@ internal fun systemName(key: String): String =
 internal fun arrangeGroup(c: Context, a: Arrange, rom: Rom): Pair<Int, String> = when (a) {
     Arrange.AZ -> Frontend.letter(rom.title).code to Frontend.letter(rom.title).toString()
     Arrange.SYSTEM -> 0 to systemName(rom.system)
-    Arrange.RECENT -> {
-        val at = GamePlays.lastPlayed(c, rom)
-        val day = 24 * 60 * 60 * 1000L
-        val ago = System.currentTimeMillis() - at
-        when {
-            at <= 0 -> 4 to "Not played yet"
-            ago < day -> 0 to "Today"
-            ago < 7 * day -> 1 to "This week"
-            ago < 31 * day -> 2 to "This month"
-            else -> 3 to "Earlier"
-        }
-    }
     Arrange.MOST -> {
         val h = GamePlays.playTime(c, rom) / 3_600_000.0
         val ms = GamePlays.playTime(c, rom)
@@ -442,9 +429,6 @@ fun FrontendScreen(
                 when (arrange) {
                     Arrange.AZ -> visible.sortedWith(name)
                     Arrange.SYSTEM -> visible.sortedWith(compareBy<Rom> { systemName(it.system).lowercase() }.then(name))
-                    Arrange.RECENT -> visible.sortedWith(
-                        compareByDescending<Rom> { GamePlays.lastPlayed(context, it) }.then(name),
-                    )
                     Arrange.MOST -> visible.sortedWith(
                         compareByDescending<Rom> { GamePlays.playTime(context, it).let { t -> if (t < 60_000L) 0L else t } }.then(name),
                     )
@@ -563,7 +547,7 @@ fun FrontendScreen(
         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
         Frontend.setArrange(context, next)
         // By time: start on the latest, or most played. Otherwise stay on the same game.
-        if (next == Arrange.RECENT || next == Arrange.MOST) selectedId = null
+        if (next == Arrange.MOST) selectedId = null
     }
     /** One game along within the group you're in, wrapping round inside it. */
     fun stepInGroup(dir: Int) {
@@ -742,7 +726,7 @@ fun FrontendScreen(
                                 PlaceholderArt(rom.title, Modifier.fillMaxSize(), showTitle = false)
                             }
                             // Arranged by time: games you haven't played yet sit faded at the edge.
-                            if ((arrange == Arrange.RECENT || arrange == Arrange.MOST) &&
+                            if (arrange == Arrange.MOST &&
                                 arrangeGroup(context, arrange, rom).second == "Not played yet"
                             ) Box(Modifier.fillMaxSize().background(Color(0x99000000)))
                         }
@@ -766,7 +750,6 @@ fun FrontendScreen(
                             val detail = when (arrange) {
                                 Arrange.AZ -> null
                                 Arrange.SYSTEM -> systemName(rom.system) + " · " + shown.count { it.system == rom.system }.let { n -> if (n == 1) "1 game" else "$n games" }
-                                Arrange.RECENT -> GamePlays.whenText(GamePlays.lastPlayed(context, rom))?.let { "Played $it" } ?: "Not played yet"
                                 Arrange.MOST -> GamePlays.timeText(GamePlays.playTime(context, rom))?.let { "$it played" } ?: "Not played yet"
                             }
                             Column(

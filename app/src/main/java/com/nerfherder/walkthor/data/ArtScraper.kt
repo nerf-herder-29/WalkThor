@@ -166,7 +166,7 @@ object ArtScraper {
                 RomLibrary.isGame(it) && it.system != PinnedShortcuts.SYSTEM &&
                     (kinds.any { k -> !art.has(it, k) } ||
                         // PC games: from Steam's store.
-                        (it.system in PC && !GameInfo.checked(c, it.id)) ||
+                        (it.system in PC && !GameInfo.steamChecked(c, it.id)) ||
                         (infos && RomLibrary.system(it.system)?.screenScraperId?.let { id -> id > 0 } == true &&
                             (!GameInfo.checked(c, it.id) || (!GameInfo.mediaChecked(c, it.id) && !art.has(it, GameArt.Kind.MEDIA)))))
             }
@@ -192,7 +192,7 @@ object ArtScraper {
                                 val knewIt = GameInfo.get(c, rom.id)?.description != null
                                 val fromAccounts = if (accounts) runCatching { fetchAccounts(c, art, rom, kinds) }.getOrDefault(emptyMap()) else emptyMap()
                                 val got = runCatching { fetch(c, art, rom, heroes, listings) }.getOrDefault(0 to 0)
-                                if (rom.system in PC && !GameInfo.checked(c, rom.id)) runCatching { steamInfo(c, rom) }
+                                if (rom.system in PC && !GameInfo.steamChecked(c, rom.id)) runCatching { steamInfo(c, rom) }
                                 if (!knewIt && GameInfo.get(c, rom.id)?.description != null) synchronized(this@ArtScraper) { descriptions++ }
                                 synchronized(this@ArtScraper) {
                                     covers += got.first + (fromAccounts[GameArt.Kind.COVER] ?: 0)
@@ -419,10 +419,12 @@ object ArtScraper {
 
     /** A PC game's description and details from its Steam store page. */
     private suspend fun steamInfo(c: Context, rom: Rom) {
-        val id = steamId(c, rom) ?: steamSearch(rom) ?: run { GameInfo.put(c, rom.id, null); return }
+        val id = steamId(c, rom) ?: steamSearch(rom) ?: run { GameInfo.merge(c, rom.id, null); GameInfo.markSteam(c, rom.id); return }
         val body = getText("https://store.steampowered.com/api/appdetails?l=english&appids=$id") ?: return
         val data = runCatching { org.json.JSONObject(body).getJSONObject(id).takeIf { it.optBoolean("success") }?.getJSONObject("data") }.getOrNull()
-        GameInfo.put(c, rom.id, data?.let { GameInfo.fromSteam(it) })
+        // Steam's details go with anything ScreenScraper already said.
+        GameInfo.merge(c, rom.id, data?.let { GameInfo.fromSteam(it) })
+        GameInfo.markSteam(c, rom.id)
     }
 
     private suspend fun steamId(c: Context, rom: Rom): String? {
