@@ -444,12 +444,14 @@ class MainActivity : ComponentActivity(), WalkThorHost {
     override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.CloudLook.onMotion(event)
+        com.nerfherder.walkthor.ui.TriggerKeys.onMotion(event) { dispatchKeyEvent(it) }
         return super.dispatchGenericMotionEvent(event)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         // Joined Joy-Cons: only the joined controller counts here, not each Joy-Con as well.
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
+        com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)
         if (!GameFocus.gameRunning.value && !KeyBus.readerActive) {
             // A pop-up open on this screen takes the press (when it came from the top screen, it
             // would otherwise go to the screen behind the pop-up).

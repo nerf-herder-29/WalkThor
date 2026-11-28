@@ -110,6 +110,8 @@ data class Spotlight(
     val playTime: String?,
     val guide: String?,
     val favorite: Boolean,
+    /** What ScreenScraper says about it: year, developer, genre, players. */
+    val info: com.nerfherder.walkthor.data.GameInfo.Info? = null,
 )
 
 object Frontend {
@@ -499,7 +501,8 @@ fun FrontendScreen(
 
     // Tell the top screen.
     val current = shown.getOrNull(selected)
-    LaunchedEffect(current?.id, artVersion, plays, guideFor) {
+    val infoVersion by com.nerfherder.walkthor.data.GameInfo.version.collectAsState()
+    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion) {
         val rom = current ?: run { Frontend.spotlight.value = null; return@LaunchedEffect }
         // Moving quickly through games: only the one you stop on goes up top (no flicker on the way).
         if (Frontend.spotlight.value?.rom?.id != rom.id && Frontend.spotlight.value != null) kotlinx.coroutines.delay(140)
@@ -512,7 +515,8 @@ fun FrontendScreen(
             hero = art.picture(rom, GameArt.Kind.HERO),
             cover = art.picture(rom, GameArt.Kind.COVER),
             logo = art.picture(rom, GameArt.Kind.LOGO),
-            description = art.description(rom),
+            info = com.nerfherder.walkthor.data.GameInfo.get(context, rom.id),
+            description = com.nerfherder.walkthor.data.GameInfo.get(context, rom.id)?.description ?: art.description(rom),
             lastPlayed = GamePlays.whenText(GamePlays.lastPlayed(context, rom)),
             playTime = GamePlays.timeText(GamePlays.playTime(context, rom)),
             guide = guideFor[rom.id]?.title,
@@ -527,9 +531,9 @@ fun FrontendScreen(
             // The ripple: rings spread out, the others are pushed away, the top screen sweeps and fades.
             launchAnim.snapTo(0f)
             val ripple = launch {
-                launchAnim.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing))
+                launchAnim.animateTo(1f, androidx.compose.animation.core.tween(1250, easing = androidx.compose.animation.core.LinearEasing))
             }
-            kotlinx.coroutines.delay(450)
+            kotlinx.coroutines.delay(600)
             val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.topDisplay(context) }.getOrNull())
             if (error != null) {
                 ripple.cancel()
@@ -922,7 +926,11 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     ) { s -> TopSpotlightBody(s, tilt) }
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
-    launching?.let { t ->
+    // A game with a disc, cartridge or card: that goes in.
+    val media = spot?.let { mediaFor(it.rom.system) }
+    if (launching != null && spot != null && media != null) {
+        MediaLaunch(media, spot.cover, spot.rom.title, spot.rom.system, launching!!)
+    } else launching?.let { t ->
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             val sweep = (t / 0.8f).coerceIn(0f, 1f)
             val e = sweep * sweep * (3 - 2 * sweep)
@@ -968,6 +976,15 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
         }
     }
     val drift = if (moving) 1f else 0f
+    // Resting on a game for a moment brings up its case and description.
+    val media = spot?.let { mediaFor(it.rom.system) }
+    val rest = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(900)
+        rest.animateTo(1f, androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    val detailed = spot != null && (media != null || spot.description != null)
+    val r = if (detailed) rest.value else 0f
     Box(Modifier.fillMaxSize().background(Color(0xFF0C0B0E))) {
         if (spot == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1007,11 +1024,11 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
                 contentDescription = spot.rom.title,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.5f).fillMaxHeight(0.38f)
-                    .graphicsLayer { logoMotion(this, clock.floatValue, drift, tilt) },
+                    .graphicsLayer { logoMotion(this, clock.floatValue, drift, tilt); alpha *= 1f - r },
             )
         }
         ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 56.dp).fillMaxWidth(0.55f)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 56.dp).fillMaxWidth(0.55f).graphicsLayer { alpha = 1f - r }) {
             val eyebrow = listOfNotNull(spot.system, spot.lastPlayed?.let { "last played $it" }).joinToString(" · ").uppercase()
             Text(
                 eyebrow, color = frontAccent(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp,
@@ -1041,6 +1058,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
                 )
             }
         }
+        if (r > 0f) RestedDetails(spot, media, r) { clock.floatValue }
         Row(
             Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 56.dp)
                 .clip(RoundedCornerShape(50)).background(Color(0xB3000000))
@@ -1052,6 +1070,64 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
             Hint("Y", if (spot.guide != null) "Guide" else "Add a guide")
             Hint("X", "Options")
         }
+    }
+}
+
+/**
+ * After resting on a game: its case on the left (for systems with physical media), and on the
+ * right its logo (or name), description, details and play time. [r] fades it all in.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spotlight, media: Media?, r: Float, t: () -> Float) {
+    // Darker, so the words read over any picture.
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = r }.background(Brush.verticalGradient(0f to Color(0x4D08080A), 1f to Color(0xD908080A))))
+    if (media != null) {
+        GameCase(
+            spot.cover, spot.rom.title, spot.rom.system,
+            Modifier.align(Alignment.CenterStart).padding(start = 55.dp, bottom = 20.dp).fillMaxHeight(0.68f)
+                .graphicsLayer { alpha = r; translationX = (1f - r) * -40.dp.toPx() },
+            t = t,
+        )
+    }
+    Column(
+        Modifier.align(if (media != null) Alignment.TopEnd else Alignment.TopCenter)
+            .padding(top = 34.dp, end = if (media != null) 55.dp else 0.dp)
+            .fillMaxWidth(if (media != null) 0.56f else 0.7f)
+            .graphicsLayer { alpha = r; translationY = (1f - r) * 18.dp.toPx() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (spot.logo != null) {
+            AsyncImage(
+                model = coil.request.ImageRequest.Builder(LocalContext.current).data(spot.logo).crossfade(150).build(),
+                contentDescription = spot.rom.title, contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(0.66f).height(104.dp),
+            )
+        } else {
+            Text(
+                spot.rom.title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
+                fontSize = if (spot.rom.title.length > 22) 30.sp else 40.sp, lineHeight = 44.sp, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+        spot.description?.let { ScrollingDescription(it, Modifier.padding(top = 14.dp).fillMaxWidth()) }
+        val info = spot.info
+        val chips = listOfNotNull(info?.year, info?.developer, info?.genre, info?.players)
+        if (chips.isNotEmpty()) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            chips.forEach {
+                Text(
+                    it, color = Color(0xFFEDE6DA), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 180.dp).clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF))
+                        .padding(horizontal = 11.dp, vertical = 4.dp),
+                )
+            }
+        }
+        val facts = listOfNotNull(
+            spot.system,
+            spot.playTime?.let { "$it played" },
+            spot.lastPlayed?.let { "last played $it" }.takeIf { spot.playTime == null },
+            spot.guide?.let { "Guide ready" },
+        ).joinToString(" · ")
+        Text(facts, color = Color(0xFFB9B2A6), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
     }
 }
 

@@ -1,0 +1,299 @@
+package com.nerfherder.walkthor.ui
+
+import android.net.Uri
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+
+/** What a system's games came on: drawn on the top screen with the game's cover printed on it. */
+enum class Media { DISC, CART, CARD }
+
+private val DISCS = setOf(
+    "psx", "ps2", "ps3", "gc", "wii", "wiiu", "dreamcast", "saturn", "saturnjp", "segacd", "megacdjp", "pcenginecd", "tgcd",
+    "neogeocd", "3do", "xbox", "xbox360", "psp", "amigacd32", "cdtv", "pcfx", "cdimage", "cdi", "jaguarcd", "naomi", "naomi2",
+)
+private val CARDS = setOf("nds", "3ds", "n3ds", "switch", "psvita", "pcengine", "supergrafx", "wonderswan", "wonderswancolor")
+private val CARTS = setOf(
+    "nes", "famicom", "snes", "sfc", "n64", "gb", "gbc", "gba", "sgb", "genesis", "megadrive", "megadrivejp", "mastersystem",
+    "gamegear", "sega32x", "atari2600", "atari5200", "atari7800", "atarijaguar", "lynx", "ngp", "ngpc", "virtualboy", "sg1000",
+    "colecovision", "intellivision", "vectrex", "pokemini", "supervision", "megaduck", "satellaview", "sufami", "fds", "n64dd",
+    "neogeo", "odyssey2", "videopac", "channelf", "arduboy",
+)
+
+fun mediaFor(system: String): Media? = when (system) {
+    in DISCS -> Media.DISC
+    in CARDS -> Media.CARD
+    in CARTS -> Media.CART
+    else -> null
+}
+
+/** The game's cover, or a made-up one. */
+@Composable
+private fun CoverArt(cover: Uri?, title: String, modifier: Modifier) {
+    if (cover != null) {
+        AsyncImage(
+            model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).crossfade(150).build(),
+            contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
+        )
+    } else {
+        PlaceholderArt(title, modifier, showTitle = true)
+    }
+}
+
+/**
+ * The game's case: its cover in a dark case with the system's colour band across the top,
+ * turned a little towards the middle, and a light that sweeps across it now and then ([t] in
+ * seconds; [shine] 0 keeps it still).
+ */
+@Composable
+fun GameCase(cover: Uri?, title: String, system: String, modifier: Modifier = Modifier, t: () -> Float = { 0f }, shine: Float = 1f) {
+    val band = SystemColors.color(system)
+    Box(
+        modifier
+            .aspectRatio(0.7f)
+            .graphicsLayer { rotationY = 16f; cameraDistance = 14f * density }
+            .shadow(26.dp, RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF1E1826))
+            .padding(7.dp),
+    ) {
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp))) {
+            Box(Modifier.fillMaxWidth().height(20.dp).background(band), contentAlignment = Alignment.Center) {
+                Text(
+                    SystemColors.label(system), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp, maxLines = 1,
+                )
+            }
+            CoverArt(cover, title, Modifier.fillMaxWidth().weight(1f))
+        }
+        // The light across the case: every 7 seconds.
+        Canvas(Modifier.fillMaxSize()) {
+            if (shine <= 0f) return@Canvas
+            val p = (t() % 7f) / 1.4f
+            if (p > 1f) return@Canvas
+            val x = -size.width * 0.6f + p * size.width * 2.2f
+            drawRect(
+                Brush.linearGradient(
+                    0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.22f * shine), 1f to Color.Transparent,
+                    start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height * 0.3f),
+                ),
+            )
+        }
+    }
+}
+
+/** A disc with the cover printed on it, turned [angle] degrees. */
+@Composable
+fun GameDisc(cover: Uri?, title: String, size: Dp, angle: Float, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).graphicsLayer { rotationZ = angle }.shadow(24.dp, CircleShape).clip(CircleShape)) {
+        CoverArt(cover, title, Modifier.fillMaxSize())
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(this.size.width / 2, this.size.height / 2)
+            val r = this.size.width / 2
+            // The disc's rainbow sheen, then the clear middle, the ring and the hole.
+            drawCircle(
+                Brush.sweepGradient(
+                    listOf(
+                        Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent, Color.Transparent,
+                        Color(0x38B4DCFF), Color.Transparent, Color.Transparent,
+                    ),
+                    center = c,
+                ),
+                radius = r, center = c,
+            )
+            drawCircle(Color.White.copy(alpha = 0.35f), radius = r * 0.32f, center = c)
+            drawCircle(Color(0xFFC9C3D6), radius = r * 0.12f, center = c)
+            drawCircle(Color(0xFF0C0B0E), radius = r * 0.085f, center = c)
+        }
+    }
+}
+
+/** A cartridge ([card] false) or game card, its label the cover. [width] across. */
+@Composable
+fun GameCart(cover: Uri?, title: String, width: Dp, card: Boolean, modifier: Modifier = Modifier) {
+    if (card) {
+        Box(
+            modifier.width(width).aspectRatio(0.8f)
+                .shadow(20.dp, RoundedCornerShape(topStart = 8.dp, topEnd = 22.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
+                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 22.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFFDCDCE2), Color(0xFFA9A9B4))))
+                .padding(start = width * 0.09f, end = width * 0.09f, top = width * 0.09f, bottom = width * 0.3f),
+        ) { CoverArt(cover, title, Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp))) }
+    } else {
+        Box(
+            modifier.width(width).aspectRatio(1.55f)
+                .shadow(20.dp, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 22.dp, bottomEnd = 22.dp))
+                .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 22.dp, bottomEnd = 22.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF6A6478), Color(0xFF3A3646)))),
+        ) {
+            CoverArt(
+                cover, title,
+                Modifier.fillMaxSize().padding(start = width * 0.1f, end = width * 0.1f, top = width * 0.08f, bottom = width * 0.15f)
+                    .clip(RoundedCornerShape(4.dp)),
+            )
+            // The contacts.
+            Canvas(Modifier.fillMaxSize()) {
+                val y = size.height * 0.9f
+                val n = 14
+                val left = size.width * 0.12f
+                val step = (size.width * 0.76f) / n
+                for (i in 0 until n) drawRect(Color(0xB3D8B45A), Offset(left + i * step, y), Size(step * 0.6f, size.height * 0.04f))
+            }
+        }
+    }
+}
+
+/**
+ * Starting a game, on the top screen ([t] 0 to 1): a disc slides out of its case, moves to the
+ * middle and spins up, or a cartridge or card drops into its slot; then light floods out and the
+ * screen goes dark for the game.
+ */
+@Composable
+fun MediaLaunch(media: Media, cover: Uri?, title: String, system: String, t: Float) {
+    fun ramp(a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
+    fun ease(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f * ramp(0f, 0.2f)))) {
+        val h = maxHeight
+        val w = maxWidth
+        when (media) {
+            Media.DISC -> {
+                val d = h * 0.56f
+                // Out of the case to the right, then to the middle, growing and spinning faster and faster.
+                val out = ease(ramp(0.05f, 0.35f))
+                val mid = ease(ramp(0.35f, 0.6f))
+                val x = (w * -0.12f) + (w * 0.2f) * out + (w * -0.08f) * mid
+                val scale = 1f + 0.25f * mid
+                val angle = 1500f * t * t * t + 60f * t
+                GameDisc(
+                    cover, title, d, angle,
+                    Modifier.align(Alignment.Center).graphicsLayer {
+                        translationX = x.toPx(); scaleX = scale; scaleY = scale; alpha = ramp(0.02f, 0.12f)
+                    },
+                )
+                val caseAlpha = ramp(0f, 0.12f) * (1f - ramp(0.3f, 0.45f))
+                if (caseAlpha > 0f) GameCase(
+                    cover, title, system,
+                    Modifier.align(Alignment.Center).height(h * 0.66f).graphicsLayer {
+                        translationX = (w * -0.12f).toPx(); alpha = caseAlpha
+                    },
+                    shine = 0f,
+                )
+            }
+            Media.CART, Media.CARD -> {
+                val card = media == Media.CARD
+                val width = if (card) w * 0.16f else w * 0.3f
+                // The slot, then the cartridge drops in from above and is pushed home.
+                Box(
+                    Modifier.align(Alignment.Center).padding(top = h * 0.42f).width(width * 1.25f).height(h * 0.05f)
+                        .graphicsLayer { alpha = ramp(0f, 0.15f) }
+                        .clip(RoundedCornerShape(50)).background(Color(0xFF050407)),
+                )
+                val drop = ease(ramp(0.05f, 0.4f))
+                val push = ease(ramp(0.48f, 0.62f))
+                GameCart(
+                    cover, title, width, card,
+                    Modifier.align(Alignment.Center).graphicsLayer {
+                        translationY = ((h * -0.75f) * (1f - drop) + (h * 0.08f) * push).toPx()
+                        alpha = ramp(0.03f, 0.1f)
+                    },
+                )
+            }
+        }
+        // Light floods out from the middle, then the screen goes dark for the game.
+        Canvas(Modifier.fillMaxSize()) {
+            val glow = ramp(0.55f, 0.82f)
+            if (glow > 0f) {
+                drawRect(
+                    Brush.radialGradient(
+                        0f to Color(0xFFFFE2B8).copy(alpha = 0.95f * glow),
+                        (0.15f + 0.6f * glow) to Color(0xFFFFC68A).copy(alpha = 0.5f * glow),
+                        1f to Color.Transparent,
+                        center = Offset(size.width / 2, size.height / 2), radius = size.width * (0.2f + 0.6f * glow),
+                    ),
+                )
+            }
+            val dark = ramp(0.84f, 1f)
+            if (dark > 0f) drawRect(Color.Black.copy(alpha = dark))
+        }
+    }
+}
+
+/**
+ * A description that fits three lines: longer ones scroll up slowly, wait at the end, and start
+ * again from the top. The edges fade.
+ */
+@Composable
+fun ScrollingDescription(text: String, modifier: Modifier = Modifier) {
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    LaunchedEffect(text, scroll.maxValue) {
+        if (scroll.maxValue <= 0) return@LaunchedEffect
+        while (true) {
+            kotlinx.coroutines.delay(4000)
+            val dp = with(density) { scroll.maxValue.toDp().value }
+            scroll.animateScrollTo(
+                scroll.maxValue,
+                androidx.compose.animation.core.tween((dp / 14f * 1000).toInt().coerceAtLeast(800), easing = androidx.compose.animation.core.LinearEasing),
+            )
+            kotlinx.coroutines.delay(3500)
+            scroll.animateScrollTo(0, androidx.compose.animation.core.tween(700))
+        }
+    }
+    Box(
+        modifier.height(72.dp)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val top = if (scroll.value > 0) 0.14f else 0f
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to (if (top > 0f) Color.Transparent else Color.Black), top.coerceAtLeast(0.001f) to Color.Black,
+                        0.78f to Color.Black, 1f to (if (scroll.value < scroll.maxValue) Color.Transparent else Color.Black),
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
+        Text(
+            text, color = Color(0xFFEDE6DA), fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().verticalScroll(scroll, enabled = false),
+        )
+    }
+}

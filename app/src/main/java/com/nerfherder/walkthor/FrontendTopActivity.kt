@@ -83,11 +83,13 @@ class FrontendTopActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.CloudLook.onMotion(event)
+        com.nerfherder.walkthor.ui.TriggerKeys.onMotion(event) { dispatchKeyEvent(it) }
         return super.dispatchGenericMotionEvent(event)
     }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
+        com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)
         if (Frontend.keyHandler?.invoke(event) == true) return true
         // Otherwise (Settings, say) the bottom screen's WalkThor takes them.
         Frontend.bottom?.get()?.takeIf { !it.isFinishing }?.let { if (it.dispatchKeyEvent(event)) return true }

@@ -128,10 +128,13 @@ object ArtAccounts {
             400, 401, 403 -> throw Stop("ScreenScraper didn't accept the login")
             423 -> throw Stop("ScreenScraper's site is closed right now")
             429, 430, 431 -> throw Stop("ScreenScraper's daily limit was reached (an account of your own raises it)")
+            404 -> { GameInfo.put(c, rom.id, null); return emptyMap() }
             else -> return emptyMap()
         }
-        val medias = runCatching { JSONObject(body).getJSONObject("response").getJSONObject("jeu").getJSONArray("medias") }.getOrNull()
-            ?: return emptyMap()
+        val jeu = runCatching { JSONObject(body).getJSONObject("response").getJSONObject("jeu") }.getOrNull() ?: return emptyMap()
+        // Its description, year, developer, genre and players, for the top screen.
+        runCatching { GameInfo.put(c, rom.id, GameInfo.fromScreenScraper(jeu)) }
+        val medias = jeu.optJSONArray("medias") ?: return emptyMap()
         val byType = HashMap<String, MutableList<JSONObject>>()
         for (i in 0 until medias.length()) {
             val m = medias.optJSONObject(i) ?: continue

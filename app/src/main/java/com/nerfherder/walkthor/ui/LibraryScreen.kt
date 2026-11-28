@@ -909,8 +909,8 @@ private fun SettingsScreen(
                         )
                     }
                     SettingRow(
-                        "Download missing pictures",
-                        scraping ?: scraped ?: "Icons, heroes and logos for games that have none: from your art site accounts first, then the free libretro collection (and Steam for PC games). Kept on this device.",
+                        "Download missing pictures and descriptions",
+                        scraping ?: scraped ?: "Icons, heroes and logos for games that have none: from your art site accounts first, then the free libretro collection (and Steam for PC games). With ScreenScraper, each game’s description, year, developer, genre and players too, for the top screen. Kept on this device.",
                         buttons = {
                             if (scraping != null) {
                                 PillButton("Stop") { com.nerfherder.walkthor.data.ArtScraper.stop() }

@@ -368,3 +368,42 @@ object CloudLook {
         return out != Offset.Zero
     }
 }
+
+/**
+ * L2 and R2 as presses, for controllers that send them only as how far they're pulled (the
+ * Thor's own does): pulled past halfway is a press, let back is a release. A controller that
+ * sends real L2 / R2 presses is left alone.
+ */
+object TriggerKeys {
+    private val real = HashSet<Int>()
+    private val down = HashMap<Int, BooleanArray>()
+    @Volatile private var making = false
+
+    /** Every key on its way in: notes controllers that press L2 / R2 for themselves. */
+    fun noteKey(e: android.view.KeyEvent) {
+        if (!making && (e.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_L2 || e.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_R2)) real += e.deviceId
+    }
+
+    /** Turns trigger movement into L2 / R2 presses, handed to [send]. */
+    fun onMotion(e: android.view.MotionEvent, send: (android.view.KeyEvent) -> Unit) {
+        val joystick = e.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) || e.isFromSource(android.view.InputDevice.SOURCE_GAMEPAD)
+        if (!joystick || e.action != android.view.MotionEvent.ACTION_MOVE || e.deviceId in real) return
+        val l = maxOf(e.getAxisValue(android.view.MotionEvent.AXIS_LTRIGGER), e.getAxisValue(android.view.MotionEvent.AXIS_BRAKE))
+        val r = maxOf(e.getAxisValue(android.view.MotionEvent.AXIS_RTRIGGER), e.getAxisValue(android.view.MotionEvent.AXIS_GAS))
+        val state = down.getOrPut(e.deviceId) { BooleanArray(2) }
+        fun edge(i: Int, value: Float, code: Int) {
+            val now = if (state[i]) value > 0.3f else value > 0.6f
+            if (now == state[i]) return
+            state[i] = now
+            val t = android.os.SystemClock.uptimeMillis()
+            val k = android.view.KeyEvent(
+                t, t, if (now) android.view.KeyEvent.ACTION_DOWN else android.view.KeyEvent.ACTION_UP, code, 0, 0,
+                e.deviceId, 0, 0, android.view.InputDevice.SOURCE_GAMEPAD,
+            )
+            making = true
+            try { send(k) } finally { making = false }
+        }
+        edge(0, l, android.view.KeyEvent.KEYCODE_BUTTON_L2)
+        edge(1, r, android.view.KeyEvent.KEYCODE_BUTTON_R2)
+    }
+}

@@ -159,7 +159,14 @@ object ArtScraper {
                 if (heroes) add(GameArt.Kind.HERO)
                 if (accounts) add(GameArt.Kind.LOGO)
             }
-            val wanted = roms.filter { RomLibrary.isGame(it) && it.system != PinnedShortcuts.SYSTEM && kinds.any { k -> !art.has(it, k) } }
+            // With ScreenScraper, descriptions too, for games it hasn't been asked about.
+            val infos = ArtAccounts.hasScreenScraper(c)
+            GameInfo.load(c)
+            val wanted = roms.filter {
+                RomLibrary.isGame(it) && it.system != PinnedShortcuts.SYSTEM &&
+                    (kinds.any { k -> !art.has(it, k) } || (infos && RomLibrary.system(it.system)?.screenScraperId?.let { id -> id > 0 } == true && !GameInfo.checked(c, it.id)))
+            }
+            var descriptions = 0
             var covers = 0
             var shots = 0
             var logos = 0
@@ -177,7 +184,9 @@ object ArtScraper {
                         async {
                             gate.withPermit {
                                 // The sites with your accounts first (icons, heroes, logos), then the free ones.
+                                val knewIt = GameInfo.get(c, rom.id)?.description != null
                                 val fromAccounts = if (accounts) runCatching { fetchAccounts(c, art, rom, kinds) }.getOrDefault(emptyMap()) else emptyMap()
+                                if (!knewIt && GameInfo.get(c, rom.id)?.description != null) synchronized(this@ArtScraper) { descriptions++ }
                                 val got = runCatching { fetch(c, art, rom, heroes, listings) }.getOrDefault(0 to 0)
                                 synchronized(this@ArtScraper) {
                                     covers += got.first + (fromAccounts[GameArt.Kind.COVER] ?: 0)
@@ -191,13 +200,16 @@ object ArtScraper {
                         }
                     }.awaitAll()
                     art.refresh()
+                    GameInfo.flush(c)
                 }
             } finally {
                 art.refresh()
+                GameInfo.flush(c)
                 _progress.value = null
                 _result.value = (when {
-                    wanted.isEmpty() -> "Every game already has its pictures."
-                    else -> "Downloaded $covers icons" + (if (heroes) ", $shots heroes" else "") + (if (accounts) " and $logos logos" else "") +
+                    wanted.isEmpty() -> "Every game already has its pictures" + (if (infos) " and description." else ".")
+                    else -> "Downloaded $covers icons" + (if (heroes) ", $shots heroes" else "") + (if (accounts) ", $logos logos" else "") +
+                        (if (infos) " and $descriptions descriptions" else "") +
                         (if (none > 0) ". $none games still have no icon" + (if (!accounts) " (a SteamGridDB key finds Switch and PC games)." else ".") else ".") +
                         listOfNotNull(sgdbStop, ssStop).joinToString("") { " $it." } +
                         (if (covers + shots == 0) firstMiss?.let { " First problem: $it" } ?: "" else "")
@@ -232,7 +244,7 @@ object ArtScraper {
                 take(ArtAccounts.steamGridDb(c, rom, steam, missing()))
             } catch (e: ArtAccounts.Stop) { sgdbStop = e.message }
         }
-        if (ssStop == null && ArtAccounts.hasScreenScraper(c) && missing().isNotEmpty()) {
+        if (ssStop == null && ArtAccounts.hasScreenScraper(c) && (missing().isNotEmpty() || !GameInfo.checked(c, rom.id))) {
             try {
                 ssGate.withPermit { take(ArtAccounts.screenScraper(c, rom, missing())) }
             } catch (e: ArtAccounts.Stop) { ssStop = e.message }
