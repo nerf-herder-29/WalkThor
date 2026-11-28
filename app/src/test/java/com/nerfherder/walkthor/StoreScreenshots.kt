@@ -881,14 +881,14 @@ class StoreScreenshots {
         val U = com.nerfherder.walkthor.data.Updates
         val now = System.currentTimeMillis()
         U.entries.value = listOf(
-            U.Entry("app.eden", "Eden", "0.0.4", "https://github.com/eden", latest = "0.0.5", state = U.State.UPDATE, published = now - 2 * 86_400_000L, apkSize = 48_000_000L,
+            com.nerfherder.walkthor.data.Updates.Entry("app.eden", "Eden", "0.0.4", "https://github.com/eden", latest = "0.0.5", state = com.nerfherder.walkthor.data.Updates.State.UPDATE, published = now - 2 * 86_400_000L, apkSize = 48_000_000L,
                 notes = "Faster shader building, fixes for flickering in several games, and better controller hot-plugging."),
-            U.Entry(U.DOLPHIN_PKG, "Dolphin", "2509", U.DOLPHIN_PAGE, latest = "2512", state = U.State.UPDATE, published = now - 5 * 86_400_000L, apkSize = 31_000_000L,
+            com.nerfherder.walkthor.data.Updates.Entry(U.DOLPHIN_PKG, "Dolphin", "2509", U.DOLPHIN_PAGE, latest = "2512", state = com.nerfherder.walkthor.data.Updates.State.UPDATE, published = now - 5 * 86_400_000L, apkSize = 31_000_000L,
                 notes = "Improved texture loading and a new option for widescreen hacks."),
-            U.Entry("xyz.armsx2", "ARMSX2", "1.0.6", "https://github.com/armsx2", latest = "1.0.6", state = U.State.UP_TO_DATE, published = now - 12 * 86_400_000L),
-            U.Entry("com.pokedaisy.app", "PokeDaisy", "1.6.3", U.POKEDAISY_PAGE, latest = "1.6.3", state = U.State.UP_TO_DATE, published = now - 9 * 86_400_000L),
-            U.Entry("app.gamenative", "GameNative", "0.9.2", "https://github.com/utkarshdalal/GameNative", latest = "0.9.2", state = U.State.UP_TO_DATE, published = now - 20 * 86_400_000L),
-            U.Entry(app.packageName, "WalkThor", "2.0.0", U.WALKTHOR_PAGE, latest = "2.0.0", state = U.State.UP_TO_DATE, published = now - 3_600_000L),
+            com.nerfherder.walkthor.data.Updates.Entry("xyz.armsx2", "ARMSX2", "1.0.6", "https://github.com/armsx2", latest = "1.0.6", state = com.nerfherder.walkthor.data.Updates.State.UP_TO_DATE, published = now - 12 * 86_400_000L),
+            com.nerfherder.walkthor.data.Updates.Entry("com.pokedaisy.app", "PokeDaisy", "1.6.3", U.POKEDAISY_PAGE, latest = "1.6.3", state = com.nerfherder.walkthor.data.Updates.State.UP_TO_DATE, published = now - 9 * 86_400_000L),
+            com.nerfherder.walkthor.data.Updates.Entry("app.gamenative", "GameNative", "0.9.2", "https://github.com/utkarshdalal/GameNative", latest = "0.9.2", state = com.nerfherder.walkthor.data.Updates.State.UP_TO_DATE, published = now - 20 * 86_400_000L),
+            com.nerfherder.walkthor.data.Updates.Entry(app.packageName, "WalkThor", "2.0.0", U.WALKTHOR_PAGE, latest = "2.0.0", state = com.nerfherder.walkthor.data.Updates.State.UP_TO_DATE, published = now - 3_600_000L),
         )
         U.checkedAt.value = now - 4 * 60_000L
         U.offline.value = false
