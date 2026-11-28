@@ -686,20 +686,6 @@ fun FrontendScreen(
                         val ring = frontAccent()
                         val here = shown.getOrNull(selected)
                         val group = here?.let { arrangeGroup(context, arrange, it).second }
-                        // The group you're in, large and faint behind the cloud.
-                        if (group != null && query.isBlank()) {
-                            androidx.compose.animation.Crossfade(group, label = "group") { g ->
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                                    Text(
-                                        g.uppercase(),
-                                        color = Color.White.copy(alpha = 0.05f), fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                                        fontSize = if (g.length <= 2) 150.sp else if (g.length <= 8) 104.sp else 72.sp,
-                                        maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
-                                        modifier = Modifier.padding(top = 46.dp),
-                                    )
-                                }
-                            }
-                        }
                         BubbleCloud(
                             count = shown.size,
                             selected = selected,
@@ -728,6 +714,21 @@ fun FrontendScreen(
                             if ((arrange == Arrange.RECENT || arrange == Arrange.MOST) &&
                                 arrangeGroup(context, arrange, rom).second == "Not played yet"
                             ) Box(Modifier.fillMaxSize().background(Color(0x99000000)))
+                        }
+                        // The group you're in, large and faint over the cloud (the cloud paints its own background, so
+                        // it goes on top, faint enough to read through).
+                        if (group != null && query.isBlank()) {
+                            androidx.compose.animation.Crossfade(group, label = "group") { g ->
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                    Text(
+                                        g.uppercase(),
+                                        color = Color.White.copy(alpha = 0.045f), fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
+                                        fontSize = if (g.length <= 2) 150.sp else if (g.length <= 8) 104.sp else 72.sp,
+                                        maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                                        modifier = Modifier.padding(top = 46.dp),
+                                    )
+                                }
+                            }
                         }
                         // How the cloud is arranged: tap (or L3) for the next way; R3 the next group.
                         if (query.isBlank()) Row(
