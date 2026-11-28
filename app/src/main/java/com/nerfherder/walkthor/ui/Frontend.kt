@@ -1084,7 +1084,7 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
     if (media != null) {
         GameCase(
             spot.cover, spot.rom.title, spot.rom.system,
-            Modifier.align(Alignment.CenterStart).padding(start = 55.dp, bottom = 20.dp).fillMaxHeight(0.68f)
+            Modifier.align(Alignment.CenterStart).padding(start = 55.dp, top = 56.dp).fillMaxHeight(0.64f)
                 .graphicsLayer { alpha = r; translationX = (1f - r) * -40.dp.toPx() },
             t = t,
         )
