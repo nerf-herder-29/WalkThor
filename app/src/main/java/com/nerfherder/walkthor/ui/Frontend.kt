@@ -585,6 +585,10 @@ fun FrontendScreen(
 
     /** A button press, from either screen. */
     fun onKey(k: KeyEvent): Boolean {
+        // Letting go of L2 / R2 always stops them, whatever's open.
+        if (k.action == KeyEvent.ACTION_UP && (k.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || k.keyCode == KeyEvent.KEYCODE_BUTTON_R2)) {
+            triggerRepeat[0]?.cancel(); triggerRepeat[0] = null
+        }
         if (searching || choosingFor != null || launchError != null || menuFor != null || emulatorFor != null) return false
         // B with a search showing clears it (otherwise B is Back as usual).
         if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
@@ -624,9 +628,10 @@ fun FrontendScreen(
                 val dir = if (k.keyCode == KeyEvent.KEYCODE_BUTTON_R2) 1 else -1
                 stepInGroup(dir)
                 triggerRepeat[0]?.cancel()
+                // Held: keep going, but never for long (in case the letting go is missed).
                 triggerRepeat[0] = scope.launch {
                     kotlinx.coroutines.delay(380)
-                    while (true) { stepNow(dir); kotlinx.coroutines.delay(110) }
+                    repeat(40) { stepNow(dir); kotlinx.coroutines.delay(110) }
                 }
             }
             // R3: the next group (letter, system or time), round and round.

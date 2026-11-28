@@ -181,6 +181,7 @@ object ArtScraper {
             val listings = HashMap<String, Map<String, String>?>()
             firstMiss = null
             val gate = Semaphore(4)
+            var lastShown = System.currentTimeMillis()
             try {
                 wanted.chunked(16).forEach { batch ->
                     if (!isActive) return@forEach
@@ -204,8 +205,13 @@ object ArtScraper {
                             }
                         }
                     }.awaitAll()
-                    art.refresh()
-                    GameInfo.flush(c)
+                    // The screens look pictures up again only now and then: each look-up after a
+                    // refresh costs the screens time, and a long run would otherwise keep them busy.
+                    if (System.currentTimeMillis() - lastShown > 30_000) {
+                        lastShown = System.currentTimeMillis()
+                        art.refresh()
+                        GameInfo.flush(c)
+                    }
                 }
             } finally {
                 art.refresh()
