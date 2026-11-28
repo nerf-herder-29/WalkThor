@@ -150,28 +150,6 @@ object AynSystem {
     /** Whether the controller-joining program is running now. Not on the main thread. */
     fun padRunning(): Boolean = shellLines("pgrep -f '[P]adJoinTool'")?.any { it.trim().toIntOrNull() != null } == true
 
-    /** Starts the 15-minute wake test ([com.nerfherder.walkthor.controls.WakeTestTool]). Not on the main thread. */
-    fun startWakeTest(context: Context): Boolean {
-        val apk = context.applicationInfo.sourceDir
-        if ("'" in apk) return false
-        val log = "$OUT_DIR/waketest.log"
-        val script = java.io.File(context.filesDir, "waketest.sh")
-        runCatching {
-            script.writeText(
-                "pkill -f '[W]akeTestTool'\n" +
-                    "cd /\n" +
-                    "CLASSPATH='$apk' setsid app_process /system/bin ${com.nerfherder.walkthor.controls.WakeTestTool::class.java.name} </dev/null >$log 2>&1 &\n" +
-                    "sleep 1\n" +
-                    "chmod 644 $log\n",
-            )
-            script.setReadable(true, false)
-        }.onFailure { return false }
-        return run("sh $OUT_DIR/waketest.sh") != null
-    }
-
-    /** What the wake test wrote down. Not on the main thread. */
-    fun wakeTestLog(): List<String>? = shellLines("cat $OUT_DIR/waketest.log")
-
     /** WalkThor's own files folder (the helper, as the system, can write there; WalkThor can read). */
     private val OUT_DIR = "/data/data/${BuildConfig.APPLICATION_ID}/files"
     private val outSeq = java.util.concurrent.atomic.AtomicInteger()

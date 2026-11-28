@@ -746,6 +746,20 @@ private fun SettingsScreen(
                         "Its picture, title and play time, big, while you choose",
                         checked = topOn,
                     ) { com.nerfherder.walkthor.ui.Frontend.setTopOn(context, it); topOn = it }
+                    run {
+                        LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Frontend.loadArrange(context) }
+                        val arrange by com.nerfherder.walkthor.ui.Frontend.arrange.collectAsState()
+                        SettingRow(
+                            "Arrange your games",
+                            "Which games sit around the one you’re on. On the Games tab, L3 changes it and R3 jumps to the next letter, system or time",
+                            value = arrange.label,
+                            buttons = {
+                                com.nerfherder.walkthor.ui.Arrange.entries.forEach { a ->
+                                    PillButton(a.label, quiet = arrange != a) { com.nerfherder.walkthor.ui.Frontend.setArrange(context, a) }
+                                }
+                            },
+                        )
+                    }
                     if (topOn) {
                         LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Frontend.loadTopMotion(context) }
                         val topMotion by com.nerfherder.walkthor.ui.Frontend.topMotion.collectAsState()

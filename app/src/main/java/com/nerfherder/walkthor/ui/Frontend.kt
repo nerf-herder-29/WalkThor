@@ -225,11 +225,65 @@ object Frontend {
         top = null
     }
 
+    /** How the cloud is arranged (L3 cycles them). */
+    val arrange = MutableStateFlow(Arrange.AZ)
+    fun loadArrange(c: Context) {
+        arrange.value = Arrange.entries.firstOrNull { it.name == prefs(c).getString("arrange", null) } ?: Arrange.AZ
+    }
+    fun setArrange(c: Context, a: Arrange) {
+        prefs(c).edit().putString("arrange", a.name).apply()
+        arrange.value = a
+    }
+
     /** "G" for Golden Sun, "#" for numbers and symbols. */
     fun letter(title: String): Char {
         val t = title.trim().removePrefix("The ").removePrefix("the ")
         val c = t.firstOrNull()?.uppercaseChar() ?: '#'
         return if (c in 'A'..'Z') c else '#'
+    }
+}
+
+/** How the games cloud is arranged: which games sit around the one you're on. */
+enum class Arrange(val label: String, val groupWord: String) {
+    AZ("A to Z", "letter"),
+    SYSTEM("By system", "system"),
+    RECENT("Recently played", "time"),
+    MOST("Most played", "time"),
+}
+
+/** A system's name for people ("Switch", "GameCube"). */
+internal fun systemName(key: String): String =
+    com.nerfherder.walkthor.data.RomLibrary.system(key)?.name ?: SystemColors.label(key)
+
+/**
+ * The group [rom] is in when the cloud is arranged by [a]: its letter, its system, or how long
+ * ago (or how much) you played it. Groups come one after another in the cloud's order, so L2 / R2
+ * and R3 can jump between them. Pairs of (sort position, words to show).
+ */
+internal fun arrangeGroup(c: Context, a: Arrange, rom: Rom): Pair<Int, String> = when (a) {
+    Arrange.AZ -> Frontend.letter(rom.title).code to Frontend.letter(rom.title).toString()
+    Arrange.SYSTEM -> 0 to systemName(rom.system)
+    Arrange.RECENT -> {
+        val at = GamePlays.lastPlayed(c, rom)
+        val day = 24 * 60 * 60 * 1000L
+        val ago = System.currentTimeMillis() - at
+        when {
+            at <= 0 -> 4 to "Not played yet"
+            ago < day -> 0 to "Today"
+            ago < 7 * day -> 1 to "This week"
+            ago < 31 * day -> 2 to "This month"
+            else -> 3 to "Earlier"
+        }
+    }
+    Arrange.MOST -> {
+        val h = GamePlays.playTime(c, rom) / 3_600_000.0
+        val ms = GamePlays.playTime(c, rom)
+        when {
+            ms < 60_000L -> 3 to "Not played yet"
+            h >= 10 -> 0 to "10 hours or more"
+            h >= 1 -> 1 to "1 to 10 hours"
+            else -> 2 to "Under an hour"
+        }
     }
 }
 
@@ -372,12 +426,26 @@ fun FrontendScreen(
     // B (Back) leaves the search box, keeping what you typed.
     androidx.activity.compose.BackHandler(enabled = searching) { searching = false }
     var query by remember { mutableStateOf("") }
-    val shown = remember(roms, shelf, query, plays) {
+    LaunchedEffect(Unit) { Frontend.loadArrange(context) }
+    val arrange by Frontend.arrange.collectAsState()
+    val shown = remember(roms, shelf, query, plays, arrange) {
         val q = query.trim()
         val hidden = GamePlays.hidden(context)
         val visible = roms.filter { it.id !in hidden && RomLibrary.isGame(it) }
         val base = when (shelf) {
-            Shelf.All -> visible.sortedWith(compareBy({ Frontend.letter(it.title) }, { it.title.lowercase().removePrefix("the ") }))
+            Shelf.All -> {
+                val name = compareBy<Rom>({ Frontend.letter(it.title) }, { it.title.lowercase().removePrefix("the ") })
+                when (arrange) {
+                    Arrange.AZ -> visible.sortedWith(name)
+                    Arrange.SYSTEM -> visible.sortedWith(compareBy<Rom> { systemName(it.system).lowercase() }.then(name))
+                    Arrange.RECENT -> visible.sortedWith(
+                        compareByDescending<Rom> { GamePlays.lastPlayed(context, it) }.then(name),
+                    )
+                    Arrange.MOST -> visible.sortedWith(
+                        compareByDescending<Rom> { GamePlays.playTime(context, it).let { t -> if (t < 60_000L) 0L else t } }.then(name),
+                    )
+                }
+            }
             Shelf.Recent -> roms.filter { GamePlays.lastPlayed(context, it) > 0 }.sortedByDescending { GamePlays.lastPlayed(context, it) }
             Shelf.Favorites -> GamePlays.favorites(context).let { f -> roms.filter { it.id in f }.sortedBy { it.title.lowercase() } }
             is Shelf.System -> roms.filter { it.system == shelf.key }.sortedBy { it.title.lowercase() }
@@ -485,6 +553,15 @@ fun FrontendScreen(
         val on = GamePlays.toggleFavorite(context, rom)
         Toast.makeText(context, if (on) "Added to Favorites" else "Taken off Favorites", Toast.LENGTH_SHORT).show()
     }
+    /** Each shown game's group, in the cloud's order. */
+    fun groupsOf(list: List<Rom>): List<String> = list.map { arrangeGroup(context, arrange, it).second }
+    fun nextArrange() {
+        val next = Arrange.entries[(arrange.ordinal + 1) % Arrange.entries.size]
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+        Frontend.setArrange(context, next)
+        // By time: start on the latest, or most played. Otherwise stay on the same game.
+        if (next == Arrange.RECENT || next == Arrange.MOST) selectedId = null
+    }
     fun moveShelf(by: Int) {
         shelfIndex = (shelfIndex + by + shelves.size) % shelves.size
         selectedId = null
@@ -521,15 +598,20 @@ fun FrontendScreen(
                 com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                 menuFor = it
             }
-            // L2 / R2: the previous or next letter of your games.
-            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2 -> {
-                val at = rom?.let { Frontend.letter(it.title) }
-                val i = if (k.keyCode == KeyEvent.KEYCODE_BUTTON_R2) shown.indexOfFirst { Frontend.letter(it.title) > (at ?: ' ') }
-                else shown.indexOfLast { Frontend.letter(it.title) < (at ?: '~') }.let { j ->
-                    if (j < 0) -1 else shown.indexOfFirst { Frontend.letter(it.title) == Frontend.letter(shown[j].title) }
+            // L2 / R2: the previous or next group (letter, system, or time); R3 the next, round and round.
+            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_THUMBR -> if (shown.isNotEmpty()) {
+                val keys = groupsOf(shown)
+                val here = keys.getOrElse(selected) { keys[0] }
+                fun startOf(j: Int): Int { var x = j; while (x > 0 && keys[x - 1] == keys[j]) x--; return x }
+                val i = when (k.keyCode) {
+                    KeyEvent.KEYCODE_BUTTON_L2 -> startOf(selected).let { st -> if (st > 0) startOf(st - 1) else -1 }
+                    else -> (selected + 1 until shown.size).firstOrNull { keys[it] != here }
+                        ?: if (k.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) 0 else -1
                 }
-                if (i >= 0) select(i)
+                if (i >= 0 && i != selected) select(i)
             }
+            // L3: the next way of arranging the cloud.
+            KeyEvent.KEYCODE_BUTTON_THUMBL -> if (k.repeatCount == 0) nextArrange()
             KeyEvent.KEYCODE_BUTTON_SELECT -> if (k.repeatCount == 0) searching = true
             KeyEvent.KEYCODE_BUTTON_START -> if (k.repeatCount == 0) onOpenLibrary()
             else -> return false
@@ -602,6 +684,22 @@ fun FrontendScreen(
                     // Your games as a cloud of round bubbles: the chosen one big in the middle.
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         val ring = frontAccent()
+                        val here = shown.getOrNull(selected)
+                        val group = here?.let { arrangeGroup(context, arrange, it).second }
+                        // The group you're in, large and faint behind the cloud.
+                        if (group != null && query.isBlank()) {
+                            androidx.compose.animation.Crossfade(group, label = "group") { g ->
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                    Text(
+                                        g.uppercase(),
+                                        color = Color.White.copy(alpha = 0.05f), fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
+                                        fontSize = if (g.length <= 2) 150.sp else if (g.length <= 8) 104.sp else 72.sp,
+                                        maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+                                        modifier = Modifier.padding(top = 46.dp),
+                                    )
+                                }
+                            }
+                        }
                         BubbleCloud(
                             count = shown.size,
                             selected = selected,
@@ -626,20 +724,61 @@ fun FrontendScreen(
                             } else {
                                 PlaceholderArt(rom.title, Modifier.fillMaxSize(), showTitle = false)
                             }
+                            // Arranged by time: games you haven't played yet sit faded at the edge.
+                            if ((arrange == Arrange.RECENT || arrange == Arrange.MOST) &&
+                                arrangeGroup(context, arrange, rom).second == "Not played yet"
+                            ) Box(Modifier.fillMaxSize().background(Color(0x99000000)))
                         }
-                        // The chosen game's name, under the cloud.
-                        shown.getOrNull(selected)?.let { rom ->
+                        // How the cloud is arranged: tap (or L3) for the next way; R3 the next group.
+                        if (query.isBlank()) Row(
+                            Modifier.align(Alignment.TopStart).padding(start = 14.dp, top = 10.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0x12FFFFFF))
+                                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(50))
+                                .clickable { nextArrange() }
+                                .padding(start = 12.dp, end = 7.dp, top = 6.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("Arrange", color = Color(0xFF8A847B), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(7.dp))
+                            Text(arrange.label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.width(8.dp))
                             Text(
-                                rom.title,
-                                color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
+                                "L3", color = Color(0xFFCFC8BC), fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.border(1.dp, Color(0xFF8A847B), RoundedCornerShape(50)).padding(horizontal = 5.dp, vertical = 1.dp),
+                            )
+                        }
+                        if (query.isBlank()) Text(
+                            "R3: next ${arrange.groupWord}",
+                            color = Color(0xFF8A847B), fontSize = 11.sp,
+                            modifier = Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 15.dp),
+                        )
+                        // The chosen game's name, under the cloud, and what the arrangement goes by.
+                        shown.getOrNull(selected)?.let { rom ->
+                            val detail = when (arrange) {
+                                Arrange.AZ -> null
+                                Arrange.SYSTEM -> systemName(rom.system) + " · " + shown.count { it.system == rom.system }.let { n -> if (n == 1) "1 game" else "$n games" }
+                                Arrange.RECENT -> GamePlays.whenText(GamePlays.lastPlayed(context, rom))?.let { "Played $it" } ?: "Not played yet"
+                                Arrange.MOST -> GamePlays.timeText(GamePlays.playTime(context, rom))?.let { "$it played" } ?: "Not played yet"
+                            }
+                            Column(
+                                Modifier
                                     .align(Alignment.BottomCenter)
                                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC07080B))))
                                     .fillMaxWidth()
                                     .padding(horizontal = 24.dp, vertical = 10.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            )
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    rom.title,
+                                    color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                if (detail != null) Text(
+                                    detail, color = frontAccent(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
@@ -741,7 +880,7 @@ private val HANDLED = setOf(
     KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN,
     KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_Y,
     KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2, KeyEvent.KEYCODE_BUTTON_SELECT,
-    KeyEvent.KEYCODE_BUTTON_START,
+    KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR,
 )
 
 @Composable
