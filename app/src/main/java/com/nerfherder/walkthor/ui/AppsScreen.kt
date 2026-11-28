@@ -193,6 +193,8 @@ fun AppsScreen(
     /** Back to your games (L1 / R1, or the quiet line), and Settings (Start): with no game running. */
     onSwitch: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
+    /** Whether this has the controller (Games and Apps are two islands; only the one you're on does). */
+    active: Boolean = true,
 ) {
     val context = LocalContext.current
     val compact = LocalConfiguration.current.screenHeightDp < 480
@@ -221,7 +223,7 @@ fun AppsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(backdropOr(BookColors.Ink))) {
+    Column(Modifier.fillMaxSize().then(if (CloudSwap.inWorld.value) Modifier else Modifier.background(backdropOr(BookColors.Ink)))) {
         topBar?.invoke()
         if (all == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -252,7 +254,9 @@ fun AppsScreen(
                 ) + (if (onSettings != null) setOf(android.view.KeyEvent.KEYCODE_BUTTON_START) else emptySet())
                 if (k.action != android.view.KeyEvent.ACTION_DOWN) return k.keyCode in keys
                 when (k.keyCode) {
+                    // Off the left edge of your apps: back over to your games.
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT -> BubbleLayout.neighbor(selected, list.size, -1, 0)?.let(::select)
+                        ?: run { if (k.repeatCount == 0) onSwitch?.invoke() }
                     android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> BubbleLayout.neighbor(selected, list.size, 1, 0)?.let(::select)
                     android.view.KeyEvent.KEYCODE_DPAD_UP -> BubbleLayout.neighbor(selected, list.size, 0, -1)?.let(::select)
                     android.view.KeyEvent.KEYCODE_DPAD_DOWN -> BubbleLayout.neighbor(selected, list.size, 0, 1)?.let(::select)
@@ -268,10 +272,11 @@ fun AppsScreen(
                 return true
             }
             // Presses while the top screen has the controller come here too.
-            androidx.compose.runtime.SideEffect { Frontend.keyHandler = ::onKey }
-            DisposableEffect(Unit) { onDispose { if (Frontend.keyHandler != null) Frontend.keyHandler = null } }
+            androidx.compose.runtime.SideEffect { if (active) Frontend.keyHandler = ::onKey }
+            val activeNow by androidx.compose.runtime.rememberUpdatedState(active)
+            DisposableEffect(Unit) { onDispose { if (activeNow && Frontend.keyHandler != null) Frontend.keyHandler = null } }
             val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-            LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+            LaunchedEffect(active) { if (active) runCatching { focus.requestFocus() } }
             Box(
                 Modifier
                     .weight(1f)
@@ -298,20 +303,10 @@ fun AppsScreen(
                         app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
                     }
                 }
-                list.getOrNull(selected)?.let { app ->
-                    Text(
-                        app.label,
-                        color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                        maxLines = 1, textAlign = TextAlign.Center,
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC07080B))))
-                            .padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = if (onSwitch != null) 34.dp else 10.dp),
-                    )
-                }
-                // Everything else, in one quiet line at the bottom.
-                if (onSwitch != null && onSettings != null) QuietLine(
+                // Everything else, in one quiet line along the top (not while moving between islands).
+                if (onSwitch != null && onSettings != null && !CloudSwap.moving.value) QuietLine(
                     onApps = true, onSwitch = onSwitch, onSettings = onSettings,
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp),
+                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                 )
             }
         } else {

@@ -374,6 +374,8 @@ fun FrontendScreen(
     onLinkRoms: () -> Unit = {},
     /** Bumped by the search button on the tabs. */
     searchRequests: Int = 0,
+    /** Whether this has the controller (Games and Apps are two islands; only the one you're on does). */
+    active: Boolean = true,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -574,7 +576,8 @@ fun FrontendScreen(
             // Left and right go along the columns, up and down within one.
             // The D-pad moves to the neighbouring bubble that way.
             KeyEvent.KEYCODE_DPAD_LEFT -> BubbleLayout.neighbor(selected, shown.size, -1, 0)?.let(::select)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> BubbleLayout.neighbor(selected, shown.size, 1, 0)?.let(::select)
+            // Off the right edge of your games: over to your apps.
+            KeyEvent.KEYCODE_DPAD_RIGHT -> BubbleLayout.neighbor(selected, shown.size, 1, 0)?.let(::select) ?: run { if (k.repeatCount == 0) onOpenApps() }
             KeyEvent.KEYCODE_DPAD_UP -> BubbleLayout.neighbor(selected, shown.size, 0, -1)?.let(::select)
             KeyEvent.KEYCODE_DPAD_DOWN -> BubbleLayout.neighbor(selected, shown.size, 0, 1)?.let(::select)
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (k.repeatCount == 0) {
@@ -617,8 +620,9 @@ fun FrontendScreen(
         return true
     }
     // The top screen hands its presses over here.
-    androidx.compose.runtime.SideEffect { Frontend.keyHandler = ::onKey }
-    DisposableEffect(Unit) { onDispose { Frontend.keyHandler = null } }
+    androidx.compose.runtime.SideEffect { if (active) Frontend.keyHandler = ::onKey }
+    val activeNow by androidx.compose.runtime.rememberUpdatedState(active)
+    DisposableEffect(Unit) { onDispose { if (activeNow) Frontend.keyHandler = null } }
 
     // Only a press of the search button since this screen came up (coming back to Games isn't one).
     var searchesSeen by remember { mutableStateOf(searchRequests) }
@@ -626,11 +630,11 @@ fun FrontendScreen(
         if (searchRequests > searchesSeen) { searchesSeen = searchRequests; searching = true }
     }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(searching) { if (!searching) runCatching { focus.requestFocus() } }
+    LaunchedEffect(searching, active) { if (!searching && active) runCatching { focus.requestFocus() } }
     Box(
         Modifier
             .fillMaxSize()
-            .background(BookColors.Ink)
+            .then(if (CloudSwap.inWorld.value) Modifier else Modifier.background(BookColors.Ink))
             .focusRequester(focus)
             .onPreviewKeyEvent { e -> onKey(e.nativeKeyEvent) }
             .focusable(),
@@ -709,7 +713,7 @@ fun FrontendScreen(
                                 PlaceholderArt(rom.title, Modifier.fillMaxSize(), showTitle = false)
                             }
                         }
-                        // Moving into a new system or letter: a pill drops in from the top for a moment.
+                        // Moving into a new system or letter: a pill rises at the bottom for a moment.
                         var pill by remember { mutableStateOf<String?>(null) }
                         var pillText by remember { mutableStateOf("") }
                         var lastGroup by remember { mutableStateOf<String?>(null) }
@@ -726,9 +730,9 @@ fun FrontendScreen(
                         androidx.compose.animation.AnimatedVisibility(
                             visible = pill != null,
                             enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
-                                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220)) { -it },
+                                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220)) { it },
                             exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260)),
-                            modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
                         ) {
                             val n = shown.count { arrangeGroup(context, arrange, it).second == pillText }
                             GroupPill(
@@ -736,40 +740,15 @@ fun FrontendScreen(
                                 if (arrange == Arrange.SYSTEM) here?.let { SystemColors.color(it.system) } ?: frontAccent() else frontAccent(),
                             )
                         }
-                        // The chosen game's name, under the cloud, and what the arrangement goes by.
-                        shown.getOrNull(selected)?.let { rom ->
-                            val detail = when (arrange) {
-                                Arrange.AZ -> null
-                                Arrange.SYSTEM -> systemName(rom.system) + " · " + shown.count { it.system == rom.system }.let { n -> if (n == 1) "1 game" else "$n games" }
-                            }
-                            Column(
-                                Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC07080B))))
-                                    .fillMaxWidth()
-                                    .padding(start = 24.dp, end = 24.dp, top = 10.dp, bottom = if (query.isBlank()) 34.dp else 10.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    rom.title,
-                                    color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 18.sp,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                )
-                                if (detail != null) Text(
-                                    detail, color = frontAccent(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                )
-                            }
-                        }
-                        // Everything else, in one quiet line at the bottom.
-                        if (query.isBlank()) QuietLine(
+                        // Everything else, in one quiet line along the top (not while moving between islands).
+                        if (query.isBlank() && !CloudSwap.moving.value) QuietLine(
                             onApps = false,
                             onSwitch = onOpenApps,
                             onSettings = onOpenLibrary,
                             onSearch = { searching = true },
                             arrange = arrange.label,
                             onArrange = { nextArrange() },
-                            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 4.dp),
+                            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
                     }
                 }

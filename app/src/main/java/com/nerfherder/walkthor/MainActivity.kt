@@ -43,6 +43,8 @@ import com.nerfherder.walkthor.ui.TabsState
 import com.nerfherder.walkthor.ui.rememberMirrorFrame
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -474,7 +476,14 @@ class MainActivity : ComponentActivity(), WalkThorHost {
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
             )
             val first = com.nerfherder.walkthor.ui.MainTabs.focusFirst
-            if (dpad && first != null && !com.nerfherder.walkthor.ui.MainTabs.rowFocused) {
+            // In Settings: the first D-pad press puts the controller on the rail.
+            val rail = com.nerfherder.walkthor.ui.RailFocus.request
+            if (dpad && rail != null && !com.nerfherder.walkthor.ui.MainTabs.rowFocused && !com.nerfherder.walkthor.ui.RailFocus.focused) {
+                AutoDim.interact()
+                if (event.action != KeyEvent.ACTION_DOWN) return true
+                if (rail()) return true
+            }
+            if (dpad && first != null && !com.nerfherder.walkthor.ui.MainTabs.rowFocused && !com.nerfherder.walkthor.ui.RailFocus.focused) {
                 AutoDim.interact()
                 if (event.action != KeyEvent.ACTION_DOWN) return true
                 // If there was nothing to land on, the press goes on as usual.
@@ -940,25 +949,60 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
         val home = mainTab == com.nerfherder.walkthor.ui.MainTab.Games || mainTab == com.nerfherder.walkthor.ui.MainTab.Apps
         var lastHome by remember { mutableStateOf<com.nerfherder.walkthor.ui.MainTab>(com.nerfherder.walkthor.ui.MainTab.Games) }
         var lastSettings by remember { mutableStateOf<com.nerfherder.walkthor.ui.MainTab>(com.nerfherder.walkthor.ui.MainTab.Updates) }
-        // Games to Apps and back: the bubbles scatter out, then the others fly in.
+        // Games and Apps are two islands: [world] is where you are between them (0 Games, 1 Apps).
+        val world = remember { androidx.compose.animation.core.Animatable(if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 1f else 0f) }
+        val worldGapRef = remember { floatArrayOf(1f) }
+        // The island with the controller: the one you're on, until you've fully arrived at the other.
+        val activeIsland = if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) com.nerfherder.walkthor.ui.MainTab.Apps else com.nerfherder.walkthor.ui.MainTab.Games
+        fun glideTo(target: Float, velocity: Float = 0f) {
+            com.nerfherder.walkthor.ui.CloudSwap.busy = true
+            com.nerfherder.walkthor.ui.CloudSwap.moving.value = true
+            swapScope.launch {
+                try {
+                    world.animateTo(target, androidx.compose.animation.core.tween(950, easing = androidx.compose.animation.core.FastOutSlowInEasing), velocity)
+                    mainTab = if (target >= 0.5f) com.nerfherder.walkthor.ui.MainTab.Apps else com.nerfherder.walkthor.ui.MainTab.Games
+                    lastHome = mainTab
+                } finally {
+                    com.nerfherder.walkthor.ui.CloudSwap.busy = false
+                    com.nerfherder.walkthor.ui.CloudSwap.moving.value = false
+                }
+            }
+        }
+        // Back from Settings: on the island you left.
+        LaunchedEffect(mainTab) {
+            if (!com.nerfherder.walkthor.ui.CloudSwap.busy && (mainTab == com.nerfherder.walkthor.ui.MainTab.Games || mainTab == com.nerfherder.walkthor.ui.MainTab.Apps)) {
+                world.snapTo(if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 1f else 0f)
+            }
+        }
         fun swapHome() {
             if (com.nerfherder.walkthor.ui.CloudSwap.busy) return
-            val to = if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) com.nerfherder.walkthor.ui.MainTab.Games else com.nerfherder.walkthor.ui.MainTab.Apps
-            com.nerfherder.walkthor.ui.CloudSwap.busy = true
             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
-            swapScope.launch {
-                val scatter = com.nerfherder.walkthor.ui.CloudSwap.scatter
-                try {
-                    androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(320)) { v, _ -> scatter.floatValue = v }
-                    scatter.floatValue = -1f
-                    mainTab = to
-                    lastHome = to
-                    kotlinx.coroutines.delay(40)
-                    androidx.compose.animation.core.animate(-1f, 0f, animationSpec = androidx.compose.animation.core.tween(560)) { v, _ -> scatter.floatValue = v }
-                } finally {
-                    scatter.floatValue = 0f
-                    com.nerfherder.walkthor.ui.CloudSwap.busy = false
+            glideTo(if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 0f else 1f)
+        }
+        // Dragging past a cloud's edge: across the space towards the other island, by hand.
+        DisposableEffect(Unit) {
+            com.nerfherder.walkthor.ui.CloudSwap.onOverscroll = { px ->
+                if (!com.nerfherder.walkthor.ui.CloudSwap.busy) {
+                    val base = if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 1f else 0f
+                    com.nerfherder.walkthor.ui.CloudSwap.moving.value = px != 0f
+                    swapScope.launch { world.snapTo((base + px / worldGapRef[0]).coerceIn(0f, 1f)) }
                 }
+            }
+            com.nerfherder.walkthor.ui.CloudSwap.onOverscrollEnd = { vx ->
+                if (!com.nerfherder.walkthor.ui.CloudSwap.busy) {
+                    val base = if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 1f else 0f
+                    val moved = world.value - base
+                    // Far enough, or flung: over to the other island. Otherwise back.
+                    val fling = -vx / worldGapRef[0]
+                    val go = kotlin.math.abs(moved) > 0.25f || (kotlin.math.abs(fling) > 0.6f && kotlin.math.sign(fling) == kotlin.math.sign(moved))
+                    if (go) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+                    glideTo(if (go) 1f - base else base)
+                }
+            }
+            onDispose {
+                com.nerfherder.walkthor.ui.CloudSwap.onOverscroll = null
+                com.nerfherder.walkthor.ui.CloudSwap.onOverscrollEnd = null
+                com.nerfherder.walkthor.ui.CloudSwap.moving.value = false
             }
         }
         fun openSettings() {
@@ -1012,7 +1056,36 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
         }
         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
             when (val tab = mainTab) {
-                com.nerfherder.walkthor.ui.MainTab.Games -> com.nerfherder.walkthor.ui.FrontendScreen(
+                com.nerfherder.walkthor.ui.MainTab.Games, com.nerfherder.walkthor.ui.MainTab.Apps -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // Games and Apps: two islands of bubbles in one dotted space. Moving between them
+                    // pulls back to show both, glides across, then settles in on the other.
+                    val w = constraints.maxWidth.toFloat()
+                    val gap = w * 1.3f
+                    worldGapRef[0] = gap
+                    val at = world.value
+                    val zoom = 1f - 0.55f * kotlin.math.sin(Math.PI.toFloat() * at.coerceIn(0f, 1f))
+                    DisposableEffect(Unit) {
+                        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+                        onDispose { com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false }
+                    }
+                    Box(
+                        Modifier.fillMaxSize().drawBehind {
+                            val g = 17.dp.toPx() * zoom
+                            val dot = 0.8.dp.toPx() * (0.6f + 0.4f * zoom)
+                            val ox = ((size.width / 2 - at * gap * zoom * 0.6f) % g + g) % g
+                            val oy = ((size.height / 2) % g + g) % g
+                            val color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f)
+                            var y = oy - g
+                            while (y < size.height + g) {
+                                var x = ox - g
+                                while (x < size.width + g) { drawCircle(color, dot, androidx.compose.ui.geometry.Offset(x, y)); x += g }
+                                y += g
+                            }
+                        },
+                    )
+                    Box(Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }) {
+                        if (at < 0.999f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = -at * gap }) {
+                            com.nerfherder.walkthor.ui.FrontendScreen(
                         roms = gamesAndShortcuts,
                         books = books,
                         coverFile = library::coverFile,
@@ -1022,12 +1095,16 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         onOpenApps = { swapHome() },
                         onLinkRoms = host::pickRomFolder,
                         searchRequests = searchRequests,
-                    )
-                    com.nerfherder.walkthor.ui.MainTab.Apps -> {
-                        BackHandler { swapHome() }
+                            active = activeIsland == com.nerfherder.walkthor.ui.MainTab.Games,
+                        )
+                        }
+                        if (at > 0.001f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - at) * gap }) {
+
+                        if (activeIsland == com.nerfherder.walkthor.ui.MainTab.Apps) BackHandler { swapHome() }
                         // The top screen shows the app you're on, the way Settings' does.
                         val appsActivity = context as? android.app.Activity
-                        DisposableEffect(Unit) {
+                        DisposableEffect(activeIsland) {
+                            if (activeIsland != com.nerfherder.walkthor.ui.MainTab.Apps) return@DisposableEffect onDispose { }
                             com.nerfherder.walkthor.ui.AppsTop.current.value = null
                             com.nerfherder.walkthor.ui.AppsTop.active.value = true
                             appsActivity?.let { com.nerfherder.walkthor.ui.Frontend.showTop(it, moveDown = false) }
@@ -1036,8 +1113,10 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                                 com.nerfherder.walkthor.ui.Frontend.hideTopSoon()
                             }
                         }
-                        com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, onSwitch = { swapHome() }, onSettings = { openSettings() })
+                        com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, onSwitch = { swapHome() }, onSettings = { openSettings() }, active = activeIsland == com.nerfherder.walkthor.ui.MainTab.Apps)
+                                            }
                     }
+                }
                 else -> com.nerfherder.walkthor.ui.SettingsRail(
                     selected = tab,
                     onSelect = {

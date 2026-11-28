@@ -22,6 +22,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,17 @@ import androidx.compose.ui.unit.sp
 object CloudSwap {
     val scatter = mutableFloatStateOf(0f)
     @Volatile var busy = false
+
+    /**
+     * Games and Apps as two islands in one space: the clouds leave the black and the dots to it
+     * (so both show while you move between them), and dragging past a cloud's edge carries on
+     * towards the other island ([onOverscroll], with the distance past the edge in pixels, then
+     * [onOverscrollEnd] with the speed). [moving] while between the islands.
+     */
+    val inWorld = androidx.compose.runtime.mutableStateOf(false)
+    val moving = androidx.compose.runtime.mutableStateOf(false)
+    @Volatile var onOverscroll: ((Float) -> Unit)? = null
+    @Volatile var onOverscrollEnd: ((Float) -> Unit)? = null
 }
 
 private val Quiet = Color(0xFF6C675F)
@@ -72,16 +85,24 @@ fun QuietLine(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) { content() }
     }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Item(onSwitch) {
             Box(Modifier.padding(end = 1.dp)) { GamesIcon(if (onApps) Quiet else accent) }
             AppsIcon(if (onApps) accent else Quiet)
             KeyChip("L1"); KeyChip("R1")
         }
+        if (onSearch == null && arrange == null) Box(Modifier.width(1.dp))
         if (onSearch != null) Item(onSearch) { KeyChip("SELECT"); Text("Search", color = Quiet, fontSize = 10.sp) }
         if (arrange != null && onArrange != null) Item(onArrange) { KeyChip("L3"); Text(arrange, color = Quiet, fontSize = 10.sp) }
         Item(onSettings) { KeyChip("START"); Text("Settings", color = Quiet, fontSize = 10.sp) }
     }
+}
+
+/** Whether the controller is on Settings' rail (so the D-pad moves along it, not into the section). */
+object RailFocus {
+    @Volatile var focused = false
+    /** Puts the controller on the open section's place on the rail; returns whether it could. */
+    @Volatile var request: (() -> Boolean)? = null
 }
 
 /** Settings' sections, down the side rail: Updates, then each section. */
@@ -97,6 +118,11 @@ val SettingsTabs: List<MainTab> by lazy {
 @Composable
 fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> Unit, content: @Composable () -> Unit) {
     val accent = frontAccent()
+    val here = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        RailFocus.request = { runCatching { here.requestFocus() }.isSuccess }
+        onDispose { RailFocus.request = null; RailFocus.focused = false }
+    }
     Row(Modifier.fillMaxSize().background(Color.Black)) {
         Column(
             Modifier.width(150.dp).fillMaxHeight().padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),
@@ -105,13 +131,19 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
                 "Settings", color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 19.sp,
                 modifier = Modifier.padding(start = 10.dp, bottom = 10.dp),
             )
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState())
+                    .onFocusChanged { RailFocus.focused = it.hasFocus },
+            ) {
                 SettingsTabs.forEach { tab ->
                     val on = tab == selected
                     val tint = if (on) accent else Color(0xFF9A948A)
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(10.dp))
                             .background(if (on) accent.copy(alpha = 0.10f) else Color.Transparent)
+                            // On the rail with the controller, moving to a section opens it beside.
+                            .then(if (on) Modifier.focusRequester(here) else Modifier)
+                            .onFocusChanged { if (it.isFocused && tab != selected) onSelect(tab) }
                             .clickable { onSelect(tab) }
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,

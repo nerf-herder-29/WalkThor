@@ -201,8 +201,10 @@ fun BubbleCloud(
             .fillMaxSize()
             // True black (the Thor's screens are OLED) with a faint grid of dots that drifts
             // with the cloud, at half its speed, so moving through it is easy to feel.
-            .background(Color.Black)
+            .then(if (CloudSwap.inWorld.value) Modifier else Modifier.background(Color.Black))
             .drawBehind {
+                // Between two islands, the space draws the dots itself.
+                if (CloudSwap.inWorld.value) return@drawBehind
                 val gap = 17.dp.toPx()
                 val dot = 0.8.dp.toPx()
                 val c = camera.value
@@ -217,9 +219,23 @@ fun BubbleCloud(
                 }
             }
             .pointerInput(count) {
+                // Past the cloud's left or right edge, a drag carries on to the other island.
+                val minX = (0 until count).minOfOrNull { BubbleLayout.position(it, count).x } ?: 0f
+                val maxX = (0 until count).maxOfOrNull { BubbleLayout.position(it, count).x } ?: 0f
+                var over = 0f
                 detectDragGestures(
-                    onDragStart = { dragging = true; tracker.resetTracking() },
+                    onDragStart = { dragging = true; tracker.resetTracking(); over = 0f },
                     onDragEnd = {
+                        if (over != 0f) {
+                            val v = tracker.calculateVelocity()
+                            over = 0f
+                            dragging = false
+                            CloudSwap.onOverscrollEnd?.invoke(v.x)
+                            scope.launch {
+                                camera.animateTo(BubbleLayout.position(latestSelected.coerceIn(0, (latestCount - 1).coerceAtLeast(0)), latestCount), spring(0.8f, 110f))
+                            }
+                            return@detectDragGestures
+                        }
                         // A flick coasts on, slowing down, then settles on the bubble nearest the middle.
                         val v = tracker.calculateVelocity()
                         scope.launch {
@@ -244,7 +260,32 @@ fun BubbleCloud(
                 ) { change, drag ->
                     change.consume()
                     tracker.addPosition(change.uptimeMillis, change.position)
-                    scope.launch { camera.snapTo(camera.value - Offset(drag.x / stepPx, drag.y / stepPx)) }
+                    var next = camera.value - Offset(drag.x / stepPx, drag.y / stepPx)
+                    val handOff = CloudSwap.onOverscroll
+                    if (handOff != null) {
+                        val edge = 0.8f
+                        if (over != 0f) {
+                            // Already past the edge: sideways drags move between the islands, until
+                            // they come back to it.
+                            val was = over
+                            over -= drag.x
+                            if (kotlin.math.sign(over) != kotlin.math.sign(was)) over = 0f
+                            next = Offset(if (was > 0f) maxX + edge else minX - edge, next.y)
+                            handOff(over)
+                        } else {
+                            val beyond = when {
+                                next.x > maxX + edge -> next.x - (maxX + edge)
+                                next.x < minX - edge -> next.x - (minX - edge)
+                                else -> 0f
+                            }
+                            if (beyond != 0f) {
+                                over = beyond * stepPx
+                                next = Offset(next.x.coerceIn(minX - edge, maxX + edge), next.y)
+                                handOff(over)
+                            }
+                        }
+                    }
+                    scope.launch { camera.snapTo(next) }
                 }
             },
     ) {
