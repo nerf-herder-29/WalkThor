@@ -13,10 +13,12 @@ android {
         // AYN Thor ships with Android 13 (API 33); 26 keeps it usable on other handhelds too.
         minSdk = 26
         targetSdk = 35
-        versionCode = 348
-        versionName = "1.128.0"
+        versionCode = 349
+        versionName = "1.128.1"
         // ScreenScraper developer credentials, if the build has them (GitHub secrets
         // SCREENSCRAPER_DEV_ID / SCREENSCRAPER_DEV_PASSWORD). Without them, users enter their own.
+        // Says in the build log whether they're there (never what they are).
+        println("ScreenScraper developer login: " + if (System.getenv("SCREENSCRAPER_DEV_ID").isNullOrBlank()) "not set" else "built in")
         buildConfigField("String", "SCREENSCRAPER_DEV_ID", "\"${System.getenv("SCREENSCRAPER_DEV_ID").orEmpty()}\"")
         buildConfigField("String", "SCREENSCRAPER_DEV_PASSWORD", "\"${System.getenv("SCREENSCRAPER_DEV_PASSWORD").orEmpty()}\"")
     }
