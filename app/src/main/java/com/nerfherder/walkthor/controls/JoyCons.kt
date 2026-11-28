@@ -203,6 +203,61 @@ object JoyCons {
         }
     }
 
+    /**
+     * A test for rumble and motion: what can rumble (the Thor's controller, the Thor itself), what
+     * motion sensors Android offers, and what the Thor's vibration files show while each rumbles,
+     * so WalkThor can tell when a game rumbles the Thor and pass it on to the Joy-Cons. Rumbles
+     * the Thor's controller, then the Thor itself, for a second and a half each. Not on the main thread.
+     */
+    fun motorTest(c: Context): String = buildString {
+        val files = c.filesDir
+        // Short commands only: AYN's helper cuts off long ones, so the work goes in script files.
+        runCatching {
+            java.io.File(files, "vib.sh").writeText(
+                "for d in /sys/class/input/input*; do n=\$(cat \$d/name 2>/dev/null); f=\$(cat \$d/capabilities/ff 2>/dev/null); echo \"\$n: ff=\$f\"; done\n" +
+                    "echo leds: \$(ls /sys/class/leds 2>/dev/null | tr '\\n' ' ')\n" +
+                    "echo timed: \$(ls /sys/class/timed_output 2>/dev/null | tr '\\n' ' ')\n",
+            )
+            java.io.File(files, "vibread.sh").writeText(
+                "for f in /sys/class/leds/*vib*/activate /sys/class/leds/*vib*/state /sys/class/leds/*vib*/brightness /sys/class/leds/*vib*/duration /sys/class/timed_output/*/enable; do [ -e \$f ] && echo \"\$f=\$(cat \$f 2>/dev/null)\"; done\n",
+            )
+            java.io.File(files, "vib.sh").setReadable(true, false)
+            java.io.File(files, "vibread.sh").setReadable(true, false)
+        }
+        val dir = "/data/data/${c.packageName}/files"
+        fun read(): String = com.nerfherder.walkthor.AynSystem.shellLines("sh $dir/vibread.sh")?.joinToString("  ")?.ifEmpty { "(no vibration files)" } ?: "(helper not reached)"
+        appendLine("== What can rumble ==")
+        com.nerfherder.walkthor.AynSystem.shellLines("sh $dir/vib.sh")?.filter { "ff=" !in it || !it.endsWith("ff=0") }?.forEach { appendLine(it) }
+            ?: appendLine("(helper not reached)")
+        val odin = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.firstOrNull { it.name == "Odin Controller" }
+        val pads = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }
+            .filter { it.supportsSource(InputDevice.SOURCE_GAMEPAD) || it.supportsSource(InputDevice.SOURCE_JOYSTICK) }
+        for (d in pads) {
+            val vib = if (Build.VERSION.SDK_INT >= 31) d.vibratorManager.vibratorIds.size else if (d.vibrator.hasVibrator()) 1 else 0
+            val sensors = if (Build.VERSION.SDK_INT >= 31) d.sensorManager.getSensorList(android.hardware.Sensor.TYPE_ALL).joinToString { it.name } else "?"
+            appendLine("${d.name}: vibrators $vib · sensors ${sensors.ifEmpty { "none" }}")
+        }
+        val sys = c.getSystemService(android.os.Vibrator::class.java)
+        appendLine("The Thor itself: vibrator ${sys?.hasVibrator() == true}, amplitude control ${sys?.hasAmplitudeControl() == true}")
+        val sm = c.getSystemService(android.hardware.SensorManager::class.java)
+        appendLine("The Thor's own motion: " + listOf(android.hardware.Sensor.TYPE_ACCELEROMETER, android.hardware.Sensor.TYPE_GYROSCOPE)
+            .joinToString { t -> sm?.getDefaultSensor(t)?.name ?: "none" })
+        appendLine()
+        appendLine("== Vibration files ==")
+        appendLine("still: ${read()}")
+        if (odin != null) {
+            val v = if (Build.VERSION.SDK_INT >= 31) odin.vibratorManager.defaultVibrator else odin.vibrator
+            runCatching { v.vibrate(android.os.VibrationEffect.createOneShot(1500, android.os.VibrationEffect.DEFAULT_AMPLITUDE)) }
+            Thread.sleep(400)
+            appendLine("Thor's controller rumbling: ${read()}")
+            Thread.sleep(1600)
+        } else appendLine("(the Thor's controller wasn't found)")
+        runCatching { sys?.vibrate(android.os.VibrationEffect.createOneShot(1500, android.os.VibrationEffect.DEFAULT_AMPLITUDE)) }
+        Thread.sleep(400)
+        appendLine("Thor itself rumbling: ${read()}")
+        Thread.sleep(1300)
+    }
+
     /** Everything above as text, to read or share. */
     fun report(c: Context, probe: List<String>?): String = buildString {
         appendLine("WalkThor controller check, ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date())}")

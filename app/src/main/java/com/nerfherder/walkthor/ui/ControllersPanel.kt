@@ -258,6 +258,15 @@ private fun CheckGroup() {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, report)
                     runCatching { context.startActivity(Intent.createChooser(send, "Share controller check").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
+                // Rumbles the Thor's controller, then the Thor, and notes what changes.
+                PillButton(if (checking) "Testing…" else "Test rumble", quiet = true) {
+                    if (checking) return@PillButton
+                    checking = true
+                    scope.launch {
+                        report = "WalkThor rumble and motion test\n" + withContext(Dispatchers.IO) { JoyCons.motorTest(context) }
+                        checking = false
+                    }
+                }
                 PillButton(if (checking) "Checking…" else "Check", quiet = report != null) {
                     if (checking) return@PillButton
                     checking = true
