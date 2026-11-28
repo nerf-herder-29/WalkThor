@@ -53,9 +53,9 @@ done.
 | A | Play |
 | Y | Its guide |
 | X | Options: favourite, hide, pictures, guide, and *Start it in…* to pick an emulator for that game |
-| L2 / R2 | The previous or next game in the same letter, system or play time (hold to keep going) |
-| L3 | Arrange the cloud: A to Z, by system, or most played |
-| R3 | Next letter, system or play time, round and round |
+| L2 / R2 | The previous or next game in the same letter or system (hold to keep going) |
+| L3 | Arrange the cloud: A to Z or by system |
+| R3 | Next letter or system, round and round |
 | L1 / R1 | Change tab: Games, Apps, Updates, Controllers, then Settings |
 | Select | Search (B clears it) |
 | Back + Select | Put the Thor to sleep |

@@ -251,7 +251,6 @@ object Frontend {
 enum class Arrange(val label: String, val groupWord: String) {
     AZ("A to Z", "letter"),
     SYSTEM("By system", "system"),
-    MOST("Most played", "group"),
 }
 
 /** A system's name for people ("Switch", "GameCube"). */
@@ -259,23 +258,12 @@ internal fun systemName(key: String): String =
     com.nerfherder.walkthor.data.RomLibrary.system(key)?.name ?: SystemColors.label(key)
 
 /**
- * The group [rom] is in when the cloud is arranged by [a]: its letter, its system, or how long
- * ago (or how much) you played it. Groups come one after another in the cloud's order, so L2 / R2
+ * The group [rom] is in when the cloud is arranged by [a]: its letter or its system. Groups come one after another in the cloud's order, so L2 / R2
  * and R3 can jump between them. Pairs of (sort position, words to show).
  */
 internal fun arrangeGroup(c: Context, a: Arrange, rom: Rom): Pair<Int, String> = when (a) {
     Arrange.AZ -> Frontend.letter(rom.title).code to Frontend.letter(rom.title).toString()
     Arrange.SYSTEM -> 0 to systemName(rom.system)
-    Arrange.MOST -> {
-        val h = GamePlays.playTime(c, rom) / 3_600_000.0
-        val ms = GamePlays.playTime(c, rom)
-        when {
-            ms < 60_000L -> 3 to "Not played yet"
-            h >= 10 -> 0 to "10 hours or more"
-            h >= 1 -> 1 to "1 to 10 hours"
-            else -> 2 to "Under an hour"
-        }
-    }
 }
 
 /** A made-up cover for a game with no picture: colours and shapes from its name, and the name. */
@@ -429,9 +417,6 @@ fun FrontendScreen(
                 when (arrange) {
                     Arrange.AZ -> visible.sortedWith(name)
                     Arrange.SYSTEM -> visible.sortedWith(compareBy<Rom> { systemName(it.system).lowercase() }.then(name))
-                    Arrange.MOST -> visible.sortedWith(
-                        compareByDescending<Rom> { GamePlays.playTime(context, it).let { t -> if (t < 60_000L) 0L else t } }.then(name),
-                    )
                 }
             }
             Shelf.Recent -> roms.filter { GamePlays.lastPlayed(context, it) > 0 }.sortedByDescending { GamePlays.lastPlayed(context, it) }
@@ -546,8 +531,6 @@ fun FrontendScreen(
         val next = Arrange.entries[(arrange.ordinal + 1) % Arrange.entries.size]
         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
         Frontend.setArrange(context, next)
-        // By time: start on the latest, or most played. Otherwise stay on the same game.
-        if (next == Arrange.MOST) selectedId = null
     }
     /** One game along within the group you're in, wrapping round inside it. */
     fun stepInGroup(dir: Int) {
@@ -725,10 +708,6 @@ fun FrontendScreen(
                             } else {
                                 PlaceholderArt(rom.title, Modifier.fillMaxSize(), showTitle = false)
                             }
-                            // Arranged by time: games you haven't played yet sit faded at the edge.
-                            if (arrange == Arrange.MOST &&
-                                arrangeGroup(context, arrange, rom).second == "Not played yet"
-                            ) Box(Modifier.fillMaxSize().background(Color(0x99000000)))
                         }
                         // The group you're in, large and faint over the cloud (the cloud paints its own background, so
                         // it goes on top, faint enough to read through).
@@ -750,7 +729,6 @@ fun FrontendScreen(
                             val detail = when (arrange) {
                                 Arrange.AZ -> null
                                 Arrange.SYSTEM -> systemName(rom.system) + " · " + shown.count { it.system == rom.system }.let { n -> if (n == 1) "1 game" else "$n games" }
-                                Arrange.MOST -> GamePlays.timeText(GamePlays.playTime(context, rom))?.let { "$it played" } ?: "Not played yet"
                             }
                             Column(
                                 Modifier
