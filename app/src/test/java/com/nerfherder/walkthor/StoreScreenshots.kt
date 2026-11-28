@@ -843,7 +843,7 @@ class StoreScreenshots {
     @Test
     fun appsHome() {
         content {
-            com.nerfherder.walkthor.ui.AppsScreen(preview = fakeApps(), onSwitch = {}, onSettings = {})
+            com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, preview = fakeApps(), onSwitch = {}, onSettings = {})
         }
         settle()
         shot("48-apps-home")
