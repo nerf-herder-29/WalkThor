@@ -713,11 +713,21 @@ fun FrontendScreen(
                         // it goes on top, faint enough to read through).
                         if (group != null && query.isBlank()) {
                             androidx.compose.animation.Crossfade(group, label = "group") { g ->
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                    // As big as fits across the screen (with a margin), never bigger than 150sp.
+                                    val text = g.uppercase()
+                                    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                                    val density = androidx.compose.ui.platform.LocalDensity.current
+                                    val style = androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 100.sp)
+                                    val size = remember(text, maxWidth) {
+                                        val w = measurer.measure(text, style).size.width.toFloat()
+                                        val room = with(density) { (maxWidth - 40.dp).toPx() }
+                                        (100f * room / w.coerceAtLeast(1f)).coerceAtMost(150f)
+                                    }
                                     Text(
-                                        g.uppercase(),
+                                        text,
                                         color = Color.White.copy(alpha = 0.045f), fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                                        fontSize = if (g.length <= 2) 150.sp else if (g.length <= 8) 104.sp else 72.sp,
+                                        fontSize = size.sp,
                                         maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
                                         modifier = Modifier.padding(top = 46.dp),
                                     )

@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -198,7 +199,23 @@ fun BubbleCloud(
     BoxWithConstraints(
         modifier
             .fillMaxSize()
-            .background(Brush.radialGradient(listOf(Color(0xFF16202A), Color(0xFF07080B))))
+            // True black (the Thor's screens are OLED) with a faint grid of dots that drifts
+            // with the cloud, at half its speed, so moving through it is easy to feel.
+            .background(Color.Black)
+            .drawBehind {
+                val gap = 17.dp.toPx()
+                val dot = 0.8.dp.toPx()
+                val c = camera.value
+                val ox = ((-c.x * stepPx * 0.5f) % gap + gap) % gap
+                val oy = ((-c.y * stepPx * 0.5f) % gap + gap) % gap
+                val color = Color.White.copy(alpha = 0.10f)
+                var y = oy - gap
+                while (y < size.height + gap) {
+                    var x = ox - gap
+                    while (x < size.width + gap) { drawCircle(color, dot, Offset(x, y)); x += gap }
+                    y += gap
+                }
+            }
             .pointerInput(count) {
                 detectDragGestures(
                     onDragStart = { dragging = true; tracker.resetTracking() },
