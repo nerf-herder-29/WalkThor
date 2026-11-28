@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -356,49 +357,52 @@ fun BubbleCloud(
                         )
                     },
             ) {
-                // The picture, inside the system's ring.
+                // The picture, inside the system's ring with a little black between.
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .padding(if (sysColor != null) 4.dp else 0.dp)
+                        .padding(if (sysColor != null) 6.dp else 0.dp)
                         .clip(CircleShape),
                 ) { item(i) }
                 if (sysColor != null || isSel) {
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                        val w = 3.dp.toPx()
+                        val w = 2.5.dp.toPx()
                         val r = size.minDimension / 2f
                         if (sysColor != null) {
-                            drawCircle(sysColor, radius = r - w / 2f, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
-                            if (label != null) {
-                                // A thicker band along the bottom, with the system's name around the curve.
-                                val band = 11.dp.toPx()
-                                val inset = band / 2f
-                                val arc = androidx.compose.ui.geometry.Rect(inset, inset, size.width - inset, size.height - inset)
+                            val rr = r - w / 2f
+                            val box = androidx.compose.ui.geometry.Rect(center.x - rr, center.y - rr, center.x + rr, center.y + rr)
+                            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            if (label == null) {
+                                drawCircle(sysColor, radius = rr, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                            } else {
+                                // An open arc, like a gauge: a gap at the bottom where the system's name sits.
+                                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                                    // The system's colour, lifted a little so darker ones read on black.
+                                    color = androidx.compose.ui.graphics.lerp(sysColor, Color.White, 0.3f).toArgb()
+                                    textSize = 6.5.dp.toPx()
+                                    // Space Grotesk, as everywhere else in WalkThor.
+                                    typeface = labelFont
+                                    letterSpacing = 0.12f
+                                }
+                                val textW = paint.measureText(label)
+                                val gap = Math.toDegrees(((textW + 7.dp.toPx()) / rr).toDouble()).toFloat().coerceIn(30f, 150f)
                                 drawArc(
-                                    sysColor, startAngle = 28f, sweepAngle = 124f, useCenter = false,
-                                    topLeft = arc.topLeft, size = arc.size,
-                                    style = androidx.compose.ui.graphics.drawscope.Stroke(band, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                                    sysColor, startAngle = 90f + gap / 2f, sweepAngle = 360f - gap, useCenter = false,
+                                    topLeft = box.topLeft, size = box.size, style = stroke,
                                 )
                                 drawIntoCanvas { canvas ->
-                                    val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                                        color = if (sysColor.luminance() > 0.55f) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-                                        textSize = 7.dp.toPx()
-                                        // Space Grotesk, as everywhere else in WalkThor.
-                                        typeface = labelFont
-                                        letterSpacing = 0.08f
-                                    }
-                                    // The path runs right to left along the bottom, so the words read upright.
+                                    // Along the bottom of the ring, reading upright.
                                     val path = android.graphics.Path().apply {
-                                        addArc(arc.left, arc.top, arc.right, arc.bottom, 152f, -124f)
+                                        addArc(box.left, box.top, box.right, box.bottom, 90f + gap / 2f, -gap)
                                     }
                                     val length = android.graphics.PathMeasure(path, false).length
-                                    val start = ((length - paint.measureText(label)) / 2f).coerceAtLeast(0f)
-                                    canvas.nativeCanvas.drawTextOnPath(label, path, start, paint.textSize * 0.35f, paint)
+                                    val start = ((length - textW) / 2f).coerceAtLeast(0f)
+                                    canvas.nativeCanvas.drawTextOnPath(label, path, start, paint.textSize * 0.36f, paint)
                                 }
                             }
                         }
                         // The chosen one: your accent, just outside.
-                        if (isSel) drawCircle(ring, radius = r + 3.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
+                        if (isSel) drawCircle(ring, radius = r + 5.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
                     }
                 }
             }
