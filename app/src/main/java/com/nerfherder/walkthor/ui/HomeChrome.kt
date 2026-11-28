@@ -173,19 +173,3 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
         Box(Modifier.weight(1f).fillMaxHeight()) { content() }
     }
 }
-
-/** The pill that drops in for a moment when you move into a new system or letter. */
-@Composable
-fun GroupPill(text: String, detail: String?, dot: Color, modifier: Modifier = Modifier) {
-    Row(
-        modifier.clip(RoundedCornerShape(50)).background(Color(0xEB111114))
-            .border(1.dp, dot.copy(alpha = 0.8f), RoundedCornerShape(50))
-            .padding(start = 7.dp, end = 15.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.width(18.dp).height(18.dp).clip(RoundedCornerShape(50)).background(dot))
-        Text(text, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
-        if (detail != null) Text(detail, color = Color(0xFF9A948A), fontSize = 11.sp, maxLines = 1)
-    }
-}

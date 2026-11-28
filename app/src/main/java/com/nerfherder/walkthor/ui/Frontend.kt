@@ -687,7 +687,6 @@ fun FrontendScreen(
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         val ring = frontAccent()
                         val here = shown.getOrNull(selected)
-                        val group = here?.let { arrangeGroup(context, arrange, it).second }
                         BubbleCloud(
                             count = shown.size,
                             selected = selected,
@@ -712,33 +711,6 @@ fun FrontendScreen(
                             } else {
                                 PlaceholderArt(rom.title, Modifier.fillMaxSize(), showTitle = false)
                             }
-                        }
-                        // Moving into a new system or letter: a pill rises at the bottom for a moment.
-                        var pill by remember { mutableStateOf<String?>(null) }
-                        var pillText by remember { mutableStateOf("") }
-                        var lastGroup by remember { mutableStateOf<String?>(null) }
-                        LaunchedEffect(group) {
-                            val g = group ?: return@LaunchedEffect
-                            val was = lastGroup
-                            lastGroup = g
-                            if (was != null && was != g && query.isBlank()) {
-                                pill = g; pillText = g
-                                kotlinx.coroutines.delay(1300)
-                                pill = null
-                            }
-                        }
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = pill != null,
-                            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
-                                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220)) { it },
-                            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(260)),
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
-                        ) {
-                            val n = shown.count { arrangeGroup(context, arrange, it).second == pillText }
-                            GroupPill(
-                                pillText, if (n == 1) "1 game" else "$n games",
-                                if (arrange == Arrange.SYSTEM) here?.let { SystemColors.color(it.system) } ?: frontAccent() else frontAccent(),
-                            )
                         }
                         // Everything else, in one quiet line along the top (not while moving between islands).
                         if (query.isBlank() && !CloudSwap.moving.value) QuietLine(
