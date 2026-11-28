@@ -271,7 +271,55 @@ private fun CheckGroup() {
             },
         )
     }
+    WakeTest()
     report?.let {
+        Text(
+            it, fontSize = 10.sp, fontFamily = FontFamily.Monospace, lineHeight = 13.sp, color = BookColors.TextMuted,
+            modifier = Modifier.padding(bottom = 13.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF15131A)).padding(8.dp),
+        )
+    }
+}
+
+/**
+ * A test of whether Back + Start could wake the Thor: a program listens to the Thor's controller
+ * for 15 minutes and writes down each press, and whether it saw it while the Thor slept.
+ */
+@Composable
+private fun WakeTest() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var log by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    SettingsGroup("Test waking") {
+        SettingRow(
+            "Can Back + Start wake the Thor?",
+            "Tap Start, put the Thor to sleep and wait a minute. Then press Back + Start together a few times. " +
+                "If the screen comes on, it works. If not, wake it with the power button and tap Results to see what the controller sent",
+            divider = false,
+            buttons = {
+                PillButton(if (busy) "Starting…" else "Start", quiet = log != null) {
+                    if (busy) return@PillButton
+                    busy = true
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { com.nerfherder.walkthor.AynSystem.startWakeTest(context) }
+                        log = if (ok) "Listening for 15 minutes. Put the Thor to sleep now." else "The test couldn’t start: the Thor’s system helper couldn’t be reached."
+                        busy = false
+                    }
+                }
+                PillButton("Results", quiet = true) {
+                    scope.launch {
+                        val lines = withContext(Dispatchers.IO) { com.nerfherder.walkthor.AynSystem.wakeTestLog() }
+                        log = lines?.takeLast(40)?.joinToString("\n")?.ifEmpty { "(nothing yet)" } ?: "(no results yet)"
+                    }
+                }
+                if (log != null && log!!.contains("key ")) PillButton("Share") {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "WalkThor wake test\n" + log)
+                    runCatching { context.startActivity(Intent.createChooser(send, "Share wake test").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+            },
+        )
+    }
+    log?.let {
         Text(
             it, fontSize = 10.sp, fontFamily = FontFamily.Monospace, lineHeight = 13.sp, color = BookColors.TextMuted,
             modifier = Modifier.padding(bottom = 13.dp).fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF15131A)).padding(8.dp),
