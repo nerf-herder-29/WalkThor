@@ -1,5 +1,9 @@
 package com.nerfherder.walkthor
 
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.Application
@@ -838,6 +842,27 @@ class StoreScreenshots {
         }
         settle()
         shot("40-frontend-bottom")
+    }
+
+    @Test
+    fun gameMenu() {
+        content {
+            com.nerfherder.walkthor.ui.GameMenuPage(
+                title = "Ember Hollow", systemName = "Nintendo GameCube", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
+                cover = null, hero = null,
+                items = listOf(
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", "Dolphin") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "Add a guide") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its icon") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its hero picture") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its logo") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game", "Library tab to show it") {},
+                ),
+                onClose = {},
+            )
+        }
+        settle()
+        shot("49-game-menu")
     }
 
     @Test
