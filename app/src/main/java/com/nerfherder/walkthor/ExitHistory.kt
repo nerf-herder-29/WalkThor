@@ -110,6 +110,14 @@ object ExitHistory {
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine()
             lines(context).forEach { appendLine(it) }
+            // The last crash or "stuck" report too (what WalkThor was busy with), so one share has it all.
+            CrashLog.file(context)?.let { f ->
+                runCatching { f.readText() }.getOrNull()?.takeIf { it.isNotBlank() }?.let {
+                    appendLine()
+                    appendLine("== Last crash or stuck report ==")
+                    appendLine(it.take(12_000))
+                }
+            }
         }
         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
             .putExtra(Intent.EXTRA_SUBJECT, "WalkThor recent closes")
