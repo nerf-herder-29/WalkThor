@@ -69,7 +69,18 @@ fun KeyChip(name: String, color: Color = Quiet) {
             .padding(horizontal = if (name.length == 1) 0.dp else 5.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(name, color = Color(0xFFE6E0D6), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1)
+        // Centred on the key (without the font's extra space above and below).
+        Text(
+            name, color = Color(0xFFE6E0D6), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1,
+            style = androidx.compose.ui.text.TextStyle(
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                lineHeight = 8.sp,
+                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                    androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                ),
+            ),
+        )
     }
 }
 
