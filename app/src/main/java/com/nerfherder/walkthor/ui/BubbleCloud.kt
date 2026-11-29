@@ -130,6 +130,13 @@ fun BubbleCloud(
     ringLabel: (Int) -> String? = { null },
     /** 0–1 while the chosen bubble is launching (the ripple), else null. */
     launching: Float? = null,
+    /**
+     * The game's disc, cartridge or card ([launching] 0–1): with this, launching turns the chosen
+     * bubble into it, which then lifts off the top of the screen (on its way to the top screen),
+     * the others fading, instead of the ripple. (Null: no picture of it; the bubble itself goes up.)
+     */
+    liftOff: Boolean = false,
+    launchPiece: (@Composable (t: Float) -> Unit)? = null,
     item: @Composable (index: Int) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -294,6 +301,7 @@ fun BubbleCloud(
         val cy = constraints.maxHeight / 2f
         val basePx = with(density) { baseSize.toPx() }
         val c = camera.value
+        var liftBy = 0f
         for (i in 0 until count) {
             val p = BubbleLayout.position(i, count)
             val vx = p.x - c.x
@@ -309,7 +317,23 @@ fun BubbleCloud(
             val isSel = i == selected
             var fade = 1f
             var push = 0f
-            if (launching != null) {
+            var swap = 0f
+            if (launching != null && liftOff) {
+                fun ramp(a: Float, b: Float) = ((launching - a) / (b - a)).coerceIn(0f, 1f)
+                if (isSel) {
+                    // Turns into the disc or cartridge and grows, then lifts off the top edge.
+                    if (launchPiece != null) swap = ramp(0.03f, 0.19f)
+                    val g = ramp(0f, 0.19f)
+                    s *= 1f + 0.5f * (1f - (1f - g) * (1f - g) * (1f - g))
+                    val rise = ramp(0.16f, 0.41f).let { it * it * it }
+                    push = -1f // marks it as rising (see below)
+                    fade = 1f
+                    liftBy = (y + basePx * s / 2f + 24f * density.density) * rise
+                } else {
+                    val g = ramp(0f, 0.22f)
+                    fade = 1f - g * g * (3 - 2 * g)
+                }
+            } else if (launching != null) {
                 if (isSel) {
                     // The chosen one pulses, then shrinks away.
                     s *= 1f + 0.15f * kotlin.math.sin(((launching / 0.3f).coerceIn(0f, 1f) * Math.PI).toFloat()) -
@@ -333,8 +357,10 @@ fun BubbleCloud(
                 s *= 1f - 0.35f * e
             }
             // The middle bubble has no "outward": it goes up.
+            if (push < 0f) push = 0f
             val px = if (d > 0.001f) vx / d * push * stepPx else 0f
-            val py = if (d > 0.001f) vy / d * push * stepPx else -push * stepPx
+            val py = (if (d > 0.001f) vy / d * push * stepPx else -push * stepPx) - liftBy
+            liftBy = 0f
             val phase = i * 1.7f
             val sysColor = ringColor(i)
             val label = if (s >= 0.8f) ringLabel(i) else null
@@ -362,10 +388,14 @@ fun BubbleCloud(
                     Modifier
                         .fillMaxSize()
                         .padding(if (sysColor != null) 6.dp else 0.dp)
+                        .graphicsLayer { alpha = 1f - swap }
                         .clip(CircleShape),
                 ) { item(i) }
-                if (sysColor != null || isSel) {
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                if (swap > 0f && launchPiece != null && launching != null) {
+                    Box(Modifier.fillMaxSize().graphicsLayer { alpha = swap }, contentAlignment = androidx.compose.ui.Alignment.Center) { launchPiece(launching) }
+                }
+                if ((sysColor != null || isSel) && swap < 1f) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - swap }) {
                         val w = 2.5.dp.toPx()
                         val r = size.minDimension / 2f
                         if (sysColor != null) {
@@ -408,7 +438,7 @@ fun BubbleCloud(
             }
         }
         // The launch ripple: rings in the game's system colour, spreading from the middle.
-        if (launching != null) {
+        if (launching != null && !liftOff) {
             val rc = ringColor(selected) ?: ring
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 for (k in 0 until 3) {

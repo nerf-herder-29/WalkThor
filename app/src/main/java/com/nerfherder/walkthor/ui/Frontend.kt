@@ -502,10 +502,10 @@ fun FrontendScreen(
         if (launchAnim.isRunning) return
         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         scope.launch {
-            // The ripple: rings spread out, the others are pushed away, the top screen sweeps and fades.
+            // The bubble becomes its disc or cartridge and lifts off for the top screen, where it lands; then the game.
             launchAnim.snapTo(0f)
             // The whole animation first, then the game.
-            launchAnim.animateTo(1f, androidx.compose.animation.core.tween(1250, easing = androidx.compose.animation.core.LinearEasing))
+            launchAnim.animateTo(1f, androidx.compose.animation.core.tween(LAUNCH_MS, easing = androidx.compose.animation.core.LinearEasing))
             val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.topDisplay(context) }.getOrNull())
             if (error != null) {
                 launchAnim.snapTo(0f)
@@ -695,6 +695,15 @@ fun FrontendScreen(
                             onLongPress = { i -> shown.getOrNull(i)?.let { menuFor = it } },
                             ring = ring,
                             launching = launchAnim.value.takeIf { it > 0f },
+                            // The chosen game's disc, cartridge or card lifts off for the top screen.
+                            liftOff = true,
+                            launchPiece = shown.getOrNull(selected)?.let { rom ->
+                                mediaFor(rom.system)?.let { m ->
+                                    val cover = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
+                                    val real = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.MEDIA) }
+                                    @Composable { t: Float -> LaunchPiece(m, cover, rom.title, real, t) }
+                                }
+                            },
                             // Each game's system, as a coloured ring with its name.
                             ringColor = { i -> shown.getOrNull(i)?.let { SystemColors.color(it.system) } },
                             ringLabel = { i -> shown.getOrNull(i)?.let { SystemColors.label(it.system) } },
@@ -865,23 +874,11 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     val launching by Frontend.launching.collectAsState()
     // A game with a disc, cartridge or card: that goes in.
     val media = spot?.let { mediaFor(it.rom.system) }
-    if (launching != null && spot != null && media != null) {
-        MediaLaunch(media, spot.cover, spot.rom.title, spot.rom.system, launching!!, spot.media)
+    if (launching != null && spot != null) {
+        // It lifted off the bottom screen: it lands here, then the screen goes dark for the game.
+        MediaArrive(media, spot.cover, spot.rom.title, launching!!, spot.media)
     } else launching?.let { t ->
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            val sweep = (t / 0.8f).coerceIn(0f, 1f)
-            val e = sweep * sweep * (3 - 2 * sweep)
-            val x = -size.width * 0.25f + e * size.width * 1.5f
-            val band = size.width * 0.18f
-            drawRect(
-                Brush.horizontalGradient(
-                    0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.22f), 1f to Color.Transparent,
-                    startX = x - band, endX = x + band,
-                ),
-            )
-            val fade = ((t - 0.6f) / 0.4f).coerceIn(0f, 1f)
-            if (fade > 0f) drawRect(Color.Black.copy(alpha = fade))
-        }
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = t)) }
     }
 }
 

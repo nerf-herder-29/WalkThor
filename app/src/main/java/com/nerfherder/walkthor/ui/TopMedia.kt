@@ -338,3 +338,74 @@ private fun RealMedia(picture: Uri, modifier: Modifier) {
         contentDescription = null, contentScale = ContentScale.Fit, modifier = modifier,
     )
 }
+
+/** Launch timing shared by both screens: the whole launch, before the game starts. */
+const val LAUNCH_MS = 1600
+
+private fun spinAt(t: Float): Float { val s = t * LAUNCH_MS / 1000f; return 573f * s * s }
+
+/**
+ * On the bottom screen, starting a game ([t] 0 to 1): the chosen bubble becomes the game's disc
+ * (spinning up), cartridge or card, filling the bubble's place, before it lifts off the top edge.
+ */
+@Composable
+fun LaunchPiece(media: Media, cover: Uri?, title: String, picture: Uri?, t: Float) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val d = maxWidth
+        when (media) {
+            Media.DISC ->
+                if (picture != null) RealMedia(picture, Modifier.size(d).graphicsLayer { rotationZ = spinAt(t) })
+                else GameDisc(cover, title, d, spinAt(t))
+            Media.CART, Media.CARD -> {
+                val card = media == Media.CARD
+                val wob = ((t - 0.03f) / 0.2f).coerceIn(0f, 1f)
+                val rock = 4f * kotlin.math.sin(wob * 2f * Math.PI.toFloat()) * (1f - wob)
+                val mod = Modifier.graphicsLayer { rotationZ = rock }
+                if (picture != null) RealMedia(picture, Modifier.size(d * 1.1f).then(mod))
+                else GameCart(cover, title, if (card) d * 0.8f else d * 1.1f, card, mod)
+            }
+        }
+    }
+}
+
+/**
+ * On the top screen, starting a game ([t] 0 to 1), after it lifted off the bottom screen: the
+ * screen dims, the game's disc (spinning), cartridge or card (or its cover, for games without
+ * one) comes up from the bottom edge and lands in the middle, then the screen goes dark.
+ */
+@Composable
+fun MediaArrive(media: Media?, cover: Uri?, title: String, t: Float, picture: Uri? = null) {
+    fun ramp(a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
+    fun out(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f * out(ramp(0f, 0.35f))))) {
+        val h = maxHeight
+        val w = maxWidth
+        val q = out(ramp(0.375f, 0.625f))
+        if (q > 0f) {
+            val size = when (media) {
+                Media.DISC -> h * 0.6f
+                Media.CART -> w * 0.3f
+                Media.CARD -> w * 0.18f
+                null -> h * 0.55f
+            }
+            val settle = ramp(0.6f, 0.8f)
+            val rock = if (media == Media.DISC) 0f else 3f * kotlin.math.sin(settle * 2f * Math.PI.toFloat()) * (1f - settle)
+            val mod = Modifier.align(Alignment.Center).graphicsLayer {
+                translationY = ((h / 2 + size) * (1f - q)).toPx()
+                alpha = 1f - ramp(0.8f, 0.97f)
+                rotationZ = if (media == Media.DISC) spinAt(t) else rock
+            }
+            when (media) {
+                Media.DISC ->
+                    if (picture != null) RealMedia(picture, Modifier.size(size).then(mod))
+                    else GameDisc(cover, title, size, 0f, mod)
+                Media.CART, Media.CARD ->
+                    if (picture != null) RealMedia(picture, Modifier.width(size * 1.1f).height(h * 0.5f).then(mod))
+                    else GameCart(cover, title, size, media == Media.CARD, mod)
+                null -> CoverArt(cover, title, Modifier.size(size).then(mod).shadow(24.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)))
+            }
+        }
+        val dark = ramp(0.75f, 1f)
+        if (dark > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dark)))
+    }
+}
