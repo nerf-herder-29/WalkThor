@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -137,6 +138,8 @@ fun BubbleCloud(
      */
     liftOff: Boolean = false,
     launchPiece: (@Composable (t: Float) -> Unit)? = null,
+    /** Shown just under the chosen bubble (its name, after resting on it), or null. */
+    plate: (@Composable () -> Unit)? = null,
     item: @Composable (index: Int) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -302,6 +305,10 @@ fun BubbleCloud(
         val basePx = with(density) { baseSize.toPx() }
         val c = camera.value
         var liftBy = 0f
+        var selX = cx
+        var selBottom = cy
+        val edgeIn = with(density) { 30.dp.toPx() }
+        val edgeSpan = with(density) { 90.dp.toPx() }
         for (i in 0 until count) {
             val p = BubbleLayout.position(i, count)
             val vx = p.x - c.x
@@ -362,6 +369,13 @@ fun BubbleCloud(
             val py = (if (d > 0.001f) vy / d * push * stepPx else -push * stepPx) - liftBy
             liftBy = 0f
             val phase = i * 1.7f
+            // Fading out towards the screen's edges, so nothing looks cut off.
+            val half = basePx * s / 2f
+            val bxPos = x + px
+            val byPos = y + py
+            val toEdge = minOf(bxPos - half, constraints.maxWidth - bxPos - half, byPos - half, constraints.maxHeight - byPos - half)
+            val edgeFade = if (launching != null) 1f else ((toEdge + edgeIn) / edgeSpan).coerceIn(0.15f, 1f)
+            if (isSel) { selX = bxPos; selBottom = byPos + half }
             val sysColor = ringColor(i)
             val label = if (s >= 0.8f) ringLabel(i) else null
             Box(
@@ -374,7 +388,7 @@ fun BubbleCloud(
                     .size(baseSize)
                     .graphicsLayer {
                         scaleX = s.coerceAtLeast(0.01f); scaleY = s.coerceAtLeast(0.01f)
-                        alpha = alphaAt(sd) * fade
+                        alpha = alphaAt(sd) * fade * edgeFade
                     }
                     .pointerInput(i) {
                         detectTapGestures(
@@ -390,7 +404,25 @@ fun BubbleCloud(
                         .padding(if (sysColor != null) 6.dp else 0.dp)
                         .graphicsLayer { alpha = 1f - swap }
                         .clip(CircleShape),
-                ) { item(i) }
+                ) {
+                    item(i)
+                    // Depth: a soft light at the top, shade underneath, so it reads as an object.
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val r = size.minDimension / 2f
+                        drawCircle(
+                            androidx.compose.ui.graphics.Brush.radialGradient(
+                                listOf(Color.White.copy(alpha = 0.30f), Color.Transparent),
+                                center = androidx.compose.ui.geometry.Offset(size.width * 0.32f, size.height * 0.24f), radius = r * 0.8f,
+                            ),
+                        )
+                        drawCircle(
+                            androidx.compose.ui.graphics.Brush.radialGradient(
+                                listOf(Color.Black.copy(alpha = 0.5f), Color.Transparent),
+                                center = androidx.compose.ui.geometry.Offset(size.width * 0.5f, size.height * 1.2f), radius = r * 1.2f,
+                            ),
+                        )
+                    }
+                }
                 if (swap > 0f && launchPiece != null && launching != null) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = swap }, contentAlignment = androidx.compose.ui.Alignment.Center) { launchPiece(launching) }
                 }
@@ -436,6 +468,22 @@ fun BubbleCloud(
                     }
                 }
             }
+        }
+        // The corners fall away to black.
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            drawRect(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f),
+                    center = center, radius = size.maxDimension * 0.72f,
+                ),
+            )
+        }
+        // The chosen one's name plate, just under it.
+        if (plate != null && launching == null) {
+            Box(
+                Modifier.fillMaxWidth().offset { IntOffset((selX - cx).toInt(), (selBottom + 16.dp.toPx()).toInt()) },
+                contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+            ) { plate() }
         }
         // The launch ripple: rings in the game's system colour, spreading from the middle.
         if (launching != null && !liftOff) {

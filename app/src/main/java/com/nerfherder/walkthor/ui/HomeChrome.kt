@@ -56,13 +56,21 @@ object CloudSwap {
 
 private val Quiet = Color(0xFF6C675F)
 
-/** A small outlined button name ("L1", "START"). */
+/**
+ * A button, drawn like a key on a controller: a dark rounded key with its name ("L1", "START"),
+ * round for a single letter.
+ */
 @Composable
 fun KeyChip(name: String, color: Color = Quiet) {
-    Text(
-        name, color = color, fontSize = 8.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp,
-        modifier = Modifier.border(1.dp, color, RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
-    )
+    val shape = if (name.length == 1) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(6.dp)
+    Box(
+        Modifier.height(17.dp).then(if (name.length == 1) Modifier.width(17.dp) else Modifier)
+            .clip(shape).background(Color(0xFF1C1A20)).border(1.dp, color.copy(alpha = 0.9f), shape)
+            .padding(horizontal = if (name.length == 1) 0.dp else 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(name, color = Color(0xFFE6E0D6), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1)
+    }
 }
 
 /**
@@ -99,6 +107,12 @@ fun QuietLine(
         if (onSearch != null) Item(onSearch) { KeyChip("SELECT"); Text("Search", color = Quiet, fontSize = 10.sp) }
         if (arrange != null && onArrange != null) Item(onArrange) { KeyChip("L3"); Text(arrange, color = Quiet, fontSize = 10.sp) }
         Item(onSettings) { KeyChip("START"); Text("Settings", color = Quiet, fontSize = 10.sp) }
+        // The time and battery, so the bottom screen is complete on its own.
+        val (time, battery) = rememberClock()
+        Row(Modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(time, color = Color(0xFFE6E0D6), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            battery?.let { Text("$it%", color = Quiet, fontSize = 10.sp) }
+        }
     }
 }
 

@@ -267,6 +267,47 @@ internal fun arrangeGroup(c: Context, a: Arrange, rom: Rom): Pair<Int, String> =
 }
 
 /** A made-up cover for a game with no picture: colours and shapes from its name, and the name. */
+/**
+ * A game with no picture, in its bubble: its name in WalkThor's type over a glow in its system's
+ * colour, with a short line in that colour under it.
+ */
+@Composable
+fun BubbleStandIn(title: String, system: Color?) {
+    val tint = system ?: Color(0xFF8A847A)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color(0xFF141218)).drawBehind {
+            drawCircle(
+                Brush.radialGradient(listOf(tint.copy(alpha = 0.45f), Color.Transparent), Offset(size.width * 0.3f, size.height * 0.25f), size.width * 0.75f),
+            )
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        val w = maxWidth
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = w * 0.16f)) {
+            Text(
+                title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
+                fontSize = (w.value * 0.13f).coerceIn(7f, 20f).sp, lineHeight = (w.value * 0.14f).coerceIn(8f, 21f).sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+            Box(Modifier.padding(top = w * 0.06f).width(w * 0.16f).height((w.value * 0.02f).coerceAtLeast(1.5f).dp).clip(RoundedCornerShape(50)).background(tint))
+        }
+    }
+}
+
+/** The chosen game's name and system, on a small dark plate under its bubble. */
+@Composable
+fun NamePlate(title: String, system: String?, modifier: Modifier = Modifier) {
+    Row(
+        modifier.clip(RoundedCornerShape(50)).background(Color(0xD10A0A0C)).border(1.dp, Color(0xFF2A2830), RoundedCornerShape(50))
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
+        system?.let { Text(it, color = Color(0xFF8A847A), fontSize = 11.sp, maxLines = 1) }
+    }
+}
+
 @Composable
 fun PlaceholderArt(title: String, modifier: Modifier = Modifier, showTitle: Boolean = true, big: Boolean = false) {
     val seed = remember(title) { title.lowercase().hashCode() }
@@ -693,7 +734,13 @@ fun FrontendScreen(
                         val launchReal = remember(launchRom?.id, artVersion) { launchRom?.let { art.picture(it, GameArt.Kind.MEDIA) } }
                         val launchPiece: (@Composable (Float) -> Unit)? =
                             if (launchRom != null && launchMedia != null) { { t -> LaunchPiece(launchMedia, launchCover, launchRom.title, launchReal, t) } } else null
+                        // After resting on a game for a second, its name and system fade in under it.
+                        var plateOn by remember { mutableStateOf(false) }
+                        LaunchedEffect(selected, shown.getOrNull(selected)?.id) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
+                        val plateAlpha by androidx.compose.animation.core.animateFloatAsState(if (plateOn) 1f else 0f, androidx.compose.animation.core.tween(if (plateOn) 320 else 120), label = "plate")
+                        val plateRom = shown.getOrNull(selected)
                         BubbleCloud(
+                            plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, SystemColors.label(plateRom.system), Modifier.graphicsLayer { alpha = plateAlpha }) } } else null,
                             count = shown.size,
                             selected = selected,
                             onSelect = { select(it) },
@@ -718,7 +765,7 @@ fun FrontendScreen(
                                     modifier = Modifier.fillMaxSize().background(BookColors.SurfaceHigh),
                                 )
                             } else {
-                                PlaceholderArt(rom.title, Modifier.fillMaxSize(), showTitle = false)
+                                BubbleStandIn(rom.title, SystemColors.color(rom.system))
                             }
                         }
                         // Everything else, in one quiet line along the top (not while moving between islands).
@@ -1190,8 +1237,9 @@ private fun Hint(key: String, label: String) {
 }
 
 /** The time and battery, kept up to date. */
+/** The time (kept up to the minute) and the battery's charge, or null if unknown. */
 @Composable
-internal fun ClockLine(modifier: Modifier) {
+internal fun rememberClock(): Pair<String, Int?> {
     val context = LocalContext.current
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     DisposableEffect(Unit) {
@@ -1203,17 +1251,20 @@ internal fun ClockLine(modifier: Modifier) {
     }
     val battery = remember(now / 60_000L) {
         context.getSystemService(android.os.BatteryManager::class.java)?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
-    }
+    }?.takeIf { it in 0..100 }
+    return android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(now)) to battery
+}
+
+@Composable
+internal fun ClockLine(modifier: Modifier) {
+    val (time, battery) = rememberClock()
     // On a dark pill so it reads over any picture.
     Row(
         modifier.clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(
-            android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(now)),
-            color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-        )
-        if (battery != null && battery in 0..100) {
+        Text(time, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        if (battery != null) {
             Text("$battery%", color = Color(0xFFE6E0D6), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
