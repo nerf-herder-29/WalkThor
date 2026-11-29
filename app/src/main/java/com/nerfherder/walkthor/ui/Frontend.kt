@@ -907,7 +907,6 @@ fun FrontendScreen(
                                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
                             )
                         }
-                        }
                     }
                 }
             }
