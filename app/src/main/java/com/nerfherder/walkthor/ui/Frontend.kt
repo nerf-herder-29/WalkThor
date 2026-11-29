@@ -1,5 +1,11 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Close
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
