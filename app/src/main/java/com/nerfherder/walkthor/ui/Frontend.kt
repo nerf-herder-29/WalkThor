@@ -283,10 +283,13 @@ fun BubbleStandIn(title: String, system: Color?) {
         contentAlignment = Alignment.Center,
     ) {
         val w = maxWidth
+        val longest = remember(title) { title.split(' ').maxOfOrNull { it.length } ?: 1 }
+        val fit = minOf(w.value * 0.13f, w.value * 0.68f / (longest.coerceAtLeast(1) * 0.62f)).coerceIn(6f, 20f)
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = w * 0.16f)) {
             Text(
                 title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                fontSize = (w.value * 0.13f).coerceIn(7f, 20f).sp, lineHeight = (w.value * 0.14f).coerceIn(8f, 21f).sp,
+                // Small enough that its longest word fits on a line (never broken mid-word).
+                fontSize = fit.sp, lineHeight = (fit * 1.08f).sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
             Box(Modifier.padding(top = w * 0.06f).width(w * 0.16f).height((w.value * 0.02f).coerceAtLeast(1.5f).dp).clip(RoundedCornerShape(50)).background(tint))
@@ -298,7 +301,7 @@ fun BubbleStandIn(title: String, system: Color?) {
 @Composable
 fun NamePlate(title: String, system: String?, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(50)).background(Color(0xD10A0A0C)).border(1.dp, Color(0xFF2A2830), RoundedCornerShape(50))
+        modifier.clip(RoundedCornerShape(50)).background(Color(0xF20A0A0C)).border(1.dp, Color(0xFF2A2830), RoundedCornerShape(50))
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
