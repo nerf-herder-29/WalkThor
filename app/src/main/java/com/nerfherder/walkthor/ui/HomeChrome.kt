@@ -141,7 +141,7 @@ val SettingsTabs: List<MainTab> by lazy {
 }
 
 /**
- * Settings, opened with Start: its sections down a rail on the left (L1 / R1 move along them,
+ * Settings, opened with Start: its sections down a rail on the left (the D-pad moves along them,
  * or tap one), the chosen one beside it. B, or Start again, goes back to your games.
  */
 @Composable

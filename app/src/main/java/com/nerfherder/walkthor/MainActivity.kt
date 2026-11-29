@@ -1027,12 +1027,14 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
             mainTab = lastHome
         }
-        // L1 / R1: Games and Apps, or Settings' sections. Start: Settings, and back.
+        // L1 / R1: Games and Apps. Start: Settings, and back.
         androidx.compose.runtime.SideEffect {
             com.nerfherder.walkthor.ui.MainTabs.shoulder = { e ->
                 val shoulder = e.keyCode == KeyEvent.KEYCODE_BUTTON_L1 || e.keyCode == KeyEvent.KEYCODE_BUTTON_R1
                 val start = e.keyCode == KeyEvent.KEYCODE_BUTTON_START
+                // In Settings, L1 / R1 do nothing (move along the rail with the D-pad, or tap).
                 if (!shoulder && !start) false
+                else if (shoulder && !home) false
                 else {
                     if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
                         val tabs = com.nerfherder.walkthor.ui.SettingsTabs
