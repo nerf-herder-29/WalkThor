@@ -1146,7 +1146,6 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Hint("A", "Play")
-            Hint("Y", if (spot.guide != null) "Guide" else "Add a guide")
             Hint("X", "Options")
         }
     }
