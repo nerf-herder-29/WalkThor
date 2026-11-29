@@ -891,51 +891,36 @@ fun FrontendScreen(
         }
     }
 
+    // The game's own page: what you can do with it.
     menuFor?.let { rom ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { menuFor = null },
-            confirmButton = { FocusTextButton(onClick = { menuFor = null }) { Text("Cancel") } },
-            title = { Text(rom.title) },
-            text = {
-                Column {
-                    FocusTextButton(onClick = {
-                        menuFor = null
-                        GamePlays.setHidden(context, rom, true)
-                        Toast.makeText(context, "Hidden. Show it again on the Library tab.", Toast.LENGTH_LONG).show()
-                    }) { Text("Hide this game") }
-                    if (rom.system == com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM) {
-                        FocusTextButton(onClick = {
-                            menuFor = null
-                            com.nerfherder.walkthor.data.PinnedShortcuts.remove(context, rom.file)
-                        }) { Text("Remove this shortcut") }
-                    }
-                    listOf(
-                        GameArt.Kind.COVER to "Choose its icon…",
-                        GameArt.Kind.HERO to "Choose its hero picture…",
-                        GameArt.Kind.LOGO to "Choose its logo…",
-                    ).forEach { (kind, label) ->
-                        FocusTextButton(onClick = {
-                            menuFor = null
-                            picking = rom to kind
-                            runCatching { pickPicture.launch("image/*") }
-                        }) { Text(label) }
-                    }
-                    if (art.hasCustom(rom)) {
-                        FocusTextButton(onClick = { menuFor = null; art.clearCustom(rom) }) {
-                            Text("Go back to its usual pictures")
-                        }
-                    }
-                    FocusTextButton(onClick = { menuFor = null; choosingFor = rom }) {
-                        Text(if (guideFor[rom.id] != null) "Change its guide" else "Add a guide")
-                    }
-                    if (rom.system != com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM) {
-                        val now = remember(rom.id) { com.nerfherder.walkthor.data.GameLaunch.emulatorName(context, rom) }
-                        FocusTextButton(onClick = { menuFor = null; emulatorFor = rom }) {
-                            Text("Start it in…" + (now?.let { " ($it)" } ?: ""))
-                        }
-                    }
-                }
-            },
+        val shortcut = rom.system == com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM
+        val emulatorNow = remember(rom.id) { if (shortcut) null else com.nerfherder.walkthor.data.GameLaunch.emulatorName(context, rom) }
+        val cover = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
+        val hero = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.HERO) }
+        fun pick(kind: GameArt.Kind) { menuFor = null; picking = rom to kind; runCatching { pickPicture.launch("image/*") } }
+        val items = buildList {
+            if (!shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", emulatorNow) { menuFor = null; emulatorFor = rom })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, if (guideFor[rom.id] != null) "Change its guide" else "Add a guide", guideFor[rom.id]?.title) { menuFor = null; choosingFor = rom })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its icon") { pick(GameArt.Kind.COVER) })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its hero picture") { pick(GameArt.Kind.HERO) })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its logo") { pick(GameArt.Kind.LOGO) })
+            if (art.hasCustom(rom)) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Refresh, "Go back to its usual pictures") { menuFor = null; art.clearCustom(rom) })
+            if (shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, "Remove this shortcut") {
+                menuFor = null
+                com.nerfherder.walkthor.data.PinnedShortcuts.remove(context, rom.file)
+            })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game", "Library tab to show it") {
+                menuFor = null
+                GamePlays.setHidden(context, rom, true)
+                Toast.makeText(context, "Hidden. Show it again on the Library tab.", Toast.LENGTH_LONG).show()
+            })
+        }
+        GameMenuPage(
+            title = rom.title,
+            systemName = RomLibrary.system(rom.system)?.name,
+            systemColor = SystemColors.color(rom.system),
+            cover = cover, hero = hero, items = items,
+            onClose = { menuFor = null },
         )
     }
     emulatorFor?.let { rom ->

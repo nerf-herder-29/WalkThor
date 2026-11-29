@@ -1,0 +1,156 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
+package com.nerfherder.walkthor.ui
+
+import android.net.Uri
+import android.view.KeyEvent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+
+/** One thing you can do with a game, on its page. */
+class GameMenuItem(val icon: ImageVector, val label: String, val detail: String? = null, val action: () -> Unit)
+
+/**
+ * A game's own page (X, or a long press): its art faded in behind, its cover and name on the
+ * left, and what you can do with it as a list on the right. Up and down move, A picks, B closes.
+ */
+@Composable
+fun GameMenuPage(
+    title: String,
+    systemName: String?,
+    systemColor: Color,
+    cover: Uri?,
+    hero: Uri?,
+    items: List<GameMenuItem>,
+    onClose: () -> Unit,
+) {
+    val accent = frontAccent()
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    androidx.activity.compose.BackHandler { onClose() }
+    Box(
+        Modifier.fillMaxSize().background(Color.Black)
+            // Taps on empty space close it; nothing falls through to the cloud.
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() }
+            .onPreviewKeyEvent { e ->
+                val k = e.nativeKeyEvent
+                if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) { if (k.action == KeyEvent.ACTION_UP) onClose(); true } else false
+            },
+    ) {
+        // The game's art, faded in behind.
+        (hero ?: cover)?.let { art ->
+            AsyncImage(
+                model = coil.request.ImageRequest.Builder(LocalContext.current).data(art).build(),
+                contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f },
+            )
+        }
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.92f)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
+        Row(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
+            // The game: its cover in its system's ring, its name and system.
+            Column(Modifier.width(210.dp)) {
+                Box(
+                    Modifier.size(170.dp).border(3.dp, systemColor, CircleShape).padding(8.dp).clip(CircleShape).background(Color(0xFF1E1C22)),
+                ) {
+                    if (cover != null) AsyncImage(
+                        model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).build(),
+                        contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                    ) else BubbleStandIn(title, systemColor)
+                }
+                Text(
+                    title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 27.sp,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 22.dp),
+                )
+                systemName?.let {
+                    Text(
+                        it.uppercase(), color = androidx.compose.ui.graphics.lerp(systemColor, Color.White, 0.25f), fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.width(34.dp))
+            // What you can do with it.
+            Column(
+                Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
+                    .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                items.forEachIndexed { i, item ->
+                    var focused by remember { mutableStateOf(false) }
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
+                            .onFocusChanged { focused = it.isFocused }
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (focused) accent.copy(alpha = 0.12f) else Color.Transparent)
+                            .clickable { item.action() }
+                            .padding(horizontal = 12.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(item.icon, contentDescription = null, tint = if (focused) accent else Color(0xFF8A847A), modifier = Modifier.size(20.dp))
+                        Text(
+                            item.label, color = if (focused) Color.White else Color(0xFFCFC8BC), fontSize = 16.sp,
+                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 14.dp).weight(1f),
+                        )
+                        item.detail?.let { Text(it, color = Color(0xFF6D665E), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp)) }
+                    }
+                    if (i < items.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Color(0xFF26232A)))
+                }
+            }
+        }
+        Text(
+            "B closes", color = Color(0xFF6D665E), fontSize = 11.sp,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = 12.dp),
+        )
+    }
+}
