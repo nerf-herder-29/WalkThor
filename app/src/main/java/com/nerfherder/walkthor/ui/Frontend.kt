@@ -170,7 +170,7 @@ object Frontend {
         bottom = java.lang.ref.WeakReference(activity)
         if (!topOn(activity)) return
         if (top?.get()?.isFinishing == false) return
-        val display = runCatching { DisplayHelper.topDisplay(activity) }.getOrNull() ?: return
+        val display = runCatching { DisplayHelper.detailsDisplay(activity) }.getOrNull() ?: return
         // Never over a game. Just after Android has closed and restarted WalkThor mid-game, what's
         // up there isn't known for a moment: wait for it (the watchdog asks again shortly).
         if (com.nerfherder.walkthor.EmulatorWatch.gameInFront(activity, display.displayId) == true) return
@@ -195,7 +195,7 @@ object Frontend {
         if (topVisible) return
         // Still open but covered: bring it back if what covers it is only a home screen or launcher
         // (left behind when an app was closed), not an app you opened up there.
-        val topId = runCatching { DisplayHelper.topDisplay(activity)?.displayId }.getOrNull() ?: return
+        val topId = runCatching { DisplayHelper.detailsDisplay(activity)?.displayId }.getOrNull() ?: return
         val front = com.nerfherder.walkthor.EmulatorWatch.frontOn(topId) ?: return
         if (front == activity.packageName || front !in launchers(activity)) return
         bringTop(activity, topId)
@@ -498,6 +498,13 @@ fun FrontendScreen(
     LaunchedEffect(launchAnim.value) { Frontend.launching.value = launchAnim.value.takeIf { it > 0f } }
     /** The game whose options are open (X, or a long press). */
     var menuFor by remember { mutableStateOf<Rom?>(null) }
+    // Choosing which screen a game opens on (with "Ask each time"): up for the top, down for the bottom.
+    var whereFor by remember { mutableStateOf<Rom?>(null) }
+    var selectHold by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var selectHeld by remember { mutableStateOf(false) }
+    val choice = remember(whereFor) { ScreenChoiceState() }
+    val choiceScope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { GamesWhere.load(context) }
     /** The game whose emulator you're choosing. */
     var emulatorFor by remember { mutableStateOf<Rom?>(null) }
     // Choosing your own icon, hero picture or logo for a game.
@@ -554,9 +561,33 @@ fun FrontendScreen(
         )
     }
 
+    /** Starts [rom] on the screen chosen for games (asking first, if that's the choice). */
     fun play(rom: Rom) {
         if (launchAnim.isRunning) return
-        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
+        when (GamesWhere.choice.value) {
+            GamesWhere.ASK -> { com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK); whereFor = rom }
+            GamesWhere.BOTTOM -> playOnBottom(rom)
+            else -> playOnTop(rom)
+        }
+    }
+    /** On the bottom screen: no lift-off to the top screen, straight to the game. */
+    fun playOnBottom(rom: Rom) {
+        scope.launch {
+            val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.bottomDisplay(context) }.getOrNull())
+            if (error != null) launchError = error
+        }
+    }
+    fun chosen(rom: Rom, top: Boolean, always: Boolean) {
+        whereFor = null
+        if (always) {
+            GamesWhere.set(context, if (top) GamesWhere.TOP else GamesWhere.BOTTOM)
+            com.nerfherder.walkthor.ScreenMessage.show("Games open on the ${if (top) "top" else "bottom"} screen from now on (Settings › Screen to change)", 3_000)
+        }
+        if (top) playOnTop(rom, sound = false) else playOnBottom(rom)
+    }
+    fun playOnTop(rom: Rom, sound: Boolean = true) {
+        if (launchAnim.isRunning) return
+        if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         scope.launch {
             // The bubble becomes its disc or cartridge and lifts off for the top screen, where it lands; then the game.
             launchAnim.snapTo(0f)
@@ -568,6 +599,8 @@ fun FrontendScreen(
                 Frontend.launching.value = null
                 launchError = error
             } else {
+                // With WalkThor's screens swapped, it goes back to the bottom screen for the game.
+                DisplayHelper.swapBackForGame()
                 // Back to normal shortly (the game is up by now; if it isn't, the games come back).
                 kotlinx.coroutines.delay(1500)
                 launchAnim.snapTo(0f)
@@ -614,6 +647,7 @@ fun FrontendScreen(
         if (k.action == KeyEvent.ACTION_UP && (k.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || k.keyCode == KeyEvent.KEYCODE_BUTTON_R2)) {
             triggerRepeat[0]?.cancel(); triggerRepeat[0] = null
         }
+        whereFor?.let { r -> return choice.onKey(context, k, choiceScope, { top, always -> chosen(r, top, always) }, { whereFor = null }) }
         if (searching || choosingFor != null || launchError != null || menuFor != null || emulatorFor != null) return false
         // B with a search showing clears it (otherwise B is Back as usual).
         if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
@@ -624,6 +658,12 @@ fun FrontendScreen(
         // Letting go of L2 / R2 stops them.
         if (k.action == KeyEvent.ACTION_UP && (k.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || k.keyCode == KeyEvent.KEYCODE_BUTTON_R2)) {
             triggerRepeat[0]?.cancel(); triggerRepeat[0] = null
+            return true
+        }
+        if (k.action == KeyEvent.ACTION_UP && k.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
+            selectHold?.cancel(); selectHold = null
+            if (!selectHeld) searching = true
+            selectHeld = false
             return true
         }
         if (k.action != KeyEvent.ACTION_DOWN) return k.keyCode in HANDLED
@@ -669,7 +709,17 @@ fun FrontendScreen(
             }
             // L3: the next way of arranging the cloud.
             KeyEvent.KEYCODE_BUTTON_THUMBL -> if (k.repeatCount == 0) nextArrange()
-            KeyEvent.KEYCODE_BUTTON_SELECT -> if (k.repeatCount == 0) searching = true
+            // Select: search; held, swaps WalkThor's screens.
+            KeyEvent.KEYCODE_BUTTON_SELECT -> if (k.repeatCount == 0) {
+                selectHold?.cancel()
+                selectHeld = false
+                selectHold = scope.launch {
+                    kotlinx.coroutines.delay(600)
+                    selectHeld = true
+                    com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+                    DisplayHelper.requestSwap(context, !DisplayHelper.swapped.value)
+                }
+            }
             KeyEvent.KEYCODE_BUTTON_START -> if (k.repeatCount == 0) onOpenLibrary()
             else -> return false
         }
@@ -793,6 +843,16 @@ fun FrontendScreen(
                             onArrange = { nextArrange() },
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
+                        // Which screen (with "Ask each time" for games).
+                        whereFor?.let { r ->
+                            val cover = remember(r.id, artVersion) { art.picture(r, GameArt.Kind.COVER) }
+                            ScreenChoice(r.title, SystemColors.color(r.system), choice, pick = { top, always -> chosen(r, top, always) }, cancel = { whereFor = null }) {
+                                if (cover != null) AsyncImage(
+                                    model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).build(),
+                                    contentDescription = r.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                                ) else BubbleStandIn(r.title, SystemColors.color(r.system))
+                            }
+                        }
                     }
                 }
             }
@@ -1283,4 +1343,17 @@ internal fun ClockLine(modifier: Modifier) {
             Text("$battery%", color = Color(0xFFE6E0D6), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         }
     }
+}
+
+
+/** Which screen games open on: the top one (as usual), the bottom one, or ask each time. */
+object GamesWhere {
+    const val ASK = "ask"
+    const val TOP = "top"
+    const val BOTTOM = "bottom"
+    val choice = MutableStateFlow(TOP)
+    private fun prefs(c: Context) = c.getSharedPreferences("games", Context.MODE_PRIVATE)
+    fun load(c: Context) { choice.value = prefs(c).getString("where", TOP) ?: TOP }
+    fun set(c: Context, v: String) { prefs(c).edit().putString("where", v).apply(); choice.value = v }
+    fun label(v: String) = when (v) { ASK -> "Ask each time"; BOTTOM -> "Bottom screen"; else -> "Top screen" }
 }

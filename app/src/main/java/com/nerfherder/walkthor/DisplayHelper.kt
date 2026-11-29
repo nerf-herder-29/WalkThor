@@ -36,6 +36,42 @@ object DisplayHelper {
         // WalkThor's own screens always open on the bottom (the top has the games' spotlight), so an
         // old "off" from the setting that used to be here no longer counts.
         alwaysBottom.value = true
+        swapped.value = prefs(context).getBoolean(KEY_SWAPPED, false)
+        reswap = prefs(context).getBoolean(KEY_RESWAP, false)
+    }
+
+    // ---- swapping WalkThor's screens ----
+    private const val KEY_SWAPPED = "swapped"
+    private const val KEY_RESWAP = "reswapAfterGame"
+    /** WalkThor's screens swapped: your games' bubbles on the top screen, their details on the bottom. */
+    val swapped = MutableStateFlow(false)
+    /** Swapped back for a game (which plays on the top screen): swap again once it's over. */
+    @Volatile var reswap = false
+        private set
+    /** Asks the open WalkThor to swap its screens (true) or put them back (false). */
+    val swapRequests = MutableSharedFlow<Pair<Boolean, Boolean>>(extraBufferCapacity = 2)
+    fun requestSwap(context: Context, on: Boolean) { swapRequests.tryEmit(on to false) }
+    /** A game is starting on the top screen: WalkThor goes back to the bottom for it, and swaps again after. */
+    fun swapBackForGame() { if (swapped.value) swapRequests.tryEmit(false to true) }
+    fun setSwapped(context: Context, on: Boolean, reswapAfterGame: Boolean = false) {
+        swapped.value = on
+        reswap = reswapAfterGame
+        prefs(context).edit().putBoolean(KEY_SWAPPED, on).putBoolean(KEY_RESWAP, reswapAfterGame).apply()
+    }
+    /** The screen WalkThor's bubbles (this activity) go on: the bottom one, or the top when swapped. */
+    fun homeDisplay(context: Context): Display? = if (swapped.value) topDisplay(context) else bottomDisplay(context)
+    /** The screen the details (the top screen's WalkThor) go on. */
+    fun detailsDisplay(context: Context): Display? = if (swapped.value) bottomDisplay(context) else topDisplay(context)
+    fun isOnHome(activity: Activity): Boolean {
+        val home = homeDisplay(activity) ?: return true
+        return home.displayId == currentDisplayId(activity)
+    }
+    /** Moves WalkThor to its home screen (after a swap); true if it's moving. */
+    fun moveHome(activity: Activity): Boolean {
+        val home = homeDisplay(activity) ?: return false
+        if (home.displayId == currentDisplayId(activity)) return false
+        val intent = Intent(activity, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return relaunch(activity, home.displayId, intent, quiet = false)
     }
 
     fun setAlwaysBottom(context: Context, on: Boolean) {
@@ -76,7 +112,7 @@ object DisplayHelper {
      */
     fun moveToBottom(activity: Activity): Boolean {
         if (activity.intent.getBooleanExtra(EXTRA_RELAUNCHED, false)) return false
-        val bottom = bottomDisplay(activity) ?: return false
+        val bottom = homeDisplay(activity) ?: return false
         if (bottom.displayId == currentDisplayId(activity)) return false
         return relaunch(activity, bottom.displayId, Intent(activity.intent), quiet = true)
     }
@@ -95,7 +131,7 @@ object DisplayHelper {
     }
 
     fun isOnBottom(activity: Activity): Boolean {
-        val bottom = bottomDisplay(activity) ?: return true
+        val bottom = homeDisplay(activity) ?: return true
         return bottom.displayId == currentDisplayId(activity)
     }
 
@@ -107,7 +143,7 @@ object DisplayHelper {
         if (savedInstanceState != null || !alwaysBottom.value) return false
         // Already relaunched once: never bounce again, even if the system put us elsewhere.
         if (activity.intent.getBooleanExtra(EXTRA_RELAUNCHED, false)) return false
-        val bottom = bottomDisplay(activity) ?: return false
+        val bottom = homeDisplay(activity) ?: return false
         if (bottom.displayId == currentDisplayId(activity)) return false
         // If we bounced to the bottom screen moments ago and are back on the top one, another app
         // (a screen manager like Wayfinder, or a frontend) put us there on purpose. Stay put rather

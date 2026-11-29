@@ -574,6 +574,27 @@ private fun SettingsScreen(
                 }
             }
             SettingsSection.SCREEN -> {
+                SettingsGroup("Games") {
+                    LaunchedEffect(Unit) { GamesWhere.load(context) }
+                    val gamesWhere by GamesWhere.choice.collectAsState()
+                    SettingRow(
+                        "Open games on",
+                        "Which screen a game opens on. On the bottom one, the launch skips its trip to the top screen.",
+                        value = GamesWhere.label(gamesWhere),
+                        buttons = {
+                            listOf("Top" to GamesWhere.TOP, "Ask" to GamesWhere.ASK, "Bottom" to GamesWhere.BOTTOM).forEach { (label, v) ->
+                                PillButton(label, quiet = gamesWhere != v) { GamesWhere.set(context, v) }
+                            }
+                        },
+                    )
+                    val swapped by com.nerfherder.walkthor.DisplayHelper.swapped.collectAsState()
+                    SettingSwitch(
+                        "Swap WalkThor’s screens",
+                        "Your games’ bubbles on the top screen and their details on the bottom one. Hold Select on your games to swap.",
+                        checked = swapped,
+                        divider = false,
+                    ) { com.nerfherder.walkthor.DisplayHelper.requestSwap(context, it) }
+                }
                 SettingsGroup("Apps") {
                     LaunchedEffect(Unit) { AppsWhere.load(context) }
                     val appsWhere by AppsWhere.choice.collectAsState()

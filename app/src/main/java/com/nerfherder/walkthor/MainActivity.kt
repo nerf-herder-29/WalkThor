@@ -139,6 +139,16 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         // Opening the app puts away the drawer, so there's only ever one WalkThor on screen.
         if (Drawer.shown.value) Drawer.hide()
         if (DisplayHelper.ensureOnBottomScreen(this, savedInstanceState)) return
+        // Swapping WalkThor's screens (Select held, or the setting), and swapping again after a game.
+        lifecycleScope.launch { DisplayHelper.swapRequests.collect { (on, forGame) -> swapScreens(on, forGame) } }
+        lifecycleScope.launch {
+            GameFocus.gameRunning.collect { running ->
+                if (!running && DisplayHelper.reswap && !DisplayHelper.swapped.value) {
+                    kotlinx.coroutines.delay(2_000)
+                    if (!GameFocus.gameRunning.value && DisplayHelper.reswap) swapScreens(true)
+                }
+            }
+        }
         // A game may be running: WalkThor never grabs focus from it while starting up.
         GameFocus.gameRunning.value = gameInFront()
         applyGameFocus(initial = true)
@@ -365,6 +375,18 @@ class MainActivity : ComponentActivity(), WalkThorHost {
                 }
             }
         }
+    }
+
+    /**
+     * Swaps WalkThor's screens: its bubbles to the top screen and the details to the bottom ([on]),
+     * or back. [forGame]: back for a game on the top screen, to swap again once it's over.
+     */
+    private fun swapScreens(on: Boolean, forGame: Boolean = false) {
+        if (DisplayHelper.bottomDisplay(this) == null) return
+        if (on == DisplayHelper.swapped.value && !forGame) return
+        DisplayHelper.setSwapped(this, on, reswapAfterGame = forGame)
+        com.nerfherder.walkthor.ui.Frontend.hideTop()
+        if (!DisplayHelper.moveHome(this)) com.nerfherder.walkthor.ui.Frontend.showTop(this, moveDown = false)
     }
 
     override fun onResume() {

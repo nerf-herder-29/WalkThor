@@ -91,7 +91,24 @@ class ScreenChoiceState {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Boolean) -> Unit, cancel: () -> Unit) {
+fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Boolean) -> Unit, cancel: () -> Unit) =
+    ScreenChoice(app.label, SystemColors.ANDROID, state, pick, cancel) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.72f)) }
+        }
+    }
+
+/** The same, for anything: [title] under its [picture], in a ring of [ringColor]. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ScreenChoice(
+    title: String,
+    ringColor: Color,
+    state: ScreenChoiceState,
+    pick: (Boolean, Boolean) -> Unit,
+    cancel: () -> Unit,
+    picture: @Composable () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.UiSounds.warm(context) }
@@ -165,16 +182,14 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // As in the cloud: Android's green ring, and yours just outside it.
+                // As in the cloud: its ring (Android's green, or the game's system), and yours just outside it.
                 Box(
                     Modifier.size(122.dp).border(2.5.dp, accent, CircleShape).padding(5.dp)
-                        .border(2.5.dp, SystemColors.ANDROID, CircleShape).padding(6.dp).clip(CircleShape).background(Color(0xFF1E1C22)),
+                        .border(2.5.dp, ringColor, CircleShape).padding(6.dp).clip(CircleShape).background(Color(0xFF1E1C22)),
                     contentAlignment = Alignment.Center,
-                ) {
-                    app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.72f)) }
-                }
+                ) { picture() }
                 Text(
-                    app.label, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp,
+                    title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 12.dp).graphicsLayer { alpha = 1f - kotlin.math.abs(off) * 2f },
                 )

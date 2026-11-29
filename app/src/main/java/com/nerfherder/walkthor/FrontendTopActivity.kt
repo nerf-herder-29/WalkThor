@@ -68,7 +68,7 @@ class FrontendTopActivity : ComponentActivity() {
     /** Opened as the home screen: make sure your games are up on the bottom screen. */
     private fun bringGames() {
         if (Frontend.keyHandler != null) return
-        val bottom = runCatching { DisplayHelper.bottomDisplay(this) }.getOrNull() ?: return
+        val bottom = runCatching { DisplayHelper.homeDisplay(this) }.getOrNull() ?: return
         val intent = android.content.Intent(this, MainActivity::class.java)
             .setAction(android.content.Intent.ACTION_MAIN)
             .addCategory(android.content.Intent.CATEGORY_LAUNCHER)

@@ -170,6 +170,9 @@ object AppCatalog {
             .onFailure { Toast.makeText(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
     }
 
+    /** Opens [pkg] on the top screen or the bottom one (whichever WalkThor's on, swapped or not). */
+    fun openOn(context: Context, pkg: String, top: Boolean) = open(context, pkg, here = top == DisplayHelper.swapped.value)
+
     fun openInfo(context: Context, pkg: String) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -221,7 +224,7 @@ fun AppsScreen(
             AppsWhere.set(context, if (top) AppsWhere.TOP else AppsWhere.BOTTOM)
             com.nerfherder.walkthor.ScreenMessage.show("Apps open on the ${if (top) "top" else "bottom"} screen from now on (Settings › Screen to change)", 3_000)
         }
-        AppCatalog.open(context, app.packageName, here = !top)
+        AppCatalog.openOn(context, app.packageName, top)
     }
     val where by AppsWhere.choice.collectAsState()
     LaunchedEffect(Unit) { AppsWhere.load(context) }
@@ -229,8 +232,8 @@ fun AppsScreen(
     fun openOrAsk(app: InstalledApp?) {
         app ?: return
         when (where) {
-            AppsWhere.TOP -> AppCatalog.open(context, app.packageName, here = false)
-            AppsWhere.BOTTOM -> AppCatalog.open(context, app.packageName, here = true)
+            AppsWhere.TOP -> AppCatalog.openOn(context, app.packageName, top = true)
+            AppsWhere.BOTTOM -> AppCatalog.openOn(context, app.packageName, top = false)
             else -> whereFor = app
         }
     }
