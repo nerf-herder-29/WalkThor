@@ -687,6 +687,12 @@ fun FrontendScreen(
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         val ring = frontAccent()
                         val here = shown.getOrNull(selected)
+                        val launchRom = shown.getOrNull(selected)
+                        val launchMedia = launchRom?.let { mediaFor(it.system) }
+                        val launchCover = remember(launchRom?.id, artVersion) { launchRom?.let { art.picture(it, GameArt.Kind.COVER) } }
+                        val launchReal = remember(launchRom?.id, artVersion) { launchRom?.let { art.picture(it, GameArt.Kind.MEDIA) } }
+                        val launchPiece: (@Composable (Float) -> Unit)? =
+                            if (launchRom != null && launchMedia != null) { { t -> LaunchPiece(launchMedia, launchCover, launchRom.title, launchReal, t) } } else null
                         BubbleCloud(
                             count = shown.size,
                             selected = selected,
@@ -697,13 +703,7 @@ fun FrontendScreen(
                             launching = launchAnim.value.takeIf { it > 0f },
                             // The chosen game's disc, cartridge or card lifts off for the top screen.
                             liftOff = true,
-                            launchPiece = shown.getOrNull(selected)?.let { rom ->
-                                mediaFor(rom.system)?.let { m ->
-                                    val cover = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
-                                    val real = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.MEDIA) }
-                                    @Composable { t: Float -> LaunchPiece(m, cover, rom.title, real, t) }
-                                }
-                            },
+                            launchPiece = launchPiece,
                             // Each game's system, as a coloured ring with its name.
                             ringColor = { i -> shown.getOrNull(i)?.let { SystemColors.color(it.system) } },
                             ringLabel = { i -> shown.getOrNull(i)?.let { SystemColors.label(it.system) } },
