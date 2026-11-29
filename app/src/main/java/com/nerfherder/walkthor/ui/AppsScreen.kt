@@ -211,6 +211,17 @@ fun AppsScreen(
     var menuFor by remember { mutableStateOf<InstalledApp?>(null) }
     /** The app you tapped, while you pick which screen it opens on. */
     var whereFor by remember { mutableStateOf<InstalledApp?>(null) }
+    // Choosing the screen: fresh each time it comes up.
+    val choice = remember(whereFor) { ScreenChoiceState() }
+    val choiceScope = androidx.compose.runtime.rememberCoroutineScope()
+    fun chosen(app: InstalledApp, top: Boolean, always: Boolean) {
+        whereFor = null
+        if (always) {
+            AppsWhere.set(context, if (top) AppsWhere.TOP else AppsWhere.BOTTOM)
+            com.nerfherder.walkthor.ScreenMessage.show("Apps open on the ${if (top) "top" else "bottom"} screen from now on (Settings › Screen to change)", 3_000)
+        }
+        AppCatalog.open(context, app.packageName, here = !top)
+    }
     val where by AppsWhere.choice.collectAsState()
     LaunchedEffect(Unit) { AppsWhere.load(context) }
     /** Opens [app] on the screen you always use, or asks which. */
@@ -246,7 +257,8 @@ fun AppsScreen(
                 }
             }
             fun onKey(k: android.view.KeyEvent): Boolean {
-                if (whereFor != null || menuFor != null) return false
+                whereFor?.let { app -> return choice.onKey(k, choiceScope, { top, always -> chosen(app, top, always) }, { whereFor = null }) }
+                if (menuFor != null) return false
                 val keys = setOf(
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_UP,
                     android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_DPAD_CENTER,
@@ -373,30 +385,8 @@ fun AppsScreen(
         }
     }
 
-    whereFor?.let { app ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { whereFor = null },
-            title = { androidx.compose.material3.Text("Open ${app.label} on") },
-            text = {
-                androidx.compose.foundation.layout.Column {
-                    FocusTextButton(onClick = { whereFor = null; AppCatalog.open(context, app.packageName, here = false) }) {
-                        androidx.compose.material3.Text("The top screen")
-                    }
-                    FocusTextButton(onClick = { whereFor = null; AppCatalog.open(context, app.packageName, here = true) }) {
-                        androidx.compose.material3.Text("The bottom screen")
-                    }
-                    // Or settle it for every app (change it back in Settings › Screen).
-                    FocusTextButton(onClick = {
-                        whereFor = null; AppsWhere.set(context, AppsWhere.TOP); AppCatalog.open(context, app.packageName, here = false)
-                    }) { androidx.compose.material3.Text("Always the top screen") }
-                    FocusTextButton(onClick = {
-                        whereFor = null; AppsWhere.set(context, AppsWhere.BOTTOM); AppCatalog.open(context, app.packageName, here = true)
-                    }) { androidx.compose.material3.Text("Always the bottom screen") }
-                }
-            },
-            confirmButton = { FocusTextButton(onClick = { whereFor = null }) { androidx.compose.material3.Text("Cancel") } },
-        )
-    }
+    // Which screen: up (stick or D-pad) for the top one, down for this one; or tap a half.
+    whereFor?.let { app -> ScreenChoice(app, choice, pick = { top, always -> chosen(app, top, always) }, cancel = { whereFor = null }) }
     menuFor?.let { app ->
         val isPinned = app.packageName in pinnedIds
         AppMenu(
