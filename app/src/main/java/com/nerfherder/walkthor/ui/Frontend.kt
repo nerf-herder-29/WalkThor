@@ -768,27 +768,30 @@ fun FrontendScreen(
             .onPreviewKeyEvent { e -> onKey(e.nativeKeyEvent) }
             .focusable(),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        // Searching: WalkThor's own keyboard along the bottom, the cloud still in view above it.
+        if (searching) MiniKeyboard(
+            onType = { t -> query += t; selectedId = null },
+            onBack = { if (query.isNotEmpty()) { query = query.dropLast(1); selectedId = null } },
+            onDone = { searching = false },
+            modifier = Modifier.align(Alignment.BottomCenter).height(212.dp),
+        )
+        Column(Modifier.fillMaxSize().padding(bottom = if (searching) 212.dp else 0.dp)) {
             // ---- search (from the search button on the tabs, or Select) ----
             if (searching || query.isNotBlank()) Row(
                 Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (searching) {
-                    DisposableEffect(Unit) { onDispose { com.nerfherder.walkthor.GameFocus.wantFocus.value = false } }
-                    val field = remember { FocusRequester() }
-                    LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
-                    SearchBox(
-                        query, { query = it; selectedId = null },
-                        Modifier.weight(1f).focusRequester(field).onPreviewKeyEvent { e ->
-                            // B leaves the search (the keyboard keeps it otherwise).
-                            if (e.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
-                                if (e.nativeKeyEvent.action == KeyEvent.ACTION_UP) searching = false
-                                true
-                            } else false
-                        },
-                        hint = "Search ${shelf.label.lowercase()}",
-                    )
+                    // What you've typed (on WalkThor's own keyboard, below).
+                    Row(
+                        Modifier.weight(1f).border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            if (query.isEmpty()) "Search ${shelf.label.lowercase()}" else query + "▏",
+                            color = if (query.isEmpty()) BookColors.TextMuted else BookColors.Text, fontSize = 13.sp, maxLines = 1,
+                        )
+                    }
                     Spacer(Modifier.width(10.dp))
                     Pill("Done") { searching = false }
                 } else {

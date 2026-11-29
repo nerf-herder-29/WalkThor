@@ -170,17 +170,13 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
     Box(
         Modifier.fillMaxSize().background(Color(0xFF0C0B0E)),
     ) {
-        // Moving to another app: the old one slides away and the new one slides in (from the
-        // right when you've moved on through your apps, from the left when back).
-        val order by AppCatalog.apps.collectAsState()
+        // Moving to another app: the new one slides in from the right to the middle as the old
+        // one slides away to the left.
         androidx.compose.animation.AnimatedContent(
             targetState = app,
             contentKey = { it?.packageName },
             transitionSpec = {
-                val list = order.orEmpty()
-                val from = list.indexOfFirst { it.packageName == initialState?.packageName }
-                val to = list.indexOfFirst { it.packageName == targetState?.packageName }
-                val dir = if (from >= 0 && to >= 0 && to < from) -1 else 1
+                val dir = 1 // always in from the right, out to the left
                 val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(420, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                 (androidx.compose.animation.slideInHorizontally(spec) { w -> dir * w / 3 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380))) togetherWith
                     (androidx.compose.animation.slideOutHorizontally(spec) { w -> -dir * w / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300)))
