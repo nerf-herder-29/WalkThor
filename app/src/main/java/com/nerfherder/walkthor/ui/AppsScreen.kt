@@ -44,6 +44,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -297,7 +298,15 @@ fun AppsScreen(
                     .onPreviewKeyEvent { onKey(it.nativeKeyEvent) }
                     .focusable(),
             ) {
+                // After resting on an app for a second, its name fades in under it, as for games.
+                var plateOn by remember { mutableStateOf(false) }
+                LaunchedEffect(selected, list.getOrNull(selected)?.packageName) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
+                val plateAlpha by androidx.compose.animation.core.animateFloatAsState(if (plateOn) 1f else 0f, androidx.compose.animation.core.tween(if (plateOn) 320 else 120), label = "plate")
+                val plateApp = list.getOrNull(selected)
                 BubbleCloud(
+                    plate = if (plateApp != null && plateAlpha > 0f && whereFor == null) {
+                        { NamePlate(plateApp.label, "App", Modifier.graphicsLayer { alpha = plateAlpha }) }
+                    } else null,
                     count = list.size,
                     selected = selected,
                     onSelect = ::select,
