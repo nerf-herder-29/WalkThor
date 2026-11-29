@@ -848,10 +848,10 @@ class StoreScreenshots {
     fun gameMenu() {
         content {
             com.nerfherder.walkthor.ui.GameMenuPage(
-                title = "Ember Hollow", systemName = "Nintendo GameCube", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
+                title = "The Legend of Ember Hollow: Echoes of the Lantern Keep", systemName = "Sony PlayStation Portable", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
                 cover = null, hero = null,
                 items = listOf(
-                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", "Dolphin") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", "RetroArch (PPSSPP core), the usual for these games") {},
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "Add a guide") {},
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its icon") {},
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its hero picture") {},

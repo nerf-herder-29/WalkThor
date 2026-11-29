@@ -96,7 +96,7 @@ fun GameMenuPage(
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
         Row(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
             // The game: its cover in its system's ring, its name and system.
-            Column(Modifier.width(210.dp)) {
+            Column(Modifier.width(210.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
                 Box(
                     Modifier.size(170.dp).border(3.dp, systemColor, CircleShape).padding(8.dp).clip(CircleShape).background(Color(0xFF1E1C22)),
                 ) {
@@ -106,13 +106,16 @@ fun GameMenuPage(
                     ) else BubbleStandIn(title, systemColor)
                 }
                 Text(
-                    title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 27.sp,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 22.dp),
+                    title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
+                    // Smaller for long names, so the whole name shows.
+                    fontSize = when { title.length > 40 -> 17.sp; title.length > 24 -> 20.sp; else -> 24.sp },
+                    lineHeight = when { title.length > 40 -> 20.sp; title.length > 24 -> 23.sp; else -> 27.sp },
+                    modifier = Modifier.padding(top = 22.dp),
                 )
                 systemName?.let {
                     Text(
                         it.uppercase(), color = androidx.compose.ui.graphics.lerp(systemColor, Color.White, 0.25f), fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 2.5.sp, modifier = Modifier.padding(top = 6.dp),
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 6.dp),
                     )
                 }
             }
@@ -136,13 +139,14 @@ fun GameMenuPage(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(item.icon, contentDescription = null, tint = if (focused) accent else Color(0xFF8A847A), modifier = Modifier.size(20.dp))
-                        Text(
-                            item.label, color = if (focused) Color.White else Color(0xFFCFC8BC), fontSize = 16.sp,
-                            fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 14.dp).weight(1f),
-                        )
-                        item.detail?.let { Text(it, color = Color(0xFF6D665E), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp)) }
+                        // Everything fits: the name wraps if it must, and its detail goes underneath it.
+                        Column(Modifier.padding(start = 14.dp).weight(1f)) {
+                            Text(
+                                item.label, color = if (focused) Color.White else Color(0xFFCFC8BC), fontSize = 15.sp, lineHeight = 18.sp,
+                                fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, letterSpacing = 0.sp,
+                            )
+                            item.detail?.let { Text(it, color = Color(0xFF8A847A), fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.sp, modifier = Modifier.padding(top = 2.dp)) }
+                        }
                     }
                     if (i < items.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Color(0xFF26232A)))
                 }
