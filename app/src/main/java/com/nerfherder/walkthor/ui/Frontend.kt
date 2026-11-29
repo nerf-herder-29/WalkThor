@@ -561,29 +561,12 @@ fun FrontendScreen(
         )
     }
 
-    /** Starts [rom] on the screen chosen for games (asking first, if that's the choice). */
-    fun play(rom: Rom) {
-        if (launchAnim.isRunning) return
-        when (GamesWhere.choice.value) {
-            GamesWhere.ASK -> { com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK); whereFor = rom }
-            GamesWhere.BOTTOM -> playOnBottom(rom)
-            else -> playOnTop(rom)
-        }
-    }
     /** On the bottom screen: no lift-off to the top screen, straight to the game. */
     fun playOnBottom(rom: Rom) {
         scope.launch {
             val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.bottomDisplay(context) }.getOrNull())
             if (error != null) launchError = error
         }
-    }
-    fun chosen(rom: Rom, top: Boolean, always: Boolean) {
-        whereFor = null
-        if (always) {
-            GamesWhere.set(context, if (top) GamesWhere.TOP else GamesWhere.BOTTOM)
-            com.nerfherder.walkthor.ScreenMessage.show("Games open on the ${if (top) "top" else "bottom"} screen from now on (Settings › Screen to change)", 3_000)
-        }
-        if (top) playOnTop(rom, sound = false) else playOnBottom(rom)
     }
     fun playOnTop(rom: Rom, sound: Boolean = true) {
         if (launchAnim.isRunning) return
@@ -606,6 +589,23 @@ fun FrontendScreen(
                 launchAnim.snapTo(0f)
                 Frontend.launching.value = null
             }
+        }
+    }
+    fun chosen(rom: Rom, top: Boolean, always: Boolean) {
+        whereFor = null
+        if (always) {
+            GamesWhere.set(context, if (top) GamesWhere.TOP else GamesWhere.BOTTOM)
+            com.nerfherder.walkthor.ScreenMessage.show("Games open on the ${if (top) "top" else "bottom"} screen from now on (Settings › Screen to change)", 3_000)
+        }
+        if (top) playOnTop(rom, sound = false) else playOnBottom(rom)
+    }
+    /** Starts [rom] on the screen chosen for games (asking first, if that's the choice). */
+    fun play(rom: Rom) {
+        if (launchAnim.isRunning) return
+        when (GamesWhere.choice.value) {
+            GamesWhere.ASK -> { com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK); whereFor = rom }
+            GamesWhere.BOTTOM -> playOnBottom(rom)
+            else -> playOnTop(rom)
         }
     }
     fun guide(rom: Rom) {
