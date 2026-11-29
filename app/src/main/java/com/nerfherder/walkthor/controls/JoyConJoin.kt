@@ -68,6 +68,7 @@ object JoyConJoinTool {
                 say("OK made WalkThor Joy-Cons (the Thor's controller wasn't found)")
                 s
             }
+            if (args.getOrNull(3) != "norumble") Rumble.start(left, right)
             val l = Thread { runCatching { read(left, true, sink) }.onFailure { say("ERR left: ${it.javaClass.simpleName} ${it.message}") }; say("left stopped") }.apply { isDaemon = true; start() }
             val r = Thread { runCatching { read(right, false, sink) }.onFailure { say("ERR right: ${it.javaClass.simpleName} ${it.message}") }; say("right stopped") }.apply { isDaemon = true; start() }
             // Until both Joy-Cons have gone (or this is stopped).
@@ -247,6 +248,78 @@ object JoyConJoinTool {
             Unit
         }
         return sink to close
+    }
+
+    // ---- rumble ----
+
+    /**
+     * The Thor's own controller has no rumble motor of its own: when a game rumbles it, Android
+     * rumbles the Thor itself. So this listens for the Thor rumbling (Android's vibrator service
+     * says when it starts and stops) and rumbles both Joy-Cons for as long as it does.
+     */
+    private object Rumble {
+        @Volatile private var on = false
+        private var count = 0
+        // 320 Hz and 160 Hz at about four fifths strength, and still (Nintendo's rumble encoding).
+        private val strong = byteArrayOf(0x00, 0xB5.toByte(), 0x40, 0x6D)
+        private val still = byteArrayOf(0x00, 0x01, 0x40, 0x40)
+
+        fun start(left: String, right: String) {
+            val listening = runCatching { listen { v -> on = v } }.onFailure {
+                say("rumble: couldn't listen for the Thor's rumble: ${(it.cause ?: it).javaClass.simpleName} ${(it.cause ?: it).message}")
+            }.getOrDefault(false)
+            if (!listening) return
+            say("rumble: passing the Thor's rumble on")
+            val outs = listOf(left, right).mapNotNull { runCatching { java.io.FileOutputStream(it) }.getOrNull() }
+            Thread {
+                var was = false
+                while (true) {
+                    val now = on
+                    // While on, the rumble is sent again and again (a Joy-Con stops by itself otherwise).
+                    if (now || was) {
+                        val data = if (now) strong else still
+                        val packet = ByteArray(10)
+                        packet[0] = 0x10
+                        packet[1] = (count++ and 0x0F).toByte()
+                        System.arraycopy(data, 0, packet, 2, 4)
+                        System.arraycopy(data, 0, packet, 6, 4)
+                        outs.forEach { o -> runCatching { o.write(packet) } }
+                    }
+                    was = now
+                    Thread.sleep(if (now) 40L else 30L)
+                }
+            }.apply { isDaemon = true; start() }
+        }
+
+        /** Asks Android's vibrator service to say when the Thor starts and stops rumbling. */
+        private fun listen(onChange: (Boolean) -> Unit): Boolean {
+            val sm = Class.forName("android.os.ServiceManager")
+            val binder = sm.getMethod("getService", String::class.java).invoke(null, "vibrator_manager") as android.os.IBinder
+            val svc = Class.forName("android.os.IVibratorManagerService\$Stub").getMethod("asInterface", android.os.IBinder::class.java).invoke(null, binder)
+            val ids = svc.javaClass.getMethod("getVibratorIds").invoke(svc) as IntArray
+            val descriptor = "android.os.IVibratorStateListener"
+            val listener = object : android.os.Binder() {
+                override fun onTransact(code: Int, data: android.os.Parcel, reply: android.os.Parcel?, flags: Int): Boolean {
+                    if (code == android.os.IBinder.FIRST_CALL_TRANSACTION) {
+                        runCatching { data.enforceInterface(descriptor) }
+                        onChange(data.readInt() != 0)
+                        return true
+                    }
+                    return super.onTransact(code, data, reply, flags)
+                }
+            }
+            val stubClass = Class.forName("$descriptor\$Stub")
+            val proxy = stubClass.getMethod("asInterface", android.os.IBinder::class.java).invoke(null, listener)
+            val register = svc.javaClass.methods.first { it.name == "registerVibratorStateListener" }
+            var any = false
+            for (id in ids) {
+                if ((register.invoke(svc, id, proxy) as? Boolean) == true) any = true
+            }
+            // Keep the listener alive for as long as this runs.
+            keep = listener
+            return any
+        }
+        private var keep: Any? = null
     }
 
     // ---- reading the Joy-Cons ----

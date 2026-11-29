@@ -120,9 +120,23 @@ fun ColumnScope.ControllersPanel() {
                     }
                 },
             )
+            var rumble by remember { mutableStateOf(JoyCons.rumble(context)) }
+            SettingSwitch(
+                "Rumble",
+                "When a game rumbles the Thor, the Joy-Cons rumble too",
+                checked = rumble,
+            ) {
+                rumble = it
+                JoyCons.setRumble(context, it)
+                // Joined already: join again so the new setting takes hold.
+                if (active) {
+                    joining = true
+                    scope.launch { withContext(Dispatchers.IO) { JoyCons.join(context) }; joining = false }
+                }
+            }
             problem?.let { if (!active) SettingsNote("Last try didn’t work: $it") }
         }
-        SettingsNote("A, B, X and Y are the Thor’s A, B, X and Y, the Nintendo layout. Capture, motion and rumble aren’t passed on yet.")
+        SettingsNote("A, B, X and Y are the Thor’s A, B, X and Y, the Nintendo layout. Capture and motion aren’t passed on yet.")
 
         OtherControllersGroup(pads)
 
