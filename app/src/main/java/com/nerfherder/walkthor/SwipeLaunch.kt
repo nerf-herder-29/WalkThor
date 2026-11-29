@@ -75,6 +75,44 @@ object SwipeLauncher {
         return list.split(':').any { ComponentName.unflattenFromString(it) == me }
     }
 
+    /**
+     * After WalkThor is closed for not responding or crashing, Android leaves its accessibility
+     * service off (until it's switched off and on again by hand), so the drawer and the button
+     * shortcuts stop working. With accessibility access on in WalkThor and AYN's system helper
+     * there, this switches it off and on again itself. Not on the main thread.
+     */
+    fun restore(context: Context) {
+        if (!prefs(context).getBoolean(KEY_ENABLED, false) || !hasConsent(context)) return
+        if (SwipeGestureService.instance?.get() != null) return
+        // Only after a crash or not responding (not when you switched it off in Android's settings).
+        if (android.os.Build.VERSION.SDK_INT < 30) return
+        val crashed = runCatching {
+            context.getSystemService(android.app.ActivityManager::class.java)
+                ?.getHistoricalProcessExitReasons(context.packageName, 0, 1)?.firstOrNull()?.reason
+        }.getOrNull().let {
+            it == android.app.ApplicationExitInfo.REASON_ANR || it == android.app.ApplicationExitInfo.REASON_CRASH ||
+                it == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
+        }
+        if (!crashed) return
+        if (!AynSystem.available()) return
+        val me = ComponentName(context, SwipeGestureService::class.java).flattenToString()
+        val cr = context.contentResolver
+        val list = (Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: "")
+            .split(':').filter { it.isNotBlank() }
+        val others = list.filter { ComponentName.unflattenFromString(it)?.packageName != context.packageName }
+        val back = (others + me).joinToString(":")
+        if ("'" in back) return
+        val without = others.joinToString(":")
+        // Off (if it's still listed), then on, so Android starts it afresh.
+        if (list.size != others.size) {
+            AynSystem.shell(if (without.isEmpty()) "settings delete secure enabled_accessibility_services" else "settings put secure enabled_accessibility_services '$without'")
+            Thread.sleep(800)
+        }
+        AynSystem.shell("settings put secure enabled_accessibility_services '$back'")
+        AynSystem.shell("settings put secure accessibility_enabled 1")
+        MemoryWatch.noteFrom(context, "Accessibility access was off after a close: switched back on")
+    }
+
     /** Opens Accessibility settings, where the user switches on "WalkThor swipe to open". */
     fun requestPermission(context: Context) {
         runCatching {

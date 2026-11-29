@@ -119,6 +119,14 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         // Joy-Cons join by themselves when both connect (Settings › Controllers).
         com.nerfherder.walkthor.controls.JoyCons.watch(this)
         CrashLog.install(this)
+        CrashLog.watchMain(this)
+        // Accessibility access lost when Android last closed WalkThor: switch it back on.
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            delay(6_000)
+            runCatching { SwipeLauncher.restore(this@MainActivity) }
+            delay(4_000)
+            withContext(kotlinx.coroutines.Dispatchers.Main) { SwipeLauncher.refresh(this@MainActivity) }
+        }
         installImageLoader()
         DisplayHelper.init(this)
         SwipeLauncher.init(this)

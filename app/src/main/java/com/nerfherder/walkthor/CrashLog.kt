@@ -65,6 +65,54 @@ object CrashLog {
         }
     }
 
+    /**
+     * Watches for WalkThor's screens getting stuck. Android only says "isn't responding" (and,
+     * if WalkThor is closed for it, its report often never reaches WalkThor), so this notes what
+     * the screens were busy with once they've been stuck for four seconds, as the crash report.
+     */
+    fun watchMain(context: Context) {
+        if (watching) return
+        watching = true
+        val app = context.applicationContext
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val mainThread = android.os.Looper.getMainLooper().thread
+        val answered = java.util.concurrent.atomic.AtomicLong(android.os.SystemClock.uptimeMillis())
+        Thread({
+            var reported = false
+            var asked = 0L
+            while (true) {
+                val before = android.os.SystemClock.uptimeMillis()
+                if (answered.get() >= asked) { asked = before; main.post { answered.set(android.os.SystemClock.uptimeMillis()) } }
+                try { Thread.sleep(1_000) } catch (_: InterruptedException) { return@Thread }
+                val now = android.os.SystemClock.uptimeMillis()
+                // This thread was itself held up (WalkThor paused by Android): not the screens' doing.
+                if (now - before > 2_500) { asked = now; answered.set(now); reported = false; continue }
+                val stuck = if (answered.get() >= asked) 0L else now - asked
+                if (stuck < 4_000) { reported = false; continue }
+                if (reported) continue
+                reported = true
+                runCatching {
+                    val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull()
+                    val others = Thread.getAllStackTraces().filterKeys { it !== mainThread && it.state != Thread.State.WAITING && it.state != Thread.State.TIMED_WAITING }
+                    File(app.filesDir, FILE).writeText(buildString {
+                        appendLine("WalkThor $version stuck report")
+                        appendLine("Time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
+                        appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                        appendLine("The screens were stuck for ${stuck / 1000} s, busy with:")
+                        appendLine()
+                        mainThread.stackTrace.take(60).forEach { appendLine("  at $it") }
+                        others.entries.take(12).forEach { (t, st) ->
+                            appendLine()
+                            appendLine("${t.name} (${t.state}):")
+                            st.take(12).forEach { appendLine("  at $it") }
+                        }
+                    })
+                }
+            }
+        }, "WalkThor watch").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }
+    @Volatile private var watching = false
+
     fun file(context: Context): File? = File(context.filesDir, FILE).takeIf { it.exists() }
 
     /** Opens the share sheet with the report as plain text. */

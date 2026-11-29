@@ -54,6 +54,15 @@ object ExitHistory {
         val last = p.getLong("lastAt", 0L)
         val fresh = exits.filter { it.timestamp > last }.sortedBy { it.timestamp }
         if (fresh.isEmpty()) return
+        // A not-responding close or a native crash: keep Android's report of it (Android only
+        // hands it over now and then, and WalkThor's accessibility service, which asked before,
+        // is often off after one).
+        fresh.lastOrNull {
+            it.reason == android.app.ApplicationExitInfo.REASON_ANR || it.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
+        }?.let { e ->
+            val saved = CrashLog.file(context)?.lastModified() ?: 0L
+            if (saved < e.timestamp - 30_000L) CrashLog.recordExit(context, e)
+        }
         val list = load(context).toMutableList()
         val snapAt = p.getLong("snapAt", 0L)
         val snap = p.getString("snap", null)
