@@ -43,6 +43,33 @@ object DisplayHelper {
     /** The screen the details (the top screen's WalkThor) go on. */
     fun detailsDisplay(context: Context): Display? = topDisplay(context)
 
+    fun currentDisplayId(activity: Activity): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            activity.display?.displayId ?: Display.DEFAULT_DISPLAY
+        } else {
+            @Suppress("DEPRECATION")
+            activity.windowManager.defaultDisplay.displayId
+        }
+
+    internal fun usableDisplays(context: Context): List<Display> {
+        val dm = context.getSystemService(DisplayManager::class.java) ?: return emptyList()
+        return dm.displays.filter { it.state != Display.STATE_OFF && (it.flags and Display.FLAG_PRIVATE) == 0 }
+    }
+
+    /** The bottom screen, or null on single-screen devices. */
+    fun bottomDisplay(context: Context): Display? {
+        val displays = usableDisplays(context)
+        if (displays.size < 2) return null
+        return displays.minByOrNull { d -> d.mode.physicalWidth.toLong() * d.mode.physicalHeight }
+    }
+
+    /** The top (game) screen: the biggest switched-on screen that isn't the bottom one. */
+    fun topDisplay(context: Context): Display? {
+        val bottom = bottomDisplay(context) ?: return null
+        return usableDisplays(context).filter { it.displayId != bottom.displayId }
+            .maxByOrNull { d -> d.mode.physicalWidth.toLong() * d.mode.physicalHeight }
+    }
+
     /**
      * Moves WalkThor to the bottom screen if it's on the top one (once: never if this copy was
      * itself moved). Returns true if it's moving.
