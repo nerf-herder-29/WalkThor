@@ -845,6 +845,14 @@ class StoreScreenshots {
     }
 
     @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun appsTop() {
+        content { com.nerfherder.walkthor.ui.AppsExplainer(fakeApps().first(), 24) }
+        settle()
+        shot("50-apps-top")
+    }
+
+    @Test
     fun gameMenu() {
         content {
             com.nerfherder.walkthor.ui.GameMenuPage(

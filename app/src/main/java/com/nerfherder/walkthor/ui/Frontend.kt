@@ -1322,7 +1322,7 @@ private fun riseIn(g: androidx.compose.ui.graphics.GraphicsLayerScope, t: Float,
 }
 
 @Composable
-private fun Hint(key: String, label: String) {
+internal fun Hint(key: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(24.dp).border(1.5.dp, Color(0xE6FFFFFF), CircleShape),
