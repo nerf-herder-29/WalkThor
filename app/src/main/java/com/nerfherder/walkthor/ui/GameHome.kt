@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,10 +39,9 @@ import com.nerfherder.walkthor.data.RomLibrary
 import kotlinx.coroutines.delay
 
 /**
- * Home while a game you started from WalkThor plays, laid out like the top screen's spotlight:
- * the game's hero picture with its logo in the middle, the time and battery at the top left, and
- * at the bottom left its system and [emulator], how long this session has run (big) and your
- * time with it in all. [bar] is the tab bar.
+ * Home while a game you started from WalkThor plays: the game's hero picture with its logo in the
+ * middle, the time and battery at the top left, and at the bottom left a short line in your
+ * stick-light colour over its system and [emulator]. [bar] is the tab bar.
  */
 @Composable
 fun GameHome(rom: Rom, emulator: String?, bar: @Composable () -> Unit) {
@@ -49,14 +52,6 @@ fun GameHome(rom: Rom, emulator: String?, bar: @Composable () -> Unit) {
     val hero = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.HERO) ?: art.picture(rom, GameArt.Kind.COVER) }
     val logo = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.LOGO) }
 
-    // Looked at again each half minute.
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
-    val plays by GamePlays.changed.collectAsState()
-    val started = remember(rom.id, plays) { GamePlays.lastPlayed(context, rom) }
-    val session = if (started > 0) GamePlays.timeText((now - started).coerceAtLeast(0)) ?: "Just started" else null
-    val total = remember(rom.id, plays, now) { GamePlays.timeText(GamePlays.playTime(context, rom)) }
-    val eyebrow = listOfNotNull(RomLibrary.system(rom.system)?.name, emulator).joinToString(" · ").uppercase()
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (hero != null) {
@@ -100,17 +95,15 @@ fun GameHome(rom: Rom, emulator: String?, bar: @Composable () -> Unit) {
                 ClockLine(Modifier.padding(start = 28.dp, top = 10.dp))
             }
         }
+        // Bottom left: a short line in your stick-light colour (white with the lights off), then the
+        // system and the emulator it's running in.
         Column(Modifier.align(Alignment.BottomStart).padding(start = 28.dp, end = 28.dp, bottom = 26.dp)) {
-            if (eyebrow.isNotEmpty()) Text(
-                eyebrow, color = frontAccent(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp,
+            Box(Modifier.padding(bottom = 10.dp).width(34.dp).height(3.dp).clip(RoundedCornerShape(50)).background(frontAccent()))
+            Text(
+                listOfNotNull(RomLibrary.system(rom.system)?.name ?: rom.system, emulator).joinToString(" · "),
+                color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            if (session != null) Text(
-                session, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 50.sp,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            val under = listOfNotNull(if (session != null) "playing now" else null, total?.let { "$it in all" }).joinToString(" · ")
-            if (under.isNotEmpty()) Text(under, color = Color(0xFFCFC8BC), fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
