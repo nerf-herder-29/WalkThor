@@ -747,6 +747,36 @@ private fun SettingsScreen(
                         checked = topOn,
                     ) { com.nerfherder.walkthor.ui.Frontend.setTopOn(context, it); topOn = it }
                     run {
+                        LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Backdrop.load(context) }
+                        val backdrop by com.nerfherder.walkthor.ui.Backdrop.mode.collectAsState()
+                        val pickScope = androidx.compose.runtime.rememberCoroutineScope()
+                        val pickPicture = androidx.activity.compose.rememberLauncherForActivityResult(
+                            androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                        ) { uri ->
+                            if (uri != null) pickScope.launch {
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.ui.Backdrop.setPicture(context, uri) }
+                            }
+                        }
+                        SettingRow(
+                            "Behind your games",
+                            "On the bottom screen: the dots, the art of the game you’re on (changing as you move), or a picture you choose that stays the same",
+                            value = com.nerfherder.walkthor.ui.Backdrop.LABELS[backdrop],
+                            buttons = {
+                                com.nerfherder.walkthor.ui.Backdrop.LABELS.forEachIndexed { i, label ->
+                                    PillButton(label, quiet = backdrop != i) {
+                                        if (i == com.nerfherder.walkthor.ui.Backdrop.PICTURE && !com.nerfherder.walkthor.ui.Backdrop.hasPicture(context)) {
+                                            runCatching { pickPicture.launch(arrayOf("image/*")) }
+                                        } else com.nerfherder.walkthor.ui.Backdrop.setMode(context, i)
+                                    }
+                                }
+                            },
+                        )
+                        if (backdrop == com.nerfherder.walkthor.ui.Backdrop.PICTURE) SettingLink(
+                            "Your picture",
+                            "Choose a different one from your files",
+                        ) { runCatching { pickPicture.launch(arrayOf("image/*")) } }
+                    }
+                    run {
                         LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Frontend.loadArrange(context) }
                         val arrange by com.nerfherder.walkthor.ui.Frontend.arrange.collectAsState()
                         SettingRow(

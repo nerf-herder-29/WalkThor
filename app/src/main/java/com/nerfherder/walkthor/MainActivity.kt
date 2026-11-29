@@ -1082,7 +1082,18 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
                         onDispose { com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false }
                     }
-                    Box(
+                    // Behind the bubbles: the chosen game's art, your picture, or the dots.
+                    LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Backdrop.load(context) }
+                    val backdropMode by com.nerfherder.walkthor.ui.Backdrop.mode.collectAsState()
+                    val backdropVersion by com.nerfherder.walkthor.ui.Backdrop.version.collectAsState()
+                    val spotForBackdrop by com.nerfherder.walkthor.ui.Frontend.spotlight.collectAsState()
+                    val backdrop: Any? = when (backdropMode) {
+                        com.nerfherder.walkthor.ui.Backdrop.GAME -> if (at < 0.5f) spotForBackdrop?.hero else null
+                        com.nerfherder.walkthor.ui.Backdrop.PICTURE -> remember(backdropVersion) { com.nerfherder.walkthor.ui.Backdrop.file(context) }.takeIf { it.exists() }
+                        else -> null
+                    }
+                    com.nerfherder.walkthor.ui.BackdropPicture(backdrop)
+                    if (backdrop == null) Box(
                         Modifier.fillMaxSize().drawBehind {
                             val g = 17.dp.toPx() * zoom
                             val dot = 0.8.dp.toPx() * (0.6f + 0.4f * zoom)

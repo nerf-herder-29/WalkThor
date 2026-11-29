@@ -322,15 +322,15 @@ fun BubbleCloud(
                 fun ramp(a: Float, b: Float) = ((launching - a) / (b - a)).coerceIn(0f, 1f)
                 if (isSel) {
                     // Turns into the disc or cartridge and grows, then lifts off the top edge.
-                    if (launchPiece != null) swap = ramp(0.03f, 0.19f)
-                    val g = ramp(0f, 0.19f)
+                    if (launchPiece != null) swap = ramp(0.024f, 0.152f)
+                    val g = ramp(0f, 0.152f)
                     s *= 1f + 0.5f * (1f - (1f - g) * (1f - g) * (1f - g))
-                    val rise = ramp(0.16f, 0.41f).let { it * it * it }
+                    val rise = ramp(0.128f, 0.328f).let { it * it * it }
                     push = -1f // marks it as rising (see below)
                     fade = 1f
                     liftBy = (y + basePx * s / 2f + 24f * density.density) * rise
                 } else {
-                    val g = ramp(0f, 0.22f)
+                    val g = ramp(0f, 0.176f)
                     fade = 1f - g * g * (3 - 2 * g)
                 }
             } else if (launching != null) {
