@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package com.nerfherder.walkthor.ui
 
 import androidx.compose.foundation.background
@@ -23,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -132,8 +136,13 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
                 modifier = Modifier.padding(start = 10.dp, bottom = 10.dp),
             )
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState())
-                    .onFocusChanged { RailFocus.focused = it.hasFocus },
+                Modifier.weight(1f)
+                    .onFocusChanged { RailFocus.focused = it.hasFocus }
+                    // Coming back to the rail lands on the open section, not whichever is level
+                    // with where you were (which opened that one instead).
+                    .focusProperties { enter = { here } }
+                    .focusGroup()
+                    .verticalScroll(rememberScrollState()),
             ) {
                 SettingsTabs.forEach { tab ->
                     val on = tab == selected

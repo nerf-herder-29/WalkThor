@@ -483,6 +483,12 @@ class MainActivity : ComponentActivity(), WalkThorHost {
                 if (event.action != KeyEvent.ACTION_DOWN) return true
                 if (rail()) return true
             }
+            // On the rail: right goes into the open section, onto its first setting.
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && rail != null && first != null && com.nerfherder.walkthor.ui.RailFocus.focused) {
+                AutoDim.interact()
+                if (event.action != KeyEvent.ACTION_DOWN) return true
+                if (first()) return true
+            }
             if (dpad && first != null && !com.nerfherder.walkthor.ui.MainTabs.rowFocused && !com.nerfherder.walkthor.ui.RailFocus.focused) {
                 AutoDim.interact()
                 if (event.action != KeyEvent.ACTION_DOWN) return true

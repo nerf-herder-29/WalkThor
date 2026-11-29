@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -108,7 +109,10 @@ fun SettingsFrame(
         Modifier
             .fillMaxSize()
             .background(BookColors.Ink)
-            // Taps on empty space shouldn't fall through to the shelf underneath.
+            // Taps on empty space shouldn't fall through to the shelf underneath. (Not a place
+            // the controller can land: moving right from Settings' rail landed on this whole
+            // page, so the D-pad seemed not to go into the settings.)
+            .focusProperties { canFocus = false }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
     ) {
         // The sections as tabs, the way the tabs look during a game.
