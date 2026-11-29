@@ -579,10 +579,10 @@ private fun SettingsScreen(
                     val gamesWhere by GamesWhere.choice.collectAsState()
                     SettingRow(
                         "Open games on",
-                        "Which screen a game opens on. On the bottom one, the launch skips its trip to the top screen.",
+                        "Ask: A turns the game into its disc or cartridge, then push up for the top screen or down for the bottom one (B puts it back). Top or Bottom start it straight away.",
                         value = GamesWhere.label(gamesWhere),
                         buttons = {
-                            listOf("Top" to GamesWhere.TOP, "Ask" to GamesWhere.ASK, "Bottom" to GamesWhere.BOTTOM).forEach { (label, v) ->
+                            listOf("Ask" to GamesWhere.ASK, "Top" to GamesWhere.TOP, "Bottom" to GamesWhere.BOTTOM).forEach { (label, v) ->
                                 PillButton(label, quiet = gamesWhere != v) { GamesWhere.set(context, v) }
                             }
                         },

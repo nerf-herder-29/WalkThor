@@ -137,6 +137,8 @@ fun BubbleCloud(
      * the others fading, instead of the ripple. (Null: no picture of it; the bubble itself goes up.)
      */
     liftOff: Boolean = false,
+    /** With [liftOff]: down off the bottom of the screen instead (for a game on the bottom screen). */
+    liftDown: Boolean = false,
     launchPiece: (@Composable (t: Float) -> Unit)? = null,
     /** Shown just under the chosen bubble (its name, after resting on it), or null. */
     plate: (@Composable () -> Unit)? = null,
@@ -335,7 +337,8 @@ fun BubbleCloud(
                     val rise = ramp(0.128f, 0.328f).let { it * it * it }
                     push = -1f // marks it as rising (see below)
                     fade = 1f
-                    liftBy = (y + basePx * s / 2f + 24f * density.density) * rise
+                    liftBy = if (liftDown) -((constraints.maxHeight - y) + basePx * s / 2f + 24f * density.density) * rise
+                    else (y + basePx * s / 2f + 24f * density.density) * rise
                 } else {
                     val g = ramp(0f, 0.176f)
                     fade = 1f - g * g * (3 - 2 * g)

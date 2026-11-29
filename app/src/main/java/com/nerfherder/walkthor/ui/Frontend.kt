@@ -495,15 +495,16 @@ fun FrontendScreen(
     val launchAnim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) { com.nerfherder.walkthor.data.UiSounds.warm(context) }
     // The top screen follows the ripple.
-    LaunchedEffect(launchAnim.value) { Frontend.launching.value = launchAnim.value.takeIf { it > 0f } }
+    /** The game held as its disc or cartridge where its bubble was, waiting: up for the top screen, down for the bottom. */
+    var holding by remember { mutableStateOf<Rom?>(null) }
+    /** On its way to the top screen (which then shows it landing), or down off the bottom one. */
+    var goingUp by remember { mutableStateOf(false) }
+    var launchDown by remember { mutableStateOf(false) }
+    LaunchedEffect(launchAnim.value) { Frontend.launching.value = launchAnim.value.takeIf { it > 0f && goingUp } }
     /** The game whose options are open (X, or a long press). */
     var menuFor by remember { mutableStateOf<Rom?>(null) }
-    // Choosing which screen a game opens on (with "Ask each time"): up for the top, down for the bottom.
-    var whereFor by remember { mutableStateOf<Rom?>(null) }
     var selectHold by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var selectHeld by remember { mutableStateOf(false) }
-    val choice = remember(whereFor) { ScreenChoiceState() }
-    val choiceScope = rememberCoroutineScope()
     LaunchedEffect(Unit) { GamesWhere.load(context) }
     /** The game whose emulator you're choosing. */
     var emulatorFor by remember { mutableStateOf<Rom?>(null) }
@@ -561,53 +562,80 @@ fun FrontendScreen(
         )
     }
 
-    /** On the bottom screen: no lift-off to the top screen, straight to the game. */
-    fun playOnBottom(rom: Rom) {
-        scope.launch {
-            val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.bottomDisplay(context) }.getOrNull())
-            if (error != null) launchError = error
-        }
+    /** Back to rest after a launch (or a held game put back). */
+    suspend fun settle() {
+        launchAnim.snapTo(0f)
+        goingUp = false
+        launchDown = false
+        Frontend.launching.value = null
     }
-    fun playOnTop(rom: Rom, sound: Boolean = true) {
-        if (launchAnim.isRunning) return
+    /** Up: it lifts off for the top screen, lands there, then the game starts up there. */
+    fun sendUp(rom: Rom, sound: Boolean = true) {
+        holding = null
+        goingUp = true
+        launchDown = false
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         scope.launch {
-            // The bubble becomes its disc or cartridge and lifts off for the top screen, where it lands; then the game.
-            launchAnim.snapTo(0f)
-            // The whole animation first, then the game.
-            launchAnim.animateTo(1f, androidx.compose.animation.core.tween(LAUNCH_MS, easing = androidx.compose.animation.core.LinearEasing))
+            val left = ((1f - launchAnim.value) * LAUNCH_MS).toInt().coerceAtLeast(1)
+            launchAnim.animateTo(1f, androidx.compose.animation.core.tween(left, easing = androidx.compose.animation.core.LinearEasing))
             val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.topDisplay(context) }.getOrNull())
             if (error != null) {
-                launchAnim.snapTo(0f)
-                Frontend.launching.value = null
+                settle()
                 launchError = error
             } else {
                 // With WalkThor's screens swapped, it goes back to the bottom screen for the game.
                 DisplayHelper.swapBackForGame()
                 // Back to normal shortly (the game is up by now; if it isn't, the games come back).
                 kotlinx.coroutines.delay(1500)
-                launchAnim.snapTo(0f)
-                Frontend.launching.value = null
+                settle()
             }
         }
     }
-    fun chosen(rom: Rom, top: Boolean, always: Boolean) {
-        whereFor = null
-        if (always) {
-            GamesWhere.set(context, if (top) GamesWhere.TOP else GamesWhere.BOTTOM)
-            com.nerfherder.walkthor.ScreenMessage.show("Games open on the ${if (top) "top" else "bottom"} screen from now on (Settings › Screen to change)", 3_000)
+    /** Down: it drops off the bottom of this screen, and the game starts down here. */
+    fun sendDown(rom: Rom, sound: Boolean = true) {
+        holding = null
+        goingUp = false
+        launchDown = true
+        if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
+        scope.launch {
+            val to = 0.36f
+            val left = ((to - launchAnim.value) * LAUNCH_MS).toInt().coerceAtLeast(1)
+            launchAnim.animateTo(to, androidx.compose.animation.core.tween(left, easing = androidx.compose.animation.core.LinearEasing))
+            val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.bottomDisplay(context) }.getOrNull())
+            if (error != null) launchError = error
+            kotlinx.coroutines.delay(if (error != null) 0L else 1500L)
+            settle()
         }
-        if (top) playOnTop(rom, sound = false) else playOnBottom(rom)
     }
-    /** Starts [rom] on the screen chosen for games (asking first, if that's the choice). */
+    /** A: the bubble becomes its disc or cartridge where it is, and waits for up or down. */
+    fun hold(rom: Rom) {
+        holding = rom
+        goingUp = false
+        launchDown = false
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+        scope.launch {
+            launchAnim.snapTo(0f)
+            launchAnim.animateTo(HOLD_AT, androidx.compose.animation.core.tween((HOLD_AT * LAUNCH_MS).toInt()))
+        }
+    }
+    fun putBack() {
+        holding = null
+        scope.launch {
+            launchAnim.animateTo(0f, androidx.compose.animation.core.tween(220))
+            settle()
+        }
+    }
+    /** Starts [rom] on the screen chosen for games (or holds it up to choose). */
     fun play(rom: Rom) {
-        if (launchAnim.isRunning) return
+        holding?.let { if (it.id == rom.id) sendUp(it); return }
+        if (launchAnim.isRunning || launchAnim.value > 0f) return
         when (GamesWhere.choice.value) {
-            GamesWhere.ASK -> { com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK); whereFor = rom }
-            GamesWhere.BOTTOM -> playOnBottom(rom)
-            else -> playOnTop(rom)
+            GamesWhere.ASK -> hold(rom)
+            GamesWhere.BOTTOM -> sendDown(rom)
+            else -> sendUp(rom)
         }
     }
+    androidx.activity.compose.BackHandler(enabled = holding != null) { putBack() }
     fun guide(rom: Rom) {
         val book = guideFor[rom.id]
         if (book != null) onOpenGuide(book) else choosingFor = rom
@@ -647,7 +675,17 @@ fun FrontendScreen(
         if (k.action == KeyEvent.ACTION_UP && (k.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || k.keyCode == KeyEvent.KEYCODE_BUTTON_R2)) {
             triggerRepeat[0]?.cancel(); triggerRepeat[0] = null
         }
-        whereFor?.let { r -> return choice.onKey(context, k, choiceScope, { top, always -> chosen(r, top, always) }, { whereFor = null }) }
+        // A game held as its disc or cartridge: up (or A) for the top screen, down for the bottom, B puts it back.
+        holding?.let { r ->
+            if (k.action == KeyEvent.ACTION_DOWN && k.repeatCount == 0) when (k.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> sendUp(r)
+                KeyEvent.KEYCODE_DPAD_DOWN -> sendDown(r)
+                KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> putBack()
+            }
+            return true
+        }
+        // Mid-launch: nothing else.
+        if (launchAnim.value > 0f) return true
         if (searching || choosingFor != null || launchError != null || menuFor != null || emulatorFor != null) return false
         // B with a search showing clears it (otherwise B is Back as usual).
         if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
@@ -661,8 +699,9 @@ fun FrontendScreen(
             return true
         }
         if (k.action == KeyEvent.ACTION_UP && k.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
+            // (Only after a press here: the one that swapped the screens ends in the reopened WalkThor.)
+            if (selectHold != null && !selectHeld) searching = true
             selectHold?.cancel(); selectHold = null
-            if (!selectHeld) searching = true
             selectHeld = false
             return true
         }
@@ -757,7 +796,13 @@ fun FrontendScreen(
                     LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
                     SearchBox(
                         query, { query = it; selectedId = null },
-                        Modifier.weight(1f).focusRequester(field),
+                        Modifier.weight(1f).focusRequester(field).onPreviewKeyEvent { e ->
+                            // B leaves the search (the keyboard keeps it otherwise).
+                            if (e.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+                                if (e.nativeKeyEvent.action == KeyEvent.ACTION_UP) searching = false
+                                true
+                            } else false
+                        },
                         hint = "Search ${shelf.label.lowercase()}",
                     )
                     Spacer(Modifier.width(10.dp))
@@ -808,13 +853,14 @@ fun FrontendScreen(
                             plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, SystemColors.label(plateRom.system), Modifier.graphicsLayer { alpha = plateAlpha }) } } else null,
                             count = shown.size,
                             selected = selected,
-                            onSelect = { select(it) },
+                            onSelect = { if (holding == null && launchAnim.value == 0f) select(it) },
                             onActivate = { shown.getOrNull(it)?.let(::play) },
                             onLongPress = { i -> shown.getOrNull(i)?.let { menuFor = it } },
                             ring = ring,
                             launching = launchAnim.value.takeIf { it > 0f },
                             // The chosen game's disc, cartridge or card lifts off for the top screen.
                             liftOff = true,
+                            liftDown = launchDown,
                             launchPiece = launchPiece,
                             // Each game's system, as a coloured ring with its name.
                             ringColor = { i -> shown.getOrNull(i)?.let { SystemColors.color(it.system) } },
@@ -834,7 +880,7 @@ fun FrontendScreen(
                             }
                         }
                         // Everything else, in one quiet line along the top (not while moving between islands).
-                        if (query.isBlank() && !CloudSwap.moving.value) QuietLine(
+                        if (query.isBlank() && !CloudSwap.moving.value && holding == null && launchAnim.value == 0f) QuietLine(
                             onApps = false,
                             onSwitch = onOpenApps,
                             onSettings = onOpenLibrary,
@@ -843,15 +889,24 @@ fun FrontendScreen(
                             onArrange = { nextArrange() },
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
-                        // Which screen (with "Ask each time" for games).
-                        whereFor?.let { r ->
-                            val cover = remember(r.id, artVersion) { art.picture(r, GameArt.Kind.COVER) }
-                            ScreenChoice(r.title, SystemColors.color(r.system), choice, pick = { top, always -> chosen(r, top, always) }, cancel = { whereFor = null }) {
-                                if (cover != null) AsyncImage(
-                                    model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).build(),
-                                    contentDescription = r.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                                ) else BubbleStandIn(r.title, SystemColors.color(r.system))
-                            }
+                        // A game held as its disc or cartridge: where each way goes (tap one too).
+                        if (holding != null) {
+                            val accent = frontAccent()
+                            Text(
+                                "▲  Top screen", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp).clip(RoundedCornerShape(50))
+                                    .clickable { holding?.let { sendUp(it) } }.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                            Text(
+                                "Bottom screen  ▼", color = accent.copy(alpha = 0.75f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp).clip(RoundedCornerShape(50))
+                                    .clickable { holding?.let { sendDown(it) } }.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                            Text(
+                                "B puts it back", color = Color(0xFF6D665E), fontSize = 11.sp,
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                            )
+                        }
                         }
                     }
                 }
@@ -1346,14 +1401,17 @@ internal fun ClockLine(modifier: Modifier) {
 }
 
 
-/** Which screen games open on: the top one (as usual), the bottom one, or ask each time. */
+/** How far into the launch a held game is: its disc or cartridge in place, not yet moving. */
+private const val HOLD_AT = 0.125f
+
+/** Which screen games open on: the top one, the bottom one, or ask each time (holding it up first). */
 object GamesWhere {
     const val ASK = "ask"
     const val TOP = "top"
     const val BOTTOM = "bottom"
-    val choice = MutableStateFlow(TOP)
+    val choice = MutableStateFlow(ASK)
     private fun prefs(c: Context) = c.getSharedPreferences("games", Context.MODE_PRIVATE)
-    fun load(c: Context) { choice.value = prefs(c).getString("where", TOP) ?: TOP }
+    fun load(c: Context) { choice.value = prefs(c).getString("where", ASK) ?: ASK }
     fun set(c: Context, v: String) { prefs(c).edit().putString("where", v).apply(); choice.value = v }
     fun label(v: String) = when (v) { ASK -> "Ask each time"; BOTTOM -> "Bottom screen"; else -> "Top screen" }
 }
