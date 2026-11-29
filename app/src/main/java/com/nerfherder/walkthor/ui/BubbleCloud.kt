@@ -192,8 +192,8 @@ fun BubbleCloud(
         looking = false
         camera.animateTo(
             BubbleLayout.position(selected.coerceIn(0, count - 1), count),
-            // Floaty: a soft glide that settles gently.
-            spring(dampingRatio = 0.8f, stiffness = 110f),
+            // A smooth glide that keeps up with the controller (held moves carry on without a stutter).
+            spring(dampingRatio = 0.88f, stiffness = 260f),
         )
     }
     // Every bubble bobs a little, as if floating.
@@ -252,11 +252,14 @@ fun BubbleCloud(
                         // A flick coasts on, slowing down, then settles on the bubble nearest the middle.
                         val v = tracker.calculateVelocity()
                         scope.launch {
-                            camera.animateDecay(
-                                Offset(-v.x / stepPx, -v.y / stepPx),
-                                androidx.compose.animation.core.exponentialDecay(frictionMultiplier = 1.6f),
-                            )
-                            dragging = false
+                            // However the coast ends (another move can cut it short), it's no longer a drag:
+                            // otherwise the controller's moves would stop moving the view.
+                            try {
+                                camera.animateDecay(
+                                    Offset(-v.x / stepPx, -v.y / stepPx),
+                                    androidx.compose.animation.core.exponentialDecay(frictionMultiplier = 1.6f),
+                                )
+                            } finally { dragging = false }
                             val c = camera.value
                             val nearest = (0 until latestCount).minByOrNull { j ->
                                 val p = BubbleLayout.position(j, latestCount); hypot(p.x - c.x, p.y - c.y)

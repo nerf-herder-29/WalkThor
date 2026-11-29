@@ -139,6 +139,16 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         // Opening the app puts away the drawer, so there's only ever one WalkThor on screen.
         if (Drawer.shown.value) Drawer.hide()
         if (DisplayHelper.ensureOnBottomScreen(this, savedInstanceState)) return
+        // Full screen, like the other side: no system bar over the controls line (swipe for it).
+        runCatching {
+            androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+                hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+        // A fresh start (after a screen swap, say): nothing's mid-move between Games and Apps.
+        com.nerfherder.walkthor.ui.CloudSwap.moving.value = false
+        com.nerfherder.walkthor.ui.CloudSwap.busy = false
         // Swapping WalkThor's screens (Select held, or the setting), and swapping again after a game.
         lifecycleScope.launch { DisplayHelper.swapRequests.collect { (on, forGame) -> swapScreens(on, forGame) } }
         lifecycleScope.launch {

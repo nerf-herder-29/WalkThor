@@ -86,8 +86,25 @@ object MenuMusic {
         load(c)
         if (showing && !wanted) waits = 0
         wanted = showing
-        if (showing) play(c) else fadeOut()
+        if (showing) { play(c); watch(c.applicationContext) } else fadeOut()
     }
+
+    /**
+     * While your games are up, looks every few seconds that the music is playing, and starts it
+     * if not (it could be held off by a game just closing, another app's sound, or a track that
+     * failed), so it never stays lost.
+     */
+    private fun watch(c: Context) {
+        if (watching) return
+        watching = true
+        fun tick() {
+            if (!wanted) { watching = false; return }
+            if (player == null && _on.value) { waits = 0; play(c) }
+            main.postDelayed({ tick() }, 5_000)
+        }
+        main.postDelayed({ tick() }, 5_000)
+    }
+    private var watching = false
 
     private fun play(c: Context) {
         if (!_on.value || player != null) return
@@ -138,6 +155,12 @@ object MenuMusic {
             mp.setOnCompletionListener { done ->
                 runCatching { done.release() }
                 if (player === done) { player = null; if (wanted) startTrack(c) }
+            }
+            // A track that fails: on to the next one.
+            mp.setOnErrorListener { bad, _, _ ->
+                runCatching { bad.release() }
+                if (player === bad) { player = null; if (wanted) main.postDelayed({ if (wanted && player == null) startTrack(c) }, 500) }
+                true
             }
             mp.setOnPreparedListener { ready ->
                 ready.setVolume(0f, 0f)
