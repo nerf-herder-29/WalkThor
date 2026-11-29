@@ -287,11 +287,11 @@ fun BubbleStandIn(title: String, system: Color?) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val density = androidx.compose.ui.platform.LocalDensity.current
         val fit = remember(title, w) {
-            val room = with(density) { (w * 0.66f).toPx() }
+            val room = with(density) { (w * 0.62f).toPx() }
             val longest = title.split(' ').maxByOrNull { it.length } ?: title
             var size = (w.value * 0.13f).coerceIn(6f, 20f)
             while (size > 5f) {
-                val width = measurer.measure(longest, androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = size.sp)).size.width
+                val width = measurer.measure(longest, androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = size.sp, letterSpacing = 0.sp)).size.width
                 if (width <= room) break
                 size -= 0.5f
             }
@@ -301,7 +301,7 @@ fun BubbleStandIn(title: String, system: Color?) {
             Text(
                 title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
                 // Small enough that its longest word fits on a line (never broken mid-word).
-                fontSize = fit.sp, lineHeight = (fit * 1.08f).sp,
+                fontSize = fit.sp, lineHeight = (fit * 1.08f).sp, letterSpacing = 0.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
             )
             Box(Modifier.padding(top = w * 0.06f).width(w * 0.16f).height((w.value * 0.02f).coerceAtLeast(1.5f).dp).clip(RoundedCornerShape(50)).background(tint))
