@@ -43,6 +43,11 @@ object DisplayHelper {
     /** The screen the details (the top screen's WalkThor) go on. */
     fun detailsDisplay(context: Context): Display? = topDisplay(context)
 
+    fun setAlwaysBottom(context: Context, on: Boolean) {
+        alwaysBottom.value = on
+        prefs(context).edit().putBoolean(KEY_ALWAYS_BOTTOM, on).apply()
+    }
+
     fun currentDisplayId(activity: Activity): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             activity.display?.displayId ?: Display.DEFAULT_DISPLAY
