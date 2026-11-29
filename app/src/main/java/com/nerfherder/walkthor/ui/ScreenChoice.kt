@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -119,17 +118,8 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
                 )
             }
         }
-        // The top edge glows in your colour; the bottom one quietly, brighter as it's pushed towards.
-        Box(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(110.dp)
-                .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f + 0.5f * up), Color.Transparent))),
-        )
-        Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(110.dp)
-                .background(Brush.verticalGradient(listOf(Color.Transparent, (if (down > 0f) accent else Color.White).copy(alpha = if (down > 0f) 0.16f + 0.5f * down else 0.07f)))),
-        )
         Text(
-            "▲  Top screen", color = accent, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            "▲  Top screen", color = if (down > 0f) Color(0xFFA39A8E) else accent, fontSize = 20.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp),
         )
         Text(
@@ -143,17 +133,28 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
         )
         // The app, flying off towards the screen you chose.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-            val travel = maxHeight / 2 + 70.dp
+            // It fades away as it goes, towards the screen's name.
+            val travel = maxHeight / 2 - 60.dp
+            val bob by androidx.compose.animation.core.rememberInfiniteTransition(label = "bob").animateFloat(
+                0f, (2 * Math.PI).toFloat(),
+                androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween<Float>(7000, easing = androidx.compose.animation.core.LinearEasing)),
+                label = "bob",
+            )
             Column(
                 Modifier.align(Alignment.Center).graphicsLayer {
-                    translationY = (travel * off).toPx()
-                    val s = 1f - 0.25f * kotlin.math.abs(off)
+                    // Still bobbing a little, as in the cloud.
+                    translationX = 2.dp.toPx() * kotlin.math.cos(bob)
+                    translationY = (travel * off).toPx() + 3.dp.toPx() * kotlin.math.sin(bob * 1.3f)
+                    val s = 1f - 0.2f * kotlin.math.abs(off)
                     scaleX = s; scaleY = s
+                    alpha = (1f - (kotlin.math.abs(off) - 0.22f).coerceAtLeast(0f) / 0.78f).coerceIn(0f, 1f)
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // As in the cloud: Android's green ring, and yours just outside it.
                 Box(
-                    Modifier.size(112.dp).border(2.5.dp, accent, CircleShape).padding(6.dp).clip(CircleShape).background(Color(0xFF1E1C22)),
+                    Modifier.size(122.dp).border(2.5.dp, accent, CircleShape).padding(5.dp)
+                        .border(2.5.dp, SystemColors.ANDROID, CircleShape).padding(6.dp).clip(CircleShape).background(Color(0xFF1E1C22)),
                     contentAlignment = Alignment.Center,
                 ) {
                     app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.72f)) }
