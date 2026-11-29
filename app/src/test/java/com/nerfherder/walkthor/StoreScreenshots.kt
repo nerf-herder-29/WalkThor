@@ -856,7 +856,7 @@ class StoreScreenshots {
     fun searchKeyboard() {
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                com.nerfherder.walkthor.ui.MiniKeyboard({}, {}, {}, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                com.nerfherder.walkthor.ui.MiniKeyboard({}, {}, {}, androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
             }
         }
         settle()
