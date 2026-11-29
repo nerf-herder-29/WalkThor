@@ -283,8 +283,20 @@ fun BubbleStandIn(title: String, system: Color?) {
         contentAlignment = Alignment.Center,
     ) {
         val w = maxWidth
-        val longest = remember(title) { title.split(' ').maxOfOrNull { it.length } ?: 1 }
-        val fit = minOf(w.value * 0.13f, w.value * 0.68f / (longest.coerceAtLeast(1) * 0.62f)).coerceIn(6f, 20f)
+        // Measured, so the longest word fits on one line at the size used.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val fit = remember(title, w) {
+            val room = with(density) { (w * 0.66f).toPx() }
+            val longest = title.split(' ').maxByOrNull { it.length } ?: title
+            var size = (w.value * 0.13f).coerceIn(6f, 20f)
+            while (size > 5f) {
+                val width = measurer.measure(longest, androidx.compose.ui.text.TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = size.sp)).size.width
+                if (width <= room) break
+                size -= 0.5f
+            }
+            size
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = w * 0.16f)) {
             Text(
                 title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
