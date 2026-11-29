@@ -119,6 +119,15 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
                 )
             }
         }
+        // Once it's on its way, that screen's edge glows (none while it sits in the middle).
+        if (up > 0f) Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(130.dp)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(accent.copy(alpha = 0.6f * up), Color.Transparent))),
+        )
+        if (down > 0f) Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(130.dp)
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.6f * down)))),
+        )
         Text(
             "▲  Top screen", color = if (down > 0f) Color(0xFFA39A8E) else accent, fontSize = 20.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp),
