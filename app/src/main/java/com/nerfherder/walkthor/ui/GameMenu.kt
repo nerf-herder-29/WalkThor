@@ -103,7 +103,7 @@ fun GameMenuPage(
                     if (cover != null) AsyncImage(
                         model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).build(),
                         contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                    ) else BubbleStandIn(title, systemColor)
+                    ) else BubbleStandIn("", systemColor) // (its name is just below)
                 }
                 Text(
                     title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
