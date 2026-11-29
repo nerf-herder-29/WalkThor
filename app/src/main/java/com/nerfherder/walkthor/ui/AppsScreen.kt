@@ -170,8 +170,8 @@ object AppCatalog {
             .onFailure { Toast.makeText(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
     }
 
-    /** Opens [pkg] on the top screen or the bottom one (whichever WalkThor's on, swapped or not). */
-    fun openOn(context: Context, pkg: String, top: Boolean) = open(context, pkg, here = top == DisplayHelper.swapped.value)
+    /** Opens [pkg] on the top screen or the bottom one. */
+    fun openOn(context: Context, pkg: String, top: Boolean) = open(context, pkg, here = !top)
 
     fun openInfo(context: Context, pkg: String) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))

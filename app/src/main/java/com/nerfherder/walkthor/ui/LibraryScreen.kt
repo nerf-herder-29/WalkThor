@@ -581,19 +581,13 @@ private fun SettingsScreen(
                         "Open games on",
                         "Ask: A turns the game into its disc or cartridge, then push up for the top screen or down for the bottom one (B puts it back). Top or Bottom start it straight away.",
                         value = GamesWhere.label(gamesWhere),
+                        divider = false,
                         buttons = {
                             listOf("Ask" to GamesWhere.ASK, "Top" to GamesWhere.TOP, "Bottom" to GamesWhere.BOTTOM).forEach { (label, v) ->
                                 PillButton(label, quiet = gamesWhere != v) { GamesWhere.set(context, v) }
                             }
                         },
                     )
-                    val swapped by com.nerfherder.walkthor.DisplayHelper.swapped.collectAsState()
-                    SettingSwitch(
-                        "Swap WalkThor’s screens",
-                        "Your games’ bubbles on the top screen and their details on the bottom one. Hold Select on your games to swap.",
-                        checked = swapped,
-                        divider = false,
-                    ) { com.nerfherder.walkthor.DisplayHelper.requestSwap(context, it) }
                 }
                 SettingsGroup("Apps") {
                     LaunchedEffect(Unit) { AppsWhere.load(context) }

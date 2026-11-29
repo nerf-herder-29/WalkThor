@@ -503,8 +503,6 @@ fun FrontendScreen(
     LaunchedEffect(launchAnim.value) { Frontend.launching.value = launchAnim.value.takeIf { it > 0f && goingUp } }
     /** The game whose options are open (X, or a long press). */
     var menuFor by remember { mutableStateOf<Rom?>(null) }
-    var selectHold by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    var selectHeld by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { GamesWhere.load(context) }
     /** The game whose emulator you're choosing. */
     var emulatorFor by remember { mutableStateOf<Rom?>(null) }
@@ -583,8 +581,6 @@ fun FrontendScreen(
                 settle()
                 launchError = error
             } else {
-                // With WalkThor's screens swapped, it goes back to the bottom screen for the game.
-                DisplayHelper.swapBackForGame()
                 // Back to normal shortly (the game is up by now; if it isn't, the games come back).
                 kotlinx.coroutines.delay(1500)
                 settle()
@@ -698,13 +694,6 @@ fun FrontendScreen(
             triggerRepeat[0]?.cancel(); triggerRepeat[0] = null
             return true
         }
-        if (k.action == KeyEvent.ACTION_UP && k.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
-            // (Only after a press here: the one that swapped the screens ends in the reopened WalkThor.)
-            if (selectHold != null && !selectHeld) searching = true
-            selectHold?.cancel(); selectHold = null
-            selectHeld = false
-            return true
-        }
         if (k.action != KeyEvent.ACTION_DOWN) return k.keyCode in HANDLED
         val rom = shown.getOrNull(selected)
         when (k.keyCode) {
@@ -723,7 +712,6 @@ fun FrontendScreen(
                     roms.isEmpty() -> onLinkRoms()
                 }
             }
-            KeyEvent.KEYCODE_BUTTON_Y -> if (k.repeatCount == 0) rom?.let(::guide)
             KeyEvent.KEYCODE_BUTTON_X -> if (k.repeatCount == 0) rom?.let {
                 com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                 menuFor = it
@@ -748,17 +736,7 @@ fun FrontendScreen(
             }
             // L3: the next way of arranging the cloud.
             KeyEvent.KEYCODE_BUTTON_THUMBL -> if (k.repeatCount == 0) nextArrange()
-            // Select: search; held, swaps WalkThor's screens.
-            KeyEvent.KEYCODE_BUTTON_SELECT -> if (k.repeatCount == 0) {
-                selectHold?.cancel()
-                selectHeld = false
-                selectHold = scope.launch {
-                    kotlinx.coroutines.delay(600)
-                    selectHeld = true
-                    com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
-                    DisplayHelper.requestSwap(context, !DisplayHelper.swapped.value)
-                }
-            }
+            KeyEvent.KEYCODE_BUTTON_SELECT -> if (k.repeatCount == 0) searching = true
             KeyEvent.KEYCODE_BUTTON_START -> if (k.repeatCount == 0) onOpenLibrary()
             else -> return false
         }

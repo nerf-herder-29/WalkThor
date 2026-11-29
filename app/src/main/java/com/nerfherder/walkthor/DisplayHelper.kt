@@ -36,75 +36,12 @@ object DisplayHelper {
         // WalkThor's own screens always open on the bottom (the top has the games' spotlight), so an
         // old "off" from the setting that used to be here no longer counts.
         alwaysBottom.value = true
-        swapped.value = prefs(context).getBoolean(KEY_SWAPPED, false)
-        reswap = prefs(context).getBoolean(KEY_RESWAP, false)
     }
 
-    // ---- swapping WalkThor's screens ----
-    private const val KEY_SWAPPED = "swapped"
-    private const val KEY_RESWAP = "reswapAfterGame"
-    /** WalkThor's screens swapped: your games' bubbles on the top screen, their details on the bottom. */
-    val swapped = MutableStateFlow(false)
-    /** Swapped back for a game (which plays on the top screen): swap again once it's over. */
-    @Volatile var reswap = false
-        private set
-    /** Asks the open WalkThor to swap its screens (true) or put them back (false). */
-    val swapRequests = MutableSharedFlow<Pair<Boolean, Boolean>>(extraBufferCapacity = 2)
-    fun requestSwap(context: Context, on: Boolean) { swapRequests.tryEmit(on to false) }
-    /** A game is starting on the top screen: WalkThor goes back to the bottom for it, and swaps again after. */
-    fun swapBackForGame() { if (swapped.value) swapRequests.tryEmit(false to true) }
-    fun setSwapped(context: Context, on: Boolean, reswapAfterGame: Boolean = false) {
-        swapped.value = on
-        reswap = reswapAfterGame
-        prefs(context).edit().putBoolean(KEY_SWAPPED, on).putBoolean(KEY_RESWAP, reswapAfterGame).apply()
-    }
-    /** The screen WalkThor's bubbles (this activity) go on: the bottom one, or the top when swapped. */
-    fun homeDisplay(context: Context): Display? = if (swapped.value) topDisplay(context) else bottomDisplay(context)
+    /** The screen WalkThor's bubbles (this activity) go on. */
+    fun homeDisplay(context: Context): Display? = bottomDisplay(context)
     /** The screen the details (the top screen's WalkThor) go on. */
-    fun detailsDisplay(context: Context): Display? = if (swapped.value) bottomDisplay(context) else topDisplay(context)
-    fun isOnHome(activity: Activity): Boolean {
-        val home = homeDisplay(activity) ?: return true
-        return home.displayId == currentDisplayId(activity)
-    }
-    /** Moves WalkThor to its home screen (after a swap); true if it's moving. */
-    fun moveHome(activity: Activity): Boolean {
-        val home = homeDisplay(activity) ?: return false
-        if (home.displayId == currentDisplayId(activity)) return false
-        val intent = Intent(activity, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        return relaunch(activity, home.displayId, intent, quiet = false)
-    }
-
-    fun setAlwaysBottom(context: Context, on: Boolean) {
-        alwaysBottom.value = on
-        prefs(context).edit().putBoolean(KEY_ALWAYS_BOTTOM, on).apply()
-    }
-
-    fun currentDisplayId(activity: Activity): Int =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            activity.display?.displayId ?: Display.DEFAULT_DISPLAY
-        } else {
-            @Suppress("DEPRECATION")
-            activity.windowManager.defaultDisplay.displayId
-        }
-
-    internal fun usableDisplays(context: Context): List<Display> {
-        val dm = context.getSystemService(DisplayManager::class.java) ?: return emptyList()
-        return dm.displays.filter { it.state != Display.STATE_OFF && (it.flags and Display.FLAG_PRIVATE) == 0 }
-    }
-
-    /** The bottom screen, or null on single-screen devices. */
-    fun bottomDisplay(context: Context): Display? {
-        val displays = usableDisplays(context)
-        if (displays.size < 2) return null
-        return displays.minByOrNull { d -> d.mode.physicalWidth.toLong() * d.mode.physicalHeight }
-    }
-
-    /** The top (game) screen: the biggest switched-on screen that isn't the bottom one. */
-    fun topDisplay(context: Context): Display? {
-        val bottom = bottomDisplay(context) ?: return null
-        return usableDisplays(context).filter { it.displayId != bottom.displayId }
-            .maxByOrNull { d -> d.mode.physicalWidth.toLong() * d.mode.physicalHeight }
-    }
+    fun detailsDisplay(context: Context): Display? = topDisplay(context)
 
     /**
      * Moves WalkThor to the bottom screen if it's on the top one (once: never if this copy was
