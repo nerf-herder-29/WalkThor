@@ -1142,7 +1142,6 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         val appsActivity = context as? android.app.Activity
                         DisposableEffect(activeIsland) {
                             if (activeIsland != com.nerfherder.walkthor.ui.MainTab.Apps) return@DisposableEffect onDispose { }
-                            com.nerfherder.walkthor.ui.AppsTop.current.value = null
                             com.nerfherder.walkthor.ui.AppsTop.active.value = true
                             appsActivity?.let { com.nerfherder.walkthor.ui.Frontend.showTop(it, moveDown = false) }
                             onDispose {

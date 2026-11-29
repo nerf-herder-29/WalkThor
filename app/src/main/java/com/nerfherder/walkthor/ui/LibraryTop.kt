@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -166,8 +165,6 @@ object AppsTop {
 @Composable
 fun AppsExplainer(app: InstalledApp?, count: Int) {
     val context = LocalContext.current
-    // The app's own colour (from its icon), for a soft glow from the right.
-    val tint = remember(app?.packageName) { app?.icon?.let { iconColor(it) } ?: Color(0xFF8A847A) }
     val pinnedIds by AppCatalog.pinned.collectAsState()
     val facts = remember(app?.packageName, pinnedIds) {
         app ?: return@remember null
@@ -182,27 +179,12 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         ).joinToString(" · ")
     }
     Box(
-        Modifier.fillMaxSize().background(Color(0xFF060608)),
+        Modifier.fillMaxSize().background(Color(0xFF0C0B0E)),
     ) {
-        // Glow from the right edge, in the middle.
-        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            drawRect(
-                Brush.radialGradient(
-                    listOf(tint.copy(alpha = 0.5f), tint.copy(alpha = 0.18f), Color.Transparent),
-                    center = androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
-                    radius = size.width * 0.7f,
-                ),
-            )
-        }
         ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
         Column(Modifier.align(Alignment.Center).padding(horizontal = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (app == null) {
-                Text("Apps", color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 56.sp)
-                Text(
-                    if (count > 0) "$count apps" else "Your apps",
-                    color = Color(0xFF9A948A), fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp),
-                )
-            } else {
+            // (Until the app you land on is known: nothing, rather than a title in between.)
+            if (app != null) {
                 val icon = app.icon
                 if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.size(120.dp))
                 else Box(Modifier.size(120.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.dp)))
@@ -226,27 +208,3 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
     }
 }
 
-/** An icon's main colour: the average of its more colourful pixels (grey if it has none). */
-internal fun iconColor(icon: androidx.compose.ui.graphics.ImageBitmap): Color = runCatching {
-    val bmp = icon.asAndroidBitmap().let { if (it.config == android.graphics.Bitmap.Config.HARDWARE) it.copy(android.graphics.Bitmap.Config.ARGB_8888, false) else it }
-    val step = (minOf(bmp.width, bmp.height) / 24).coerceAtLeast(1)
-    var r = 0f; var g = 0f; var b = 0f; var n = 0f
-    val hsv = FloatArray(3)
-    var y = 0
-    while (y < bmp.height) {
-        var x = 0
-        while (x < bmp.width) {
-            val c = bmp.getPixel(x, y)
-            if (android.graphics.Color.alpha(c) > 200) {
-                android.graphics.Color.colorToHSV(c, hsv)
-                if (hsv[1] > 0.3f && hsv[2] > 0.25f) {
-                    val w = hsv[1] * hsv[2]
-                    r += android.graphics.Color.red(c) * w; g += android.graphics.Color.green(c) * w; b += android.graphics.Color.blue(c) * w; n += w
-                }
-            }
-            x += step
-        }
-        y += step
-    }
-    if (n < 1f) Color(0xFF8A847A) else Color(r / n / 255f, g / n / 255f, b / n / 255f)
-}.getOrDefault(Color(0xFF8A847A))
