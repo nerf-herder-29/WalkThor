@@ -51,7 +51,7 @@ class ScreenChoiceState {
     private var downAt = 0L
 
     /** Takes a press while the choice is up; [pick] (top?, always?) once it's made, [cancel] on B. */
-    fun onKey(k: android.view.KeyEvent, scope: CoroutineScope, pick: (Boolean, Boolean) -> Unit, cancel: () -> Unit): Boolean {
+    fun onKey(context: android.content.Context, k: android.view.KeyEvent, scope: CoroutineScope, pick: (Boolean, Boolean) -> Unit, cancel: () -> Unit): Boolean {
         val dir = when (k.keyCode) {
             android.view.KeyEvent.KEYCODE_DPAD_UP -> -1
             android.view.KeyEvent.KEYCODE_DPAD_DOWN -> 1
@@ -68,16 +68,18 @@ class ScreenChoiceState {
                 downAt = k.eventTime
                 scope.launch { offset.animateTo(dir * 0.22f, tween(180, easing = FastOutSlowInEasing)) }
             } else if (k.eventTime - downAt >= HOLD_MS) {
-                go(dir, true, scope, pick)
+                go(context, dir, true, scope, pick)
             }
-            android.view.KeyEvent.ACTION_UP -> if (held == dir) go(dir, false, scope, pick)
+            android.view.KeyEvent.ACTION_UP -> if (held == dir) go(context, dir, false, scope, pick)
         }
         return true
     }
 
-    fun go(dir: Int, always: Boolean, scope: CoroutineScope, pick: (Boolean, Boolean) -> Unit) {
+    fun go(context: android.content.Context, dir: Int, always: Boolean, scope: CoroutineScope, pick: (Boolean, Boolean) -> Unit) {
         if (done) return
         done = true
+        // The same sound as starting a game.
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         scope.launch {
             offset.animateTo(dir * 1f, tween(260, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
             pick(dir < 0, always)
@@ -91,6 +93,8 @@ class ScreenChoiceState {
 @Composable
 fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Boolean) -> Unit, cancel: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.UiSounds.warm(context) }
     val accent = frontAccent()
     androidx.activity.compose.BackHandler { if (!state.done) cancel() }
     val off = state.offset.value
@@ -113,8 +117,8 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
                 Box(
                     Modifier.fillMaxWidth().weight(1f).combinedClickable(
                         interactionSource = remember { MutableInteractionSource() }, indication = null,
-                        onClick = { state.go(dir, false, scope, pick) },
-                        onLongClick = { state.go(dir, true, scope, pick) },
+                        onClick = { state.go(context, dir, false, scope, pick) },
+                        onLongClick = { state.go(context, dir, true, scope, pick) },
                     ),
                 )
             }

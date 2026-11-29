@@ -257,7 +257,7 @@ fun AppsScreen(
                 }
             }
             fun onKey(k: android.view.KeyEvent): Boolean {
-                whereFor?.let { app -> return choice.onKey(k, choiceScope, { top, always -> chosen(app, top, always) }, { whereFor = null }) }
+                whereFor?.let { app -> return choice.onKey(context, k, choiceScope, { top, always -> chosen(app, top, always) }, { whereFor = null }) }
                 if (menuFor != null) return false
                 val keys = setOf(
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_UP,
