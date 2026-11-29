@@ -188,9 +188,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             drawRect(
                 Brush.radialGradient(
-                    listOf(tint.copy(alpha = 0.27f), Color.Transparent),
+                    listOf(tint.copy(alpha = 0.5f), tint.copy(alpha = 0.18f), Color.Transparent),
                     center = androidx.compose.ui.geometry.Offset(size.width, size.height / 2),
-                    radius = size.width * 0.62f,
+                    radius = size.width * 0.7f,
                 ),
             )
         }
