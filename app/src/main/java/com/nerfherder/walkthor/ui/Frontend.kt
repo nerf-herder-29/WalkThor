@@ -915,7 +915,7 @@ fun FrontendScreen(
                 menuFor = null
                 com.nerfherder.walkthor.data.PinnedShortcuts.remove(context, rom.file)
             })
-            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game", "Library tab to show it") {
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {
                 menuFor = null
                 GamePlays.setHidden(context, rom, true)
                 Toast.makeText(context, "Hidden. Show it again on the Library tab.", Toast.LENGTH_LONG).show()
