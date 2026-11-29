@@ -193,14 +193,11 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
                 }
             }
             Row(
-                Modifier.padding(start = 6.dp, top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(4.dp),
+                Modifier.padding(start = 6.dp, top = 6.dp, bottom = 4.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 KeyChip("B"); Text("Back to games", color = Quiet, fontSize = 10.sp)
-            }
-            Row(Modifier.padding(start = 10.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                KeyChip("L1"); KeyChip("R1"); Text("Sections", color = Quiet, fontSize = 10.sp)
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Color(0xFF17161B)))

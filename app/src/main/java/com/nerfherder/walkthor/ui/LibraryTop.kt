@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
@@ -166,22 +167,40 @@ object AppsTop {
 fun AppsExplainer(app: InstalledApp?, count: Int) {
     val context = LocalContext.current
     val pinnedIds by AppCatalog.pinned.collectAsState()
-    val facts = remember(app?.packageName, pinnedIds) {
-        app ?: return@remember null
-        val info = runCatching { context.packageManager.getPackageInfo(app.packageName, 0) }.getOrNull()
-        listOfNotNull(
-            info?.versionName?.takeIf { it.isNotBlank() && it.length < 24 }?.let { "Version $it" },
-            info?.lastUpdateTime?.takeIf { it > 0 }?.let {
-                "Updated " + android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS)
-                    .toString().replaceFirstChar { c -> c.lowercase() }
-            },
-            "Pinned".takeIf { app.packageName in pinnedIds },
-        ).joinToString(" · ")
-    }
     Box(
         Modifier.fillMaxSize().background(Color(0xFF0C0B0E)),
     ) {
-        ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
+        // Moving to another app: the old one slides away and the new one slides in (from the
+        // right when you've moved on through your apps, from the left when back).
+        val order by AppCatalog.apps.collectAsState()
+        androidx.compose.animation.AnimatedContent(
+            targetState = app,
+            contentKey = { it?.packageName },
+            transitionSpec = {
+                val list = order.orEmpty()
+                val from = list.indexOfFirst { it.packageName == initialState?.packageName }
+                val to = list.indexOfFirst { it.packageName == targetState?.packageName }
+                val dir = if (from >= 0 && to >= 0 && to < from) -1 else 1
+                val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(420, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                (androidx.compose.animation.slideInHorizontally(spec) { w -> dir * w / 3 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380))) togetherWith
+                    (androidx.compose.animation.slideOutHorizontally(spec) { w -> -dir * w / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300)))
+            },
+            modifier = Modifier.fillMaxSize(),
+            label = "app",
+        ) { app ->
+        val facts = remember(app?.packageName, pinnedIds) {
+            app ?: return@remember null
+            val info = runCatching { context.packageManager.getPackageInfo(app.packageName, 0) }.getOrNull()
+            listOfNotNull(
+                info?.versionName?.takeIf { it.isNotBlank() && it.length < 24 }?.let { "Version $it" },
+                info?.lastUpdateTime?.takeIf { it > 0 }?.let {
+                    "Updated " + android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS)
+                        .toString().replaceFirstChar { c -> c.lowercase() }
+                },
+                "Pinned".takeIf { app.packageName in pinnedIds },
+            ).joinToString(" · ")
+        }
+        Box(Modifier.fillMaxSize()) {
         Column(Modifier.align(Alignment.Center).padding(horizontal = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
             if (app != null) {
@@ -199,6 +218,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 }
             }
         }
+        }
+        }
+        ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
         if (app != null) Row(
             Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 56.dp)
                 .clip(RoundedCornerShape(50)).background(Color(0xB3000000))

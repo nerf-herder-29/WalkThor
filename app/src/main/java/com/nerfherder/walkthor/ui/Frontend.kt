@@ -897,8 +897,15 @@ fun FrontendScreen(
         }
     }
 
-    // The game's own page: what you can do with it.
-    menuFor?.let { rom ->
+    // The game's own page: what you can do with it (fading in and out, not popping).
+    var menuShown by remember { mutableStateOf<Rom?>(null) }
+    if (menuFor != null) menuShown = menuFor
+    androidx.compose.animation.AnimatedVisibility(
+        visible = menuFor != null,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) +
+            androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(240), initialScale = 0.97f),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+    ) { menuShown?.let { rom ->
         val shortcut = rom.system == com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM
         val emulatorNow = remember(rom.id) { if (shortcut) null else com.nerfherder.walkthor.data.GameLaunch.emulatorName(context, rom) }
         val cover = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
@@ -928,7 +935,7 @@ fun FrontendScreen(
             cover = cover, hero = hero, items = items,
             onClose = { menuFor = null },
         )
-    }
+    } }
     emulatorFor?.let { rom ->
         val options = remember(rom.id) { com.nerfherder.walkthor.data.GameLaunch.choices(context, rom.system) }
         val mine = remember(rom.id) { com.nerfherder.walkthor.data.GameLaunch.preferredFor(context, rom) }
