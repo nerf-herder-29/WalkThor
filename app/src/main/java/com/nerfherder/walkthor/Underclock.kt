@@ -58,7 +58,49 @@ object Underclock {
         var ok = true
         for (cl in clusters()) if (!write(cl, cl.target(level))) ok = false
         MemoryWatch.noteFrom(c, "CPU underclock: ${level.label}" + if (ok) "" else " (the system helper isn't usable)")
+        runCatching { announce(c, level, ok) }
         return ok
+    }
+
+    private const val CHANNEL = "underclock"
+    private const val NOTE_ID = 7301
+
+    /** A notification saying what the CPU's top speeds are now (or that it couldn't change them). */
+    private fun announce(c: Context, level: Level, ok: Boolean) {
+        val app = c.applicationContext
+        val title = when {
+            !ok -> "Couldn’t change the CPU underclock"
+            level == Level.OFF -> "CPU underclock off"
+            else -> "CPU underclock: ${level.label}"
+        }
+        val text = if (!ok) "AYN’s system helper isn’t usable (Force SELinux needs to be off)."
+        else {
+            val speeds = clusters().joinToString(" · ") { cl -> "%.2f".format((cl.now() ?: cl.target(level)) / 1_000_000f) }
+            if (level == Level.OFF) "Back to full speed: $speeds GHz" else "Top speeds about ${(level.cut * 100).toInt()}% lower: $speeds GHz"
+        }
+        val nm = app.getSystemService(android.app.NotificationManager::class.java)
+        val allowed = android.os.Build.VERSION.SDK_INT < 33 ||
+            app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (nm == null || !allowed || !nm.areNotificationsEnabled()) {
+            // Notifications not allowed: a quick message instead.
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(app, "$title. $text", android.widget.Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        nm.createNotificationChannel(
+            android.app.NotificationChannel(CHANNEL, "CPU underclock", android.app.NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "When you change the CPU underclock in Settings › Speed"
+            },
+        )
+        val n = android.app.Notification.Builder(app, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_manage)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setAutoCancel(true)
+            .setTimeoutAfter(8_000)
+            .build()
+        nm.notify(NOTE_ID, n)
     }
 
     /** Puts the chosen cap back where something raised it; never raises one. Not on the main thread. */
