@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1203,10 +1204,32 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
     // Darker, so the words read over any picture.
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = r }.background(Brush.verticalGradient(0f to Color(0x4D08080A), 1f to Color(0xD908080A))))
     if (media != null) {
+        val place = Modifier.align(Alignment.CenterStart).padding(start = 55.dp, top = 56.dp).fillMaxHeight(0.64f)
+        // Its reflection in the glossy floor below: the same case, upside down just under it,
+        // fading out as it goes down.
         GameCase(
             spot.cover, spot.rom.title, spot.rom.system,
-            Modifier.align(Alignment.CenterStart).padding(start = 55.dp, top = 56.dp).fillMaxHeight(0.64f)
-                .graphicsLayer { alpha = r; translationX = (1f - r) * -40.dp.toPx() },
+            place
+                .graphicsLayer {
+                    alpha = r * 0.32f
+                    translationX = (1f - r) * -40.dp.toPx()
+                    translationY = size.height + 6.dp.toPx()
+                    scaleY = -1f
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                }
+                .drawWithContent {
+                    drawContent()
+                    // Upside down, so the case's foot is this layer's bottom: keep that, fade the rest.
+                    drawRect(
+                        Brush.verticalGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 1f to Color.Black),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+            t = t,
+        )
+        GameCase(
+            spot.cover, spot.rom.title, spot.rom.system,
+            place.graphicsLayer { alpha = r; translationX = (1f - r) * -40.dp.toPx() },
             t = t,
         )
     }
