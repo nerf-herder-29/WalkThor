@@ -53,7 +53,7 @@ private val DISCS = setOf(
     // PC games: a disc in a box, as they used to come.
     "windows", "pc", "dos",
 )
-private val CARDS = setOf("nds", "3ds", "n3ds", "switch", "psvita", "pcengine", "supergrafx", "wonderswan", "wonderswancolor")
+private val CARDS = setOf("nds", "3ds", "n3ds", "switch", "switch2", "psvita", "pcengine", "supergrafx", "wonderswan", "wonderswancolor")
 private val CARTS = setOf(
     "nes", "famicom", "snes", "sfc", "n64", "gb", "gbc", "gba", "sgb", "genesis", "megadrive", "megadrivejp", "mastersystem",
     "gamegear", "sega32x", "atari2600", "atari5200", "atari7800", "atarijaguar", "lynx", "ngp", "ngpc", "virtualboy", "sg1000",
