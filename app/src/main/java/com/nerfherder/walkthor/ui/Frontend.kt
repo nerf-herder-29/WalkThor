@@ -1104,7 +1104,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
         kotlinx.coroutines.delay(900)
         rest.animateTo(1f, androidx.compose.animation.core.tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     }
-    val detailed = spot != null && (media != null || spot.description != null)
+    // Every game, description or not: its logo (or name), details and play time at least.
+    val detailed = spot != null
     val r = if (detailed) rest.value else 0f
     Box(Modifier.fillMaxSize().background(Color(0xFF0C0B0E))) {
         if (spot == null) {
