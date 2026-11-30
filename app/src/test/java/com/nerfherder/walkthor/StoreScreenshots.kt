@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -206,7 +207,7 @@ class StoreScreenshots {
         content { Library() }
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("About").performClick()
+        compose.onNodeWithText("About").apply { runCatching { performScrollTo() } }.performClick()
         compose.waitForIdle()
         compose.onNodeWithText("How to set up WalkThor").performClick()
         shot("09-setup-guide")
@@ -218,7 +219,7 @@ class StoreScreenshots {
         content { Library() }
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("About").performClick()
+        compose.onNodeWithText("About").apply { runCatching { performScrollTo() } }.performClick()
         compose.waitForIdle()
         compose.onNodeWithText("How to set up WalkThor").performClick()
         shot("09-setup-guide-dense")
