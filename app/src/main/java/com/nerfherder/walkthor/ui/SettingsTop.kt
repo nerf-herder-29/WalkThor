@@ -360,6 +360,22 @@ fun SectionIcon(section: SettingsSection, tint: Color, modifier: Modifier = Modi
                 drawRoundRect(tint, Offset(s * 0.04f, s * 0.08f), Size(s * 0.92f, s * 0.42f), CornerRadius(s * 0.06f), style = stroke)
                 drawRoundRect(tint, Offset(s * 0.16f, s * 0.58f), Size(s * 0.68f, s * 0.34f), CornerRadius(s * 0.06f), style = stroke)
             }
+            SettingsSection.SOUND -> {
+                // A speaker with two sound waves.
+                val body = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(s * 0.08f, s * 0.38f); lineTo(s * 0.26f, s * 0.38f); lineTo(s * 0.48f, s * 0.2f)
+                    lineTo(s * 0.48f, s * 0.8f); lineTo(s * 0.26f, s * 0.62f); lineTo(s * 0.08f, s * 0.62f); close()
+                }
+                drawPath(body, tint, style = stroke)
+                drawArc(tint, -45f, 90f, false, Offset(s * 0.46f, s * 0.32f), Size(s * 0.24f, s * 0.36f), style = stroke)
+                drawArc(tint, -50f, 100f, false, Offset(s * 0.44f, s * 0.16f), Size(s * 0.48f, s * 0.68f), style = stroke)
+            }
+            SettingsSection.SPEED -> {
+                // A dial with its needle turned down.
+                drawArc(tint, 150f, 240f, false, Offset(s * 0.06f, s * 0.1f), Size(s * 0.88f, s * 0.88f), style = stroke)
+                drawLine(tint, Offset(s * 0.5f, s * 0.54f), Offset(s * 0.28f, s * 0.36f), w, StrokeCap.Round)
+                drawCircle(tint, radius = w * 1.1f, center = Offset(s * 0.5f, s * 0.54f))
+            }
             SettingsSection.EMULATORS -> {
                 // A controller: a body, a d-pad and two buttons.
                 drawRoundRect(tint, Offset(s * 0.04f, s * 0.24f), Size(s * 0.92f, s * 0.52f), CornerRadius(s * 0.22f), style = stroke)

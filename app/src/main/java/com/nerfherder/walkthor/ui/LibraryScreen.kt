@@ -974,6 +974,86 @@ private fun SettingsScreen(
                 }
                 SettingsNote("Games without a picture get a made-up cover. Pictures are matched to games by name, from the folders they sit in (a system folder, a covers or screenshots folder) or a folder named after the game.")
             }
+            SettingsSection.SOUND -> {
+                var boost by remember { mutableStateOf(com.nerfherder.walkthor.SoundBoost.boost(context)) }
+                var tone by remember { mutableStateOf(com.nerfherder.walkthor.SoundBoost.tone(context)) }
+                var problem by remember { mutableStateOf(com.nerfherder.walkthor.SoundBoost.problem) }
+                fun change(b: Int = boost, t: com.nerfherder.walkthor.SoundBoost.Tone = tone) {
+                    boost = b; tone = t
+                    com.nerfherder.walkthor.SoundBoost.set(context, b, t)
+                    problem = com.nerfherder.walkthor.SoundBoost.problem
+                }
+                SettingsGroup("Speakers and headphones") {
+                    SettingRow(
+                        "Boost",
+                        "Louder than the top of the volume. Loud moments are held back so they don’t crackle",
+                        value = if (boost == 0) "Off" else "+$boost dB",
+                        divider = false,
+                        buttons = {
+                            com.nerfherder.walkthor.SoundBoost.boosts.forEach { b ->
+                                PillButton(if (b == 0) "Off" else "+$b dB", quiet = boost != b) { change(b = b) }
+                            }
+                        },
+                    )
+                    SettingRow(
+                        "Tone",
+                        tone.detail,
+                        value = tone.label,
+                        buttons = {
+                            com.nerfherder.walkthor.SoundBoost.Tone.entries.forEach { t ->
+                                PillButton(t.label, quiet = tone != t) { change(t = t) }
+                            }
+                        },
+                    )
+                }
+                problem?.let { SettingsNote(it) }
+                SettingsNote("For everything the Thor plays: games, emulators, music. It stays set after a restart. A few apps play sound in a way it doesn’t reach. Turn the boost down if the speakers sound strained.")
+            }
+            SettingsSection.SPEED -> {
+                var level by remember { mutableStateOf(com.nerfherder.walkthor.Underclock.level(context)) }
+                var clusters by remember { mutableStateOf(emptyList<com.nerfherder.walkthor.Underclock.Cluster>()) }
+                var now by remember { mutableStateOf(emptyList<Long?>()) }
+                var failed by remember { mutableStateOf(false) }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                androidx.compose.runtime.LaunchedEffect(level) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val cl = com.nerfherder.walkthor.Underclock.clusters()
+                        clusters = cl
+                        now = cl.map { it.now() }
+                    }
+                }
+                fun ghz(khz: Long?) = khz?.let { "%.2f GHz".format(it / 1_000_000f) } ?: "—"
+                SettingsGroup("CPU underclock") {
+                    SettingRow(
+                        "Underclock",
+                        level.detail,
+                        value = level.label,
+                        divider = false,
+                        buttons = {
+                            com.nerfherder.walkthor.Underclock.Level.entries.forEach { l ->
+                                PillButton(l.label, quiet = level != l) {
+                                    level = l
+                                    scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                        failed = !com.nerfherder.walkthor.Underclock.set(context, l)
+                                        val cl = com.nerfherder.walkthor.Underclock.clusters()
+                                        clusters = cl
+                                        now = cl.map { it.now() }
+                                    }
+                                }
+                            }
+                        },
+                    )
+                    clusters.forEachIndexed { i, cl ->
+                        SettingRow(
+                            cl.name,
+                            "Top speed ${ghz(cl.target(level))} of ${ghz(cl.max)}",
+                            value = "Now " + ghz(now.getOrNull(i)),
+                        )
+                    }
+                }
+                if (failed) SettingsNote("WalkThor couldn’t change the CPU’s speed: AYN’s system helper isn’t usable (Force SELinux needs to be off, as the Thor ships).")
+                SettingsNote("Only the CPU’s top speed is capped: the GPU isn’t touched, nor how the CPU speeds up and slows down. Less heat and longer battery, at some speed in heavy games. It stays set after a restart, and is put back if anything raises it (AYN’s performance modes can).")
+            }
             SettingsSection.CONTROLLERS -> ControllersPanel()
             SettingsSection.ABOUT -> {
                 SettingsGroup(null) {

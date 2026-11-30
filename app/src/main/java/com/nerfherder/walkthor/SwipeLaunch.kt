@@ -198,6 +198,9 @@ class SwipeGestureService : AccessibilityService() {
         super.onServiceConnected()
         instance = java.lang.ref.WeakReference(this)
         CrashLog.install(this)
+        // Your sound boost and CPU underclock, put back (after a reboot too).
+        runCatching { SoundBoost.apply(this) }
+        runCatching { Underclock.start(this) }
         runCatching { installWalkThorImageLoader(this) }
         runCatching { ExitHistory.collect(this) }
         runCatching { MemoryWatch.start(this) }

@@ -62,6 +62,10 @@ enum class SettingsSection(val label: String) {
     GENERAL("General"),
     SHORTCUTS("Shortcuts"),
     SCREEN("Screen"),
+    /** Sound boost and tone for the Thor's speakers. */
+    SOUND("Sound"),
+    /** CPU underclocking. */
+    SPEED("Speed"),
     EMULATORS("Emulators"),
     /** Your games: the ROMs folder, the games screen, hidden games, music. */
     GUIDES("Library"),
