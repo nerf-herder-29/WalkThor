@@ -62,7 +62,7 @@ object Underclock {
         return ok
     }
 
-    private const val CHANNEL = "underclock"
+    const val CHANNEL = "underclock"
     private const val NOTE_ID = 7301
 
     /** A notification saying what the CPU's top speeds are now (or that it couldn't change them). */

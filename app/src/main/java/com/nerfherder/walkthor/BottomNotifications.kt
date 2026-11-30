@@ -133,7 +133,8 @@ object BottomNotifications {
     fun posted(c: Context, sbn: StatusBarNotification, ranking: NotificationListenerService.Ranking?) {
         val n = sbn.notification ?: return
         // WalkThor's own only for the test (Diagnostics → Send a test notification).
-        if (!enabled(c) || (sbn.packageName == c.packageName && n.channelId != TEST_CHANNEL)) return
+        // WalkThor's own: only the test one and the CPU underclock's (the rest would double up).
+        if (!enabled(c) || (sbn.packageName == c.packageName && n.channelId != TEST_CHANNEL && n.channelId != Underclock.CHANNEL)) return
         if (n.flags and (Notification.FLAG_GROUP_SUMMARY or Notification.FLAG_FOREGROUND_SERVICE or Notification.FLAG_ONGOING_EVENT) != 0) return
         // Calls and alarms open their own screen anyway.
         if (n.fullScreenIntent != null) return
