@@ -51,7 +51,8 @@ object UiSounds {
         runCatching {
             val p = ready(c)
             val id = ids[kind] ?: return
-            val vol = when (kind) { Kind.MOVE -> 0.1125f; Kind.TAB -> 0.125f; Kind.PICK -> 0.275f; Kind.LAUNCH -> 0.4f }
+            // About as loud as the background music (they were lost underneath it).
+            val vol = when (kind) { Kind.MOVE -> 0.3f; Kind.TAB -> 0.33f; Kind.PICK -> 0.6f; Kind.LAUNCH -> 0.85f }
             p.play(id, vol, vol, 1, 0, 1f)
         }
     }
