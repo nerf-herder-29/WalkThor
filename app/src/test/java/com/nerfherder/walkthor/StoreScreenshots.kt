@@ -884,7 +884,7 @@ class StoreScreenshots {
         val list = listOf("gc", "switch")
         content {
             androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0C0B0E))) {
-                val gapY = constraints.maxHeight * 1.15f
+                val gapY = constraints.maxHeight * 1.3f
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer { scaleX = 0.32f; scaleY = 0.32f }) {
                     for (k in 0..list.size) {
                         val system = if (k == 0) null else list[k - 1]
@@ -894,8 +894,8 @@ class StoreScreenshots {
                                 onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {}, active = false, island = system,
                             )
                             androidx.compose.material3.Text(if (system == null) "All games" else com.nerfherder.walkthor.ui.Islands.name(system),
-                                color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(top = 10.dp))
+                                color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp, maxLines = 1, softWrap = false, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f })
                         }
                     }
                 }

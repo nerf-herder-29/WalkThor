@@ -1132,7 +1132,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     worldGapRef[0] = gap
                     val at = world.value
                     val hgt = constraints.maxHeight.toFloat()
-                    val gapY = hgt * 1.15f
+                    val gapY = hgt * 1.3f
                     val iy = isle.value
                     val ov = overview.value
                     val iyFrac = iy - kotlin.math.floor(iy)
@@ -1198,9 +1198,9 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                                         if (ov > 0.01f) {
                                             androidx.compose.material3.Text(
                                                 com.nerfherder.walkthor.ui.Islands.name(system).let { if (system == null) "All games" else it },
-                                                color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp,
+                                                color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp, maxLines = 1, softWrap = false,
                                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                                modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(top = 10.dp).graphicsLayer { alpha = ov },
+                                                modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f }.graphicsLayer { alpha = ov },
                                             )
                                             if (k == overviewAt) Box(
                                                 Modifier.fillMaxSize().padding(8.dp).graphicsLayer { alpha = ov }
@@ -1225,9 +1225,9 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                                     androidx.compose.material3.Text("+", color = androidx.compose.ui.graphics.Color(0xFF8A847A), fontSize = 200.sp)
                                 }
                                 androidx.compose.material3.Text(
-                                    "Add island", color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp,
+                                    "Add island", color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp, maxLines = 1, softWrap = false,
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(top = 10.dp),
+                                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f },
                                 )
                             }
                         }
