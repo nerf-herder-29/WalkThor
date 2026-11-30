@@ -894,7 +894,7 @@ class StoreScreenshots {
                                 onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {}, active = false, island = system,
                             )
                             androidx.compose.material3.Text(if (system == null) "All games" else com.nerfherder.walkthor.ui.Islands.name(system),
-                                color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp, maxLines = 1, softWrap = false, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = androidx.compose.ui.graphics.Color.White, fontSize = 46.sp, maxLines = 1, softWrap = false, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                 modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f })
                         }
                     }

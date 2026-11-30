@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -117,7 +118,7 @@ fun QuietLine(
             Box(Modifier.padding(end = 1.dp)) { GamesIcon(if (onApps) Quiet else accent) }
             AppsIcon(if (onApps) accent else Quiet)
             KeyChip("L1"); KeyChip("R1")
-            place?.let { Text(it, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            place?.let { Text(it, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp)) }
         }
         if (onMap != null) Item(onMap) { KeyChip("Y"); Text("Map", color = Quiet, fontSize = 10.sp) }
         if (onSearch == null && arrange == null) Box(Modifier.width(1.dp))
@@ -127,8 +128,8 @@ fun QuietLine(
         // The time and battery, so the bottom screen is complete on its own.
         val (time, battery) = rememberClock()
         Row(Modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(time, color = Color(0xFFE6E0D6), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            battery?.let { Text("$it%", color = Quiet, fontSize = 10.sp) }
+            Text(time, color = Color(0xFFE6E0D6), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            battery?.let { Text("$it%", color = Quiet, fontSize = 10.sp, maxLines = 1, softWrap = false) }
         }
     }
 }

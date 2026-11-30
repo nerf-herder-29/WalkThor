@@ -1198,7 +1198,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                                         if (ov > 0.01f) {
                                             androidx.compose.material3.Text(
                                                 com.nerfherder.walkthor.ui.Islands.name(system).let { if (system == null) "All games" else it },
-                                                color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp, maxLines = 1, softWrap = false,
+                                                color = androidx.compose.ui.graphics.Color.White, fontSize = 46.sp, maxLines = 1, softWrap = false,
                                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                                 modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f }.graphicsLayer { alpha = ov },
                                             )
@@ -1225,7 +1225,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                                     androidx.compose.material3.Text("+", color = androidx.compose.ui.graphics.Color(0xFF8A847A), fontSize = 200.sp)
                                 }
                                 androidx.compose.material3.Text(
-                                    "Add island", color = androidx.compose.ui.graphics.Color.White, fontSize = 64.sp, maxLines = 1, softWrap = false,
+                                    "Add island", color = androidx.compose.ui.graphics.Color.White, fontSize = 46.sp, maxLines = 1, softWrap = false,
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f },
                                 )
