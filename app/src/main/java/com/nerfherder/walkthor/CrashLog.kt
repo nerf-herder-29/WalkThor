@@ -16,6 +16,7 @@ import java.util.Locale
  */
 object CrashLog {
     private const val FILE = "last_crash.txt"
+    private const val STUCK_FILE = "stuck-report.txt"
     @Volatile private var installed = false
 
     fun install(context: Context) {
@@ -50,7 +51,7 @@ object CrashLog {
     fun recordExit(context: Context, exit: android.app.ApplicationExitInfo) {
         if (Build.VERSION.SDK_INT < 30) return
         runCatching {
-            val trace = exit.traceInputStream?.use { it.readBytes().decodeToString().take(60_000) }
+            val trace = exit.traceInputStream?.use { it.readBytes().decodeToString() }?.let { keyThreadsFirst(it) }?.take(60_000)
             val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
             File(context.filesDir, FILE).writeText(
                 buildString {
@@ -94,7 +95,8 @@ object CrashLog {
                 runCatching {
                     val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull()
                     val others = Thread.getAllStackTraces().filterKeys { it !== mainThread && it.state != Thread.State.WAITING && it.state != Thread.State.TIMED_WAITING }
-                    File(app.filesDir, FILE).writeText(buildString {
+                    // Its own file: Android's report, saved at the next start, mustn't replace it.
+                    File(app.filesDir, STUCK_FILE).writeText(buildString {
                         appendLine("WalkThor $version stuck report")
                         appendLine("Time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
                         appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
@@ -114,6 +116,29 @@ object CrashLog {
     @Volatile private var watching = false
 
     fun file(context: Context): File? = File(context.filesDir, FILE).takeIf { it.exists() }
+
+    /** WalkThor's own note of what its screens were stuck on (its watchdog's). */
+    fun stuckFile(context: Context): File? = File(context.filesDir, STUCK_FILE).takeIf { it.exists() }
+
+    /**
+     * Android's not-responding trace lists every thread; the one that matters (main: the screens)
+     * comes well down, past what fits in a share. This puts main, and any thread waiting on a
+     * lock, first, then the whole trace.
+     */
+    internal fun keyThreadsFirst(trace: String): String {
+        val blocks = trace.split(Regex("""\n\s*\n"""))
+        val key = blocks.filter { b ->
+            val t = b.trimStart()
+            t.startsWith("\"main\"") || (t.startsWith("\"") && (" Blocked" in t.lineSequence().first() || "waiting to lock" in t))
+        }
+        if (key.isEmpty()) return trace
+        return buildString {
+            appendLine("== The screens' thread (main), and any waiting on a lock ==")
+            key.forEach { appendLine(it.trim()); appendLine() }
+            appendLine("== Everything ==")
+            append(trace)
+        }
+    }
 
     /** Opens the share sheet with the report as plain text. */
     fun share(context: Context) {

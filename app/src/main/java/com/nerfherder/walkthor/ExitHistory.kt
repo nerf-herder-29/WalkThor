@@ -110,12 +110,21 @@ object ExitHistory {
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
             appendLine()
             lines(context).forEach { appendLine(it) }
-            // The last crash or "stuck" report too (what WalkThor was busy with), so one share has it all.
+            // What WalkThor's own watchdog saw its screens stuck on, and Android's last crash or
+            // not-responding report (with the screens' thread first), so one share has it all.
+            CrashLog.stuckFile(context)?.let { f ->
+                runCatching { f.readText() }.getOrNull()?.takeIf { it.isNotBlank() }?.let {
+                    appendLine()
+                    appendLine("== Last time WalkThor's screens got stuck (its own watchdog) ==")
+                    appendLine(it.take(8_000))
+                }
+            }
             CrashLog.file(context)?.let { f ->
                 runCatching { f.readText() }.getOrNull()?.takeIf { it.isNotBlank() }?.let {
                     appendLine()
-                    appendLine("== Last crash or stuck report ==")
-                    appendLine(it.take(12_000))
+                    appendLine("== Last crash or not-responding report ==")
+                    // Saved before the screens' thread was put first: do it now.
+                    appendLine(CrashLog.keyThreadsFirst(it).take(16_000))
                 }
             }
         }
