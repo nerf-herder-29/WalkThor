@@ -128,15 +128,15 @@ fun IslandMap(
         val density = LocalDensity.current
         val w = with(density) { maxWidth.toPx() }
         val h = with(density) { maxHeight.toPx() }
-        val center = Offset(w * 0.46f, h * 0.46f)
+        val center = Offset(w * 0.46f, h * 0.5f)
         val rx = w * 0.32f
-        val ry = h * 0.34f
+        val ry = h * 0.37f
         // Where each spot sits: Games in the middle, Apps out to the right, the rest round Games.
         val around = spots.filter { it is Spot.Console || it == Spot.Add }
         val place: Map<String, Offset> = remember(spots, w, h) {
             val m = HashMap<String, Offset>()
             m[Spot.Games.key] = center
-            m[Spot.Apps.key] = Offset(w * 0.89f, h * 0.46f)
+            m[Spot.Apps.key] = Offset(w * 0.89f, h * 0.5f)
             val n = around.size
             around.forEachIndexed { i, s ->
                 // Spread round the top, the left and the bottom (the right is Apps').
@@ -192,7 +192,7 @@ fun IslandMap(
             spots.forEachIndexed { i, s ->
                 val p = place[s.key] ?: return@forEachIndexed
                 val chosen = i == on
-                val size = when (s) { Spot.Games -> 150.dp; Spot.Apps -> 80.dp; Spot.Add -> 70.dp; else -> 100.dp }
+                val size = when (s) { Spot.Games -> 125.dp; Spot.Apps -> 80.dp; Spot.Add -> 64.dp; else -> 90.dp }
                 val sizePx = with(density) { size.toPx() }
                 Column(
                     Modifier.offset { IntOffset((p.x - sizePx / 2).toInt(), (p.y - sizePx / 2).toInt()) }.width(size)
@@ -231,7 +231,7 @@ fun IslandMap(
             Text(
                 "A go  ·  X remove an island  ·  B or Y close",
                 color = Color(0xFF6D665E), fontSize = 11.sp,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp),
             )
         }
     }
