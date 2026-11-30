@@ -9,7 +9,7 @@ import java.io.File
  * the nearest speed the chip offers. Left alone: the GPU, the lowest speeds, and how the CPU
  * speeds up and slows down. Through AYN's system helper (needs Force SELinux off, as the Thor
  * ships). Kept after a restart: WalkThor's service puts it back when it starts (after a reboot
- * too) and every 30 seconds, if anything raised the cap since (AYN's performance modes can). It
+ * too) and every 30 seconds (every 3 while a game's in front), if anything raised the cap since (AYN's performance modes can). It
  * never raises a cap that something else set lower.
  */
 object Underclock {
@@ -56,8 +56,22 @@ object Underclock {
     fun set(c: Context, level: Level): Boolean {
         prefs(c).edit().putString("level", level.name).apply()
         var ok = true
-        for (cl in clusters()) if (!write(cl, cl.target(level))) ok = false
-        MemoryWatch.noteFrom(c, "CPU underclock: ${level.label}" + if (ok) "" else " (the system helper isn't usable)")
+        val didnt = mutableListOf<String>()
+        for (cl in clusters()) {
+            val target = cl.target(level)
+            if (!write(cl, target)) { ok = false; continue }
+            // Read back: the cap may not have taken.
+            val now = cl.now()
+            if (now != null && now != target) didnt += "${cl.policy.name} at ${now / 1000} MHz, not ${target / 1000}"
+        }
+        MemoryWatch.noteFrom(
+            c,
+            "CPU underclock: ${level.label}" + when {
+                !ok -> " (the system helper isn't usable)"
+                didnt.isNotEmpty() -> " (didn't take: ${didnt.joinToString("; ")})"
+                else -> " (top speeds " + clusters().joinToString(", ") { "${it.policy.name} ${(it.now() ?: 0) / 1000} MHz" } + ")"
+            },
+        )
         runCatching { announce(c, level, ok) }
         return ok
     }
@@ -110,9 +124,23 @@ object Underclock {
         for (cl in clusters()) {
             val target = cl.target(level)
             val now = cl.now() ?: continue
-            if (now > target) write(cl, target)
+            if (now <= target) continue
+            write(cl, target)
+            val after = cl.now()
+            // Noted (once a minute each), so the memory log shows what's raising it.
+            val t = android.os.SystemClock.elapsedRealtime()
+            if (t - (lastNote[cl.policy.name] ?: 0L) > 60_000L) {
+                lastNote[cl.policy.name] = t
+                val game = if (EmulatorWatch.gameShowing.value) " (a game in front)" else ""
+                MemoryWatch.noteFrom(
+                    c,
+                    "CPU underclock: something raised ${cl.policy.name}'s top speed to ${now / 1000} MHz$game; " +
+                        if (after != null && after <= target) "put back to ${target / 1000} MHz" else "couldn't put it back (now ${(after ?: 0) / 1000} MHz)",
+                )
+            }
         }
     }
+    private val lastNote = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     @Volatile private var watching = false
 
@@ -124,7 +152,9 @@ object Underclock {
         Thread({
             while (true) {
                 runCatching { keep(app) }
-                try { Thread.sleep(30_000) } catch (_: InterruptedException) { return@Thread }
+                // Often while a game's in front (games are when something's most likely to raise it).
+                val wait = if (EmulatorWatch.gameShowing.value) 3_000L else 30_000L
+                try { Thread.sleep(wait) } catch (_: InterruptedException) { return@Thread }
             }
         }, "WalkThor underclock").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
