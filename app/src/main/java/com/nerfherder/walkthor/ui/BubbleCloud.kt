@@ -196,12 +196,14 @@ fun BubbleCloud(
             spring(dampingRatio = 0.88f, stiffness = 260f),
         )
     }
-    // Every bubble bobs a little, as if floating.
-    val bob by androidx.compose.animation.core.rememberInfiniteTransition(label = "bob").animateFloat(
+    // Every bubble bobs a little, as if floating; not while the screen's off or asleep (see
+    // rememberScreenAwake), when they hold still.
+    val awake by rememberScreenAwake()
+    val bob = if (!awake) 0f else androidx.compose.animation.core.rememberInfiniteTransition(label = "bob").animateFloat(
         0f, (2 * Math.PI).toFloat(),
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween<Float>(7000, easing = androidx.compose.animation.core.LinearEasing)),
         label = "bob",
-    )
+    ).value
     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
 
     /** How far from the middle a bubble shows, how big and how bright, from its real distance. */

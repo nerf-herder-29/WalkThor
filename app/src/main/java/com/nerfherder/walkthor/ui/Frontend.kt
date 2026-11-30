@@ -1085,8 +1085,11 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
     // isn't showing (a game is in front of it).
     val clock = remember { androidx.compose.runtime.mutableFloatStateOf(if (moving) 0f else 99f) }
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(moving) {
+    // Not while this screen's off or asleep (see rememberScreenAwake): it holds still meanwhile.
+    val awake by rememberScreenAwake()
+    LaunchedEffect(moving, awake) {
         if (!moving) { clock.floatValue = 99f; return@LaunchedEffect }
+        if (!awake) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             var last = -1L
             while (true) {
