@@ -49,8 +49,20 @@ object Underclock {
             }
     }.getOrDefault(emptyList())
 
-    private fun write(cluster: Cluster, khz: Long): Boolean =
-        AynSystem.shell("echo $khz > ${cluster.policy.path}/scaling_max_freq") != null
+    /**
+     * Sets [cluster]'s top speed, then (unless [lock] is off, as for Off) makes the setting
+     * read-only so only root can change it: Qualcomm's performance service put the CPU's top
+     * speeds back to full whenever a game started.
+     */
+    private fun write(cluster: Cluster, khz: Long, lock: Boolean = true): Boolean {
+        val f = "${cluster.policy.path}/scaling_max_freq"
+        return AynSystem.shell("chmod 644 $f; echo $khz > $f" + if (lock) "; chmod 444 $f" else "") != null
+    }
+
+    /** [cluster]'s top speed read through the helper, where WalkThor can't read it itself. */
+    private fun helperNow(cluster: Cluster): Long? =
+        AynSystem.shellLines("cat ${cluster.policy.path}/scaling_max_freq")?.firstOrNull()?.trim()?.toLongOrNull()
+    fun nowOf(cluster: Cluster): Long? = cluster.now() ?: helperNow(cluster)
 
     /** Chose [level]: sets each cluster's cap to it now (raising it, if it's a smaller cut). Not on the main thread. */
     fun set(c: Context, level: Level): Boolean {
@@ -59,9 +71,9 @@ object Underclock {
         val didnt = mutableListOf<String>()
         for (cl in clusters()) {
             val target = cl.target(level)
-            if (!write(cl, target)) { ok = false; continue }
+            if (!write(cl, target, lock = level != Level.OFF)) { ok = false; continue }
             // Read back: the cap may not have taken.
-            val now = cl.now()
+            val now = nowOf(cl)
             if (now != null && now != target) didnt += "${cl.policy.name} at ${now / 1000} MHz, not ${target / 1000}"
         }
         MemoryWatch.noteFrom(
@@ -69,7 +81,7 @@ object Underclock {
             "CPU underclock: ${level.label}" + when {
                 !ok -> " (the system helper isn't usable)"
                 didnt.isNotEmpty() -> " (didn't take: ${didnt.joinToString("; ")})"
-                else -> " (top speeds " + clusters().joinToString(", ") { "${it.policy.name} ${(it.now() ?: 0) / 1000} MHz" } + ")"
+                else -> " (top speeds " + clusters().joinToString(", ") { "${it.policy.name} ${(nowOf(it) ?: 0) / 1000} MHz" } + ")"
             },
         )
         runCatching { announce(c, level, ok) }
@@ -121,25 +133,32 @@ object Underclock {
     fun keep(c: Context) {
         val level = level(c)
         if (level == Level.OFF) return
+        checks++
         for (cl in clusters()) {
             val target = cl.target(level)
-            val now = cl.now() ?: continue
+            // Can't read it directly: through the helper, but only every 30 seconds or so.
+            val now = cl.now() ?: (if (checks % 10 == 0) helperNow(cl) else null) ?: continue
             if (now <= target) continue
             write(cl, target)
-            val after = cl.now()
-            // Noted (once a minute each), so the memory log shows what's raising it.
+            val after = nowOf(cl)
+            raises.merge(cl.policy.name, 1, Int::plus)
+            // Noted (once a minute each, with how often), so the memory log shows what's raising it.
             val t = android.os.SystemClock.elapsedRealtime()
             if (t - (lastNote[cl.policy.name] ?: 0L) > 60_000L) {
                 lastNote[cl.policy.name] = t
+                val times = raises.remove(cl.policy.name) ?: 1
                 val game = if (EmulatorWatch.gameShowing.value) " (a game in front)" else ""
                 MemoryWatch.noteFrom(
                     c,
-                    "CPU underclock: something raised ${cl.policy.name}'s top speed to ${now / 1000} MHz$game; " +
+                    "CPU underclock: something raised ${cl.policy.name}'s top speed to ${now / 1000} MHz$game" +
+                        (if (times > 1) ", $times times since the last note" else "") + "; " +
                         if (after != null && after <= target) "put back to ${target / 1000} MHz" else "couldn't put it back (now ${(after ?: 0) / 1000} MHz)",
                 )
             }
         }
     }
+    @Volatile private var checks = 0
+    private val raises = java.util.concurrent.ConcurrentHashMap<String, Int>()
     private val lastNote = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     @Volatile private var watching = false

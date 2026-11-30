@@ -1019,7 +1019,7 @@ private fun SettingsScreen(
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         val cl = com.nerfherder.walkthor.Underclock.clusters()
                         clusters = cl
-                        now = cl.map { it.now() }
+                        now = cl.map { com.nerfherder.walkthor.Underclock.nowOf(it) }
                     }
                 }
                 fun ghz(khz: Long?) = khz?.let { "%.2f GHz".format(it / 1_000_000f) } ?: "—"
@@ -1037,7 +1037,7 @@ private fun SettingsScreen(
                                         failed = !com.nerfherder.walkthor.Underclock.set(context, l)
                                         val cl = com.nerfherder.walkthor.Underclock.clusters()
                                         clusters = cl
-                                        now = cl.map { it.now() }
+                                        now = cl.map { com.nerfherder.walkthor.Underclock.nowOf(it) }
                                     }
                                 }
                             }
