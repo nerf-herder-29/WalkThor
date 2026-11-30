@@ -351,6 +351,25 @@ class GameArt private constructor(private val context: Context) {
         return customRows.any { it[0] == rom.system && it[2] == name }
     }
 
+    /** Whether you chose your own [kind] of picture for [rom]. */
+    fun hasCustom(rom: Rom, kind: Kind): Boolean {
+        val name = rom.file.substringBeforeLast('.').lowercase()
+        return customRows.any { it[0] == rom.system && it[1] == kind.name && it[2] == name }
+    }
+
+    /** Forgets your own [kind] of picture for [rom] (its usual one comes back). */
+    fun clearCustom(rom: Rom, kind: Kind) {
+        val name = rom.file.substringBeforeLast('.').lowercase()
+        synchronized(this) {
+            val mine = customRows.filter { it[0] == rom.system && it[1] == kind.name && it[2] == name }
+            if (mine.isEmpty()) return
+            mine.forEach { File(it[3].removePrefix("file:")).delete() }
+            customRows = customRows - mine.toSet()
+            runCatching { customFile.writeText(customRows.joinToString("\n") { it.joinToString("\t") }) }
+        }
+        build()
+    }
+
     /** Forgets the pictures you chose for [rom] (its usual ones come back). */
     fun clearCustom(rom: Rom) {
         val name = rom.file.substringBeforeLast('.').lowercase()

@@ -872,9 +872,10 @@ class StoreScreenshots {
                 items = listOf(
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", "RetroArch (PPSSPP core), the usual for these games") {},
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "Add a guide") {},
-                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its icon") {},
-                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its hero picture") {},
-                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its logo") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Icon", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF7A4BD0))) }) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Hero picture", "Your own", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFB0562A))) }, onX = {}) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Logo", "None yet") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Disc", "Made from the icon", thumb = { com.nerfherder.walkthor.ui.GameDisc(null, "Ember Hollow", 36.dp, 0f) }) {},
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {},
                 ),
                 onClose = {},

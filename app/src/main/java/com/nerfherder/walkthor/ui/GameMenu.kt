@@ -54,8 +54,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
-/** One thing you can do with a game, on its page. */
-class GameMenuItem(val icon: ImageVector, val label: String, val detail: String? = null, val action: () -> Unit)
+/**
+ * One thing you can do with a game, on its page. [thumb]: a small preview at the row's end (its
+ * pictures). [onX]: what X does on this row (going back to the usual picture).
+ */
+class GameMenuItem(
+    val icon: ImageVector,
+    val label: String,
+    val detail: String? = null,
+    val thumb: (@Composable () -> Unit)? = null,
+    val onX: (() -> Unit)? = null,
+    val action: () -> Unit,
+)
 
 /**
  * A game's own page (X, or a long press): its art faded in behind, its cover and name on the
@@ -73,6 +83,7 @@ fun GameMenuPage(
 ) {
     val accent = frontAccent()
     val first = remember { FocusRequester() }
+    var focusedAt by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     androidx.activity.compose.BackHandler { onClose() }
     Box(
@@ -81,7 +92,15 @@ fun GameMenuPage(
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() }
             .onPreviewKeyEvent { e ->
                 val k = e.nativeKeyEvent
-                if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) { if (k.action == KeyEvent.ACTION_UP) onClose(); true } else false
+                when (k.keyCode) {
+                    KeyEvent.KEYCODE_BUTTON_B -> { if (k.action == KeyEvent.ACTION_UP) onClose(); true }
+                    // X on a picture's row: back to its usual one.
+                    KeyEvent.KEYCODE_BUTTON_X -> {
+                        if (k.action == KeyEvent.ACTION_UP) items.getOrNull(focusedAt)?.onX?.invoke()
+                        true
+                    }
+                    else -> false
+                }
             },
     ) {
         // The game's art, faded in behind.
@@ -131,7 +150,7 @@ fun GameMenuPage(
                     Row(
                         Modifier.fillMaxWidth()
                             .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
-                            .onFocusChanged { focused = it.isFocused }
+                            .onFocusChanged { focused = it.isFocused; if (it.isFocused) focusedAt = i }
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (focused) accent.copy(alpha = 0.12f) else Color.Transparent)
                             .clickable { item.action() }
@@ -147,13 +166,21 @@ fun GameMenuPage(
                             )
                             item.detail?.let { Text(it, color = Color(0xFF8A847A), fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.sp, modifier = Modifier.padding(top = 2.dp)) }
                         }
+                        item.thumb?.let { thumb ->
+                            Box(
+                                Modifier.padding(start = 12.dp).size(width = 64.dp, height = 42.dp).clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFF141218)),
+                                contentAlignment = Alignment.Center,
+                            ) { thumb() }
+                        }
                     }
                     if (i < items.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Color(0xFF26232A)))
                 }
             }
         }
         Text(
-            "B closes", color = Color(0xFF6D665E), fontSize = 11.sp,
+            if (items.getOrNull(focusedAt)?.onX != null) "A choose  ·  X back to the usual one  ·  B closes" else "B closes",
+            color = Color(0xFF6D665E), fontSize = 11.sp,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = 12.dp),
         )
     }

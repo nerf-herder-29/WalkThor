@@ -917,9 +917,41 @@ fun FrontendScreen(
         val items = buildList {
             if (!shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", emulatorNow) { menuFor = null; emulatorFor = rom })
             add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, if (guideFor[rom.id] != null) "Change its guide" else "Add a guide", guideFor[rom.id]?.title) { menuFor = null; choosingFor = rom })
-            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its icon") { pick(GameArt.Kind.COVER) })
-            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its hero picture") { pick(GameArt.Kind.HERO) })
-            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Choose its logo") { pick(GameArt.Kind.LOGO) })
+            // Each of its pictures, with a preview: A chooses one of your own, X goes back to the usual one.
+            val media = mediaFor(rom.system)
+            val logo = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.LOGO) }
+            val real = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.MEDIA) }
+            fun artRow(kind: GameArt.Kind, label: String, pic: android.net.Uri?, fit: Boolean, standIn: String?, thumb: (@Composable () -> Unit)? = null) {
+                val mine = art.hasCustom(rom, kind)
+                val preview: (@Composable () -> Unit)? = thumb ?: if (pic == null) null else ({
+                    coil.compose.AsyncImage(
+                        model = coil.request.ImageRequest.Builder(context).data(pic).build(), contentDescription = null,
+                        contentScale = if (fit) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().padding(if (fit) 4.dp else 0.dp),
+                    )
+                })
+                add(GameMenuItem(
+                    androidx.compose.material.icons.Icons.Filled.Edit, label,
+                    detail = when { mine -> "Your own"; pic == null -> standIn; else -> null },
+                    thumb = preview,
+                    onX = if (mine) ({ art.clearCustom(rom, kind) }) else null,
+                ) { pick(kind) })
+            }
+            artRow(GameArt.Kind.COVER, "Icon", cover, fit = false, standIn = "None yet")
+            artRow(GameArt.Kind.HERO, "Hero picture", hero, fit = false, standIn = "None yet")
+            artRow(GameArt.Kind.LOGO, "Logo", logo, fit = true, standIn = "None yet")
+            if (!shortcut && media != null) artRow(
+                GameArt.Kind.MEDIA,
+                when (media) { Media.DISC -> "Disc"; Media.CART -> "Cartridge"; Media.CARD -> "Game card" },
+                real, fit = true, standIn = "Made from the icon",
+                // No picture of it: the one made from its icon, as it's shown.
+                thumb = if (real != null) null else ({
+                    when (media) {
+                        Media.DISC -> GameDisc(cover, rom.title, 36.dp, 0f)
+                        else -> GameCart(cover, rom.title, if (media == Media.CARD) 28.dp else 38.dp, media == Media.CARD)
+                    }
+                }),
+            )
             if (art.hasCustom(rom)) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Refresh, "Go back to its usual pictures") { menuFor = null; art.clearCustom(rom) })
             if (shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, "Remove this shortcut") {
                 menuFor = null
