@@ -108,17 +108,17 @@ fun QuietLine(
     @Composable
     fun Item(onClick: () -> Unit, content: @Composable () -> Unit) {
         Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 5.dp),
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) { content() }
     }
-    Row(modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Item(onSwitch) {
             Box(Modifier.padding(end = 1.dp)) { GamesIcon(if (onApps) Quiet else accent) }
             AppsIcon(if (onApps) accent else Quiet)
             KeyChip("L1"); KeyChip("R1")
-            place?.let { Text(it, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 120.dp)) }
+            place?.let { Text(it, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 100.dp)) }
         }
         if (onMap != null) Item(onMap) { KeyChip("Y"); Text("Map", color = Quiet, fontSize = 10.sp) }
         if (onSearch == null && arrange == null) Box(Modifier.width(1.dp))
