@@ -1,37 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- WalkThor's games cloud: the highlighted game in the middle, ringed in teal, with its
-         neighbours around it and more beyond the edge. Scaled so the whole design sits in the
-         part of an adaptive icon that shows. -->
-    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.72" android:scaleY="0.72">
-<path android:fillColor="#FF6A4FC4" android:pathData="M44.50,23.00 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M47.82,19.96 a3.32,3.32 0 1,0 6.65,0 a3.32,3.32 0 1,0 -6.65,0 Z"/>
-<path android:fillColor="#FF2456C8" android:pathData="M71.35,38.50 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M74.67,35.46 a3.32,3.32 0 1,0 6.65,0 a3.32,3.32 0 1,0 -6.65,0 Z"/>
-<path android:fillColor="#FF2E9B4E" android:pathData="M71.35,69.50 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M74.67,66.46 a3.32,3.32 0 1,0 6.65,0 a3.32,3.32 0 1,0 -6.65,0 Z"/>
-<path android:fillColor="#FFD4372F" android:pathData="M44.50,85.00 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M47.82,81.96 a3.32,3.32 0 1,0 6.65,0 a3.32,3.32 0 1,0 -6.65,0 Z"/>
-<path android:fillColor="#FF8B7FC0" android:pathData="M17.65,69.50 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M20.98,66.46 a3.32,3.32 0 1,0 6.65,0 a3.32,3.32 0 1,0 -6.65,0 Z"/>
-<path android:fillColor="#FF3A8FD6" android:pathData="M17.65,38.50 a9.50,9.50 0 1,0 19.00,0 a9.50,9.50 0 1,0 -19.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M20.98,35.46 a3.32,3.32 0 1,0 6.65,0 a3.32,3.32 0 1,0 -6.65,0 Z"/>
-<path android:fillColor="#FFD4372F" android:pathData="M73.50,10.70 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M75.42,8.94 a1.92,1.92 0 1,0 3.85,0 a1.92,1.92 0 1,0 -3.85,0 Z"/>
-<path android:fillColor="#FF8B7FC0" android:pathData="M98.50,54.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M100.42,52.24 a1.92,1.92 0 1,0 3.85,0 a1.92,1.92 0 1,0 -3.85,0 Z"/>
-<path android:fillColor="#FF3A8FD6" android:pathData="M73.50,97.30 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M75.42,95.54 a1.92,1.92 0 1,0 3.85,0 a1.92,1.92 0 1,0 -3.85,0 Z"/>
-<path android:fillColor="#FF6A4FC4" android:pathData="M23.50,97.30 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M25.43,95.54 a1.92,1.92 0 1,0 3.85,0 a1.92,1.92 0 1,0 -3.85,0 Z"/>
-<path android:fillColor="#FF2456C8" android:pathData="M-1.50,54.00 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M0.43,52.24 a1.92,1.92 0 1,0 3.85,0 a1.92,1.92 0 1,0 -3.85,0 Z"/>
-<path android:fillColor="#FF2E9B4E" android:pathData="M23.50,10.70 a5.50,5.50 0 1,0 11.00,0 a5.50,5.50 0 1,0 -11.00,0 Z"/>
-<path android:fillColor="#38FFFFFF" android:pathData="M25.42,8.94 a1.92,1.92 0 1,0 3.85,0 a1.92,1.92 0 1,0 -3.85,0 Z"/>
-<path android:fillColor="#FF0E0C0E" android:pathData="M34.00,54.00 a20.00,20.00 0 1,0 40.00,0 a20.00,20.00 0 1,0 -40.00,0 Z"/>
-<path android:pathData="M39.00,54.00 a15.00,15.00 0 1,0 30.00,0 a15.00,15.00 0 1,0 -30.00,0 Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="48" android:centerY="48.75" android:gradientRadius="17"><item android:offset="0" android:color="#FF7CF27C"/><item android:offset="1" android:color="#FF1E7A2A"/></gradient></aapt:attr></path>
-<path android:fillColor="#38FFFFFF" android:pathData="M44.25,49.20 a5.25,5.25 0 1,0 10.50,0 a5.25,5.25 0 1,0 -10.50,0 Z"/>
-<path android:strokeColor="#FF2EE6D6" android:strokeWidth="3" android:fillColor="#00000000" android:pathData="M35.50,54.00 a18.50,18.50 0 1,0 37.00,0 a18.50,18.50 0 1,0 -37.00,0 Z"/>
+    <!-- WalkThor mark: wt, the w white and the t grey. Space Grotesk Bold, scaled to sit in the part of an adaptive icon that shows. -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.72" android:scaleY="0.72" android:translateY="-1.5">
+        <path android:fillColor="#FFF2F2F2" android:pathData="M34.6 67 31.8 47.16H36.8L38.56 63.6H39.28L41.84 47.16H49.92L52.48 63.6H53.2L54.96 47.16H59.96L57.16 67H48.8L46.24 50.56H45.52L42.96 67Z"/>
+        <path android:fillColor="#FF7A7680" android:pathData="M69.96 67Q68 67 66.78 65.78Q65.56 64.56 65.56 62.52V51.32H60.6V47.16H65.56V41H70.6V47.16H76.04V51.32H70.6V61.64Q70.6 62.84 71.72 62.84H75.56V67Z"/>
     </group>
 </vector>
