@@ -128,19 +128,20 @@ fun IslandMap(
         val density = LocalDensity.current
         val w = with(density) { maxWidth.toPx() }
         val h = with(density) { maxHeight.toPx() }
-        val center = Offset(w * 0.46f, h * 0.53f)
-        val ring = minOf(w, h) * 0.36f
+        val center = Offset(w * 0.46f, h * 0.46f)
+        val rx = w * 0.32f
+        val ry = h * 0.34f
         // Where each spot sits: Games in the middle, Apps out to the right, the rest round Games.
         val around = spots.filter { it is Spot.Console || it == Spot.Add }
         val place: Map<String, Offset> = remember(spots, w, h) {
             val m = HashMap<String, Offset>()
             m[Spot.Games.key] = center
-            m[Spot.Apps.key] = Offset(w * 0.9f, h * 0.53f)
+            m[Spot.Apps.key] = Offset(w * 0.89f, h * 0.46f)
             val n = around.size
             around.forEachIndexed { i, s ->
                 // Spread round the top, the left and the bottom (the right is Apps').
-                val a = Math.toRadians((60.0 + 240.0 * (i + 0.5) / n)).toFloat()
-                m[s.key] = Offset(center.x + cos(a) * ring * 1.1f, center.y + sin(a) * ring * 0.95f)
+                val a = Math.toRadians((300.0 - 240.0 * (i + 0.5) / n)).toFloat()
+                m[s.key] = Offset(center.x + cos(a) * rx, center.y + sin(a) * ry)
             }
             m
         }
@@ -230,7 +231,7 @@ fun IslandMap(
             Text(
                 "A go  ·  X remove an island  ·  B or Y close",
                 color = Color(0xFF6D665E), fontSize = 11.sp,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp),
             )
         }
     }
@@ -242,7 +243,7 @@ private fun MiniCloud(color: Color, many: Boolean, rainbow: Boolean) {
     val palette = listOf(Color(0xFFE0662A), Color(0xFF7A2AD0), Color(0xFF2A6AD0), Color(0xFF3D8A2A), Color(0xFFB06A1E), Color(0xFF1A7A8A), Color(0xFFC0392B))
     Canvas(Modifier.fillMaxSize()) {
         val n = if (many) 11 else 7
-        val unit = size.minDimension / 8.5f
+        val unit = size.minDimension / 11f
         for (i in 0 until n) {
             val a = i * 2.4f
             val d = kotlin.math.sqrt(i.toFloat()) * unit * 1.75f
