@@ -208,13 +208,15 @@ private object Guard {
             var helperChecked = 0L
             var helper = false
             var ticks = 0
+            var inGame = false
             status(c, "running, no game in front")
             while (true) {
                 try { Thread.sleep(1_000) } catch (_: InterruptedException) { return@Thread }
                 ticks++
                 runCatching {
                     val flag = MemoryWatch.guardFile(c)
-                    if (!flag.exists()) { if (ticks % 10 == 0) status(c, "running, no game in front"); return@runCatching }
+                    if (!flag.exists()) { inGame = false; if (ticks % 10 == 0) status(c, "running, no game in front"); return@runCatching }
+                    if (!inGame) { inGame = true; CacheRelief.gameStarted() }
                     // Every 3 seconds: each look starts a shell through the helper, and ranks don't
                     // drift that fast.
                     if (ticks % 3 != 0) return@runCatching
@@ -225,6 +227,10 @@ private object Guard {
                         if (ticks % 5 == 0) status(c, "running, but can't use AYN's system helper (${AynSystem.problem ?: "not usable"})")
                         return@runCatching
                     }
+                    // Clears the file cache before memory runs out (see CacheRelief). This goes on
+                    // even while memory's critical below: it's one small command, and the low
+                    // moments are what it's for.
+                    CacheRelief.tick(c)?.let { note(c, it) }
                     val text = flag.readText().trim()
                     // Memory's critical: the game comes first, so it stands aside.
                     if (text.startsWith("yield")) { if (ticks % 5 == 0) status(c, "standing aside: memory is critical, the game comes first"); return@runCatching }

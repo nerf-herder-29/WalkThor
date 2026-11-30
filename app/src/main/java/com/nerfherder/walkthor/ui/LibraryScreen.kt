@@ -581,13 +581,19 @@ private fun SettingsScreen(
                         "Open games on",
                         "Ask: A turns the game into its disc or cartridge, then push up for the top screen or down for the bottom one (B puts it back). Top or Bottom start it straight away.",
                         value = GamesWhere.label(gamesWhere),
-                        divider = false,
                         buttons = {
                             listOf("Ask" to GamesWhere.ASK, "Top" to GamesWhere.TOP, "Bottom" to GamesWhere.BOTTOM).forEach { (label, v) ->
                                 PillButton(label, quiet = gamesWhere != v) { GamesWhere.set(context, v) }
                             }
                         },
                     )
+                    var relief by remember { mutableStateOf(com.nerfherder.walkthor.CacheRelief.isOn(context)) }
+                    SettingSwitch(
+                        "Keep big games loaded",
+                        "While a game plays, clears Android’s spare file cache before memory runs out, so heavy games aren’t closed for memory. Needs Force SELinux off (how the Thor ships). From asa07-salihg’s research",
+                        checked = relief,
+                        divider = false,
+                    ) { relief = it; com.nerfherder.walkthor.CacheRelief.setOn(context, it) }
                 }
                 SettingsGroup("Apps") {
                     LaunchedEffect(Unit) { AppsWhere.load(context) }
