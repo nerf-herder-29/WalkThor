@@ -146,8 +146,11 @@ object BottomOff {
         turnOn(service)
         if (!EmulatorWatch.gameShowing.value) return
         val bottom = DisplayHelper.bottomDisplay(service)?.displayId ?: return
-        if (kind == "drawer") runCatching { Drawer.show(service, bottom, opened = true, fade = true) }
-        else runCatching { Revive.openApp(service) }
+        // Always the drawer mid-game, even if the app was up: opening the app makes Android send
+        // your controller to it, and the app (which leaves focus with the game) wouldn't take the
+        // presses, so after 5 seconds Android said WalkThor wasn't responding. The drawer is an
+        // overlay Android never sends them to; the app's a tap away. ($kind was up before.)
+        runCatching { Drawer.show(service, bottom, opened = true, fade = true) }
         MemoryWatch.noteFrom(service, "WalkThor back on the bottom screen ($why)")
     }
 
