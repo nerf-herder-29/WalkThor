@@ -19,6 +19,9 @@ import java.io.File
  *  - free under 2.5 GB with about 768 MB of new cache;
  *  - free under 1 GB with at least 128 MB;
  *  - free under 384 MB with at least 64 MB, or once anyway if nothing's been cleared for 2 minutes.
+ * Small clears (the 384 MB and 1 GB rules) wait 15 seconds after the last clear, unless free memory
+ * is under 200 MB: on a 12 GB Thor, Android keeps about 250 to 380 MB truly free by itself, so
+ * otherwise the 384 MB rule fired every few seconds for little (and each clear can cost a hitch).
  *
  * The method and these numbers are from asa07-salihg's research into games closed by the memory
  * killer on the AYN Thor Max (DroidDeck issue #3324:
@@ -27,6 +30,8 @@ import java.io.File
 internal object CacheRelief {
     private const val MB = 1024L // /proc/meminfo is in kB
     private const val FALLBACK_MS = 120_000L
+    /** How long small clears wait after the last one, unless free memory is very low. */
+    private const val SMALL_GAP_MS = 15_000L
 
     /** File cache left after the last clear (kB), or -1 before the first look this game. */
     @Volatile private var base = -1L
@@ -68,7 +73,10 @@ internal object CacheRelief {
         if (base < 0 || cache < base) base = cache
         val grown = cache - base
         val now = SystemClock.uptimeMillis()
+        // Small clears: not straight after another one, unless free memory is very low.
+        val soon = now - lastClear < SMALL_GAP_MS && free >= 200 * MB
         val why = when {
+            soon && free < 2560 * MB && grown < 768 * MB -> return null
             free < 384 * MB && (grown >= 64 * MB || now - lastClear >= FALLBACK_MS) -> "free under 384 MB"
             free < 1024 * MB && grown >= 128 * MB -> "free under 1 GB"
             free < 2560 * MB && grown >= 768 * MB -> "free under 2.5 GB"
@@ -79,6 +87,11 @@ internal object CacheRelief {
         val after = read()
         base = after?.second ?: cache
         val freed = after?.let { (it.first - free) / MB }
-        return "Cleared the file cache ($why): free ${free / MB} MB" + (after?.let { " → ${it.first / MB} MB (+$freed MB)" } ?: "")
+        return "Cleared the file cache ($why): free ${free / MB} MB" + when {
+            after == null || freed == null -> ""
+            freed >= 0 -> " → ${after.first / MB} MB (+$freed MB)"
+            // The game took more in the same moment.
+            else -> " → ${after.first / MB} MB (the game took more in the same moment)"
+        }
     }
 }
