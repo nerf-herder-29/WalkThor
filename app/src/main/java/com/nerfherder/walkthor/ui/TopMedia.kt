@@ -123,7 +123,10 @@ fun GameCase(cover: Uri?, title: String, system: String, modifier: Modifier = Mo
         ) {
             // The cover, printed into the metal: the steel shows through it.
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.62f }) {
-                CoverArt(cover, title, Modifier.fillMaxSize())
+                // No cover: the stand-in without its name (it's beside the case, and the system's
+                // name goes along the bottom).
+                if (cover == null) PlaceholderArt(title, Modifier.fillMaxSize(), showTitle = false)
+                else CoverArt(cover, title, Modifier.fillMaxSize())
             }
             Canvas(Modifier.fillMaxSize()) {
                 // Brushed steel: fine upright lines.
