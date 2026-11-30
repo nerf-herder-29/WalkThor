@@ -128,15 +128,15 @@ fun IslandMap(
         val density = LocalDensity.current
         val w = with(density) { maxWidth.toPx() }
         val h = with(density) { maxHeight.toPx() }
-        val center = Offset(w * 0.46f, h * 0.5f)
+        val center = Offset(w * 0.46f, h * 0.48f)
         val rx = w * 0.32f
-        val ry = h * 0.37f
+        val ry = h * 0.35f
         // Where each spot sits: Games in the middle, Apps out to the right, the rest round Games.
         val around = spots.filter { it is Spot.Console || it == Spot.Add }
         val place: Map<String, Offset> = remember(spots, w, h) {
             val m = HashMap<String, Offset>()
             m[Spot.Games.key] = center
-            m[Spot.Apps.key] = Offset(w * 0.89f, h * 0.5f)
+            m[Spot.Apps.key] = Offset(w * 0.89f, h * 0.48f)
             val n = around.size
             around.forEachIndexed { i, s ->
                 // Spread round the top, the left and the bottom (the right is Apps').
@@ -194,8 +194,10 @@ fun IslandMap(
                 val chosen = i == on
                 val size = when (s) { Spot.Games -> 125.dp; Spot.Apps -> 80.dp; Spot.Add -> 64.dp; else -> 90.dp }
                 val sizePx = with(density) { size.toPx() }
+                val colW = size + 100.dp
+                val colWPx = with(density) { colW.toPx() }
                 Column(
-                    Modifier.offset { IntOffset((p.x - sizePx / 2).toInt(), (p.y - sizePx / 2).toInt()) }.width(size)
+                    Modifier.offset { IntOffset((p.x - colWPx / 2).toInt(), (p.y - sizePx / 2).toInt()) }.width(colW)
                         .pointerInput(s.key) { detectTapGestures { on = i; pick(s) } },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -221,7 +223,7 @@ fun IslandMap(
                     Text(
                         label, color = if (chosen) Color.White else Color(0xFFB8B1A6), fontSize = if (s == Spot.Games) 15.sp else 12.sp,
                         fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, lineHeight = 14.sp,
-                        modifier = Modifier.padding(top = 10.dp).width(size + 40.dp),
+                        modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
                     )
                     (s as? Spot.Console)?.let { counts[it.system] }?.let {
                         Text("$it games", color = Color(0xFF6D665E), fontSize = 10.sp)
