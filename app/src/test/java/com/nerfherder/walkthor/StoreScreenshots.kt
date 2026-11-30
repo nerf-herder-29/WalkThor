@@ -875,7 +875,7 @@ class StoreScreenshots {
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Icon", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF7A4BD0))) }) {},
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Hero picture", "Your own", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFB0562A))) }, onX = {}) {},
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Logo", "None yet") {},
-                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Disc", "Made from the icon", thumb = { com.nerfherder.walkthor.ui.GameDisc(null, "Ember Hollow", 36.dp, 0f) }) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Disc", "Made from the icon", thumb = { com.nerfherder.walkthor.ui.GameDisc(null, "Ember Hollow", androidx.compose.ui.unit.Dp(36f), 0f) }) {},
                     com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {},
                 ),
                 onClose = {},
