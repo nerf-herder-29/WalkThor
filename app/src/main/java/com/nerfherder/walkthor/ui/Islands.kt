@@ -138,8 +138,8 @@ fun IslandMap(
             m[Spot.Apps.key] = Offset(w * 0.9f, h * 0.53f)
             val n = around.size
             around.forEachIndexed { i, s ->
-                // Spread over the left and upper and lower sides (the right is Apps').
-                val a = Math.toRadians((110.0 + 280.0 * (i + 0.5) / n)).toFloat()
+                // Spread round the top, the left and the bottom (the right is Apps').
+                val a = Math.toRadians((60.0 + 240.0 * (i + 0.5) / n)).toFloat()
                 m[s.key] = Offset(center.x + cos(a) * ring * 1.1f, center.y + sin(a) * ring * 0.95f)
             }
             m
@@ -242,11 +242,11 @@ private fun MiniCloud(color: Color, many: Boolean, rainbow: Boolean) {
     val palette = listOf(Color(0xFFE0662A), Color(0xFF7A2AD0), Color(0xFF2A6AD0), Color(0xFF3D8A2A), Color(0xFFB06A1E), Color(0xFF1A7A8A), Color(0xFFC0392B))
     Canvas(Modifier.fillMaxSize()) {
         val n = if (many) 11 else 7
-        val unit = size.minDimension / 7.2f
+        val unit = size.minDimension / 8.5f
         for (i in 0 until n) {
             val a = i * 2.4f
-            val d = kotlin.math.sqrt(i.toFloat()) * unit * 1.05f
-            val r = unit * (1.15f - 0.09f * kotlin.math.sqrt(i.toFloat()) * 1.6f).coerceAtLeast(0.45f)
+            val d = kotlin.math.sqrt(i.toFloat()) * unit * 1.75f
+            val r = unit * (1.05f - 0.12f * kotlin.math.sqrt(i.toFloat())).coerceAtLeast(0.5f)
             val c = Offset(center.x + cos(a) * d, center.y + sin(a) * d * 0.9f)
             val base = if (rainbow) palette[i % palette.size] else color
             drawCircle(Color.Black, r + 2.5f, c)
