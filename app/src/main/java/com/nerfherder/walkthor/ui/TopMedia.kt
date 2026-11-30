@@ -82,16 +82,19 @@ private fun CoverArt(cover: Uri?, title: String, modifier: Modifier) {
 }
 
 /**
- * The game's case, in 3D: its cover in a dark plastic case with the system's colour band across
- * the top, turned towards the middle of the screen so its spine shows down the left, and a light
- * that sweeps across it now and then ([t] in seconds; [shine] 0 keeps it still).
+ * The game's case, in 3D: a steelbook, dark brushed metal with its cover printed into it and the
+ * system's name pressed in along the bottom, turned towards the middle of the screen so its spine
+ * shows down the left, and a light that sweeps across it now and then ([t] in seconds; [shine] 0
+ * keeps it still).
  */
 @Composable
 fun GameCase(cover: Uri?, title: String, system: String, modifier: Modifier = Modifier, t: () -> Float = { 0f }, shine: Float = 1f) {
-    val band = SystemColors.color(system)
     val turn = 26f
     // The spine's width, as a share of the front's.
-    val spine = 0.15f
+    val spine = 0.12f
+    val metal = Brush.linearGradient(
+        0f to Color(0xFF3B3842), 0.4f to Color(0xFF1A181E), 0.6f to Color(0xFF2C2A32), 1f to Color(0xFF121014),
+    )
     BoxWithConstraints(modifier.aspectRatio(0.7f * (1f + spine))) {
         val frontW = maxWidth / (1f + spine)
         val spineW = frontW * spine
@@ -103,11 +106,10 @@ fun GameCase(cover: Uri?, title: String, system: String, modifier: Modifier = Mo
                     rotationY = turn - 90f
                     cameraDistance = 9f * density
                 }
-                .clip(RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp))
-                .background(Brush.horizontalGradient(listOf(Color(0xFF0E0B13), Color(0xFF241D2E)))),
-        ) {
-            Box(Modifier.fillMaxWidth().height(22.dp).padding(top = 7.dp).background(band.copy(alpha = 0.85f)))
-        }
+                .clip(RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp))
+                .background(Brush.horizontalGradient(listOf(Color(0xFF0E0D11), Color(0xFF2A2830)))),
+        )
+        val shape = RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp, topStart = 4.dp, bottomStart = 4.dp)
         Box(
             Modifier.align(Alignment.CenterStart).padding(start = spineW).width(frontW).fillMaxHeight()
                 .graphicsLayer {
@@ -115,39 +117,50 @@ fun GameCase(cover: Uri?, title: String, system: String, modifier: Modifier = Mo
                     rotationY = turn
                     cameraDistance = 9f * density
                 }
-                .shadow(30.dp, RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp, topStart = 3.dp, bottomStart = 3.dp))
-                .clip(RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp, topStart = 3.dp, bottomStart = 3.dp))
-                .background(Color(0xFF1E1826))
-                .padding(start = 5.dp, end = 7.dp, top = 7.dp, bottom = 7.dp),
+                .shadow(30.dp, shape)
+                .clip(shape)
+                .background(metal),
         ) {
-            Column(Modifier.fillMaxSize().clip(RoundedCornerShape(3.dp))) {
-                Box(Modifier.fillMaxWidth().height(20.dp).background(band), contentAlignment = Alignment.Center) {
-                    Text(
-                        SystemColors.label(system), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp, maxLines = 1,
-                    )
-                }
-                CoverArt(cover, title, Modifier.fillMaxWidth().weight(1f))
+            // The cover, printed into the metal: the steel shows through it.
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.62f }) {
+                CoverArt(cover, title, Modifier.fillMaxSize())
             }
             Canvas(Modifier.fillMaxSize()) {
-                // The plastic: a soft gloss down the front, darker towards the far edge.
+                // Brushed steel: fine upright lines.
+                val step = 2.5.dp.toPx()
+                var x = 0f
+                while (x < size.width) {
+                    drawLine(Color.White.copy(alpha = 0.035f), Offset(x, 0f), Offset(x, size.height), strokeWidth = 0.8.dp.toPx())
+                    x += step
+                }
+                // The metal's sheen: bright at the near edge, a second glint further across.
                 drawRect(
-                    Brush.horizontalGradient(
-                        0f to Color.White.copy(alpha = 0.10f), 0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.28f),
+                    Brush.linearGradient(
+                        0f to Color.White.copy(alpha = 0.22f), 0.28f to Color.Transparent, 0.62f to Color.Transparent,
+                        0.78f to Color.White.copy(alpha = 0.10f), 0.9f to Color.Transparent,
+                        start = Offset.Zero, end = Offset(size.width, size.height * 0.45f),
                     ),
                 )
+                // Darker towards the far edge, as it turns away.
+                drawRect(Brush.horizontalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.25f)))
                 // The light across the case: every 7 seconds.
                 if (shine <= 0f) return@Canvas
                 val p = (t() % 7f) / 1.4f
                 if (p > 1f) return@Canvas
-                val x = -size.width * 0.6f + p * size.width * 2.2f
+                val lx = -size.width * 0.6f + p * size.width * 2.2f
                 drawRect(
                     Brush.linearGradient(
                         0f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.24f * shine), 1f to Color.Transparent,
-                        start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height * 0.3f),
+                        start = Offset(lx - size.width * 0.25f, 0f), end = Offset(lx + size.width * 0.25f, size.height * 0.3f),
                     ),
                 )
             }
+            // The system's name, pressed into the metal.
+            Text(
+                SystemColors.label(system).uppercase(), color = Color(0xFFCFC8BD).copy(alpha = 0.85f),
+                fontSize = 8.sp, letterSpacing = 3.sp, maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+            )
         }
     }
 }
