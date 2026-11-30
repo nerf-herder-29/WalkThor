@@ -145,7 +145,17 @@ fun LibrarySpotlight(spot: LibrarySpot?) {
 private fun TopHint(key: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(22.dp).border(1.5.dp, Color(0xFF4A4540), CircleShape), contentAlignment = Alignment.Center) {
-            Text(key, color = BookColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(key, color = BookColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+            style = androidx.compose.ui.text.TextStyle(
+                // Centred in the circle (without the font's extra space above and below).
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                lineHeight = 11.sp,
+                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                    androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                ),
+            ),
+        )
         }
         Spacer(Modifier.width(7.dp))
         Text(label, color = BookColors.TextMuted, fontSize = 13.sp)

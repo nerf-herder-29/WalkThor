@@ -1396,7 +1396,20 @@ internal fun Hint(key: String, label: String) {
         Box(
             Modifier.size(24.dp).border(1.5.dp, Color(0xE6FFFFFF), CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Text(key, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+        ) {
+            Text(
+                key, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                // Centred in the circle (without the font's extra space above and below).
+                style = androidx.compose.ui.text.TextStyle(
+                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                    lineHeight = 12.sp,
+                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                        androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                    ),
+                ),
+            )
+        }
         Spacer(Modifier.width(8.dp))
         Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
