@@ -864,6 +864,20 @@ class StoreScreenshots {
     }
 
     @Test
+    fun islandMap() {
+        com.nerfherder.walkthor.ui.Islands.list.value = listOf("gc", "switch", "ps2")
+        content {
+            com.nerfherder.walkthor.ui.IslandMap(
+                counts = mapOf("gc" to 38, "switch" to 24, "ps2" to 51),
+                onGo = {}, onApps = {}, onAdd = {}, onRemove = {}, onClose = {},
+            )
+        }
+        settle()
+        shot("check-island-map")
+        com.nerfherder.walkthor.ui.Islands.list.value = emptyList()
+    }
+
+    @Test
     fun gameMenu() {
         content {
             com.nerfherder.walkthor.ui.GameMenuPage(
