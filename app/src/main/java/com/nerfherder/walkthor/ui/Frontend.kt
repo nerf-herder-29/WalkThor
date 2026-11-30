@@ -438,17 +438,8 @@ fun FrontendScreen(
     searchRequests: Int = 0,
     /** Whether this has the controller (Games and Apps are two islands; only the one you're on does). */
     active: Boolean = true,
-    /** A console's island: just that system's games (null: all your games). */
-    island: String? = null,
-    /** Off the top (-1) or bottom (+1) of the cloud: on to the island above or below. */
-    onIslandStep: (Int) -> Unit = {},
-    /** Y: zoom out over your islands. */
-    onOverview: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val allRoms = roms
-    @Suppress("NAME_SHADOWING")
-    val roms = remember(allRoms, island) { island?.let { sys -> allRoms.filter { it.system == sys } } ?: allRoms }
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
     val art = remember { GameArt.get(context) }
@@ -552,9 +543,7 @@ fun FrontendScreen(
     // Tell the top screen.
     val current = shown.getOrNull(selected)
     val infoVersion by com.nerfherder.walkthor.data.GameInfo.version.collectAsState()
-    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, active) {
-        // Only the island you're on tells the top screen (the others are just in view).
-        if (!active) return@LaunchedEffect
+    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion) {
         val rom = current ?: run { Frontend.spotlight.value = null; return@LaunchedEffect }
         // Moving quickly through games: only the one you stop on goes up top (no flicker on the way).
         if (Frontend.spotlight.value?.rom?.id != rom.id && Frontend.spotlight.value != null) kotlinx.coroutines.delay(140)
@@ -703,8 +692,6 @@ fun FrontendScreen(
         // B with a search showing clears it (otherwise B is Back as usual).
         if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
             if (k.action == KeyEvent.ACTION_DOWN && query.isNotBlank()) { query = ""; bTaken = true; return true }
-            // On a console's island: B goes back to all your games.
-            if (k.action == KeyEvent.ACTION_DOWN && island != null) { onIslandStep(-1000); bTaken = true; return true }
             if (k.action == KeyEvent.ACTION_UP && bTaken) { bTaken = false; return true }
             return false
         }
@@ -721,9 +708,8 @@ fun FrontendScreen(
             KeyEvent.KEYCODE_DPAD_LEFT -> BubbleLayout.neighbor(selected, shown.size, -1, 0)?.let(::select)
             // Off the right edge of your games: over to your apps.
             KeyEvent.KEYCODE_DPAD_RIGHT -> BubbleLayout.neighbor(selected, shown.size, 1, 0)?.let(::select) ?: run { if (k.repeatCount == 0) onOpenApps() }
-            // Off the top or bottom of your games: on to the island above or below.
-            KeyEvent.KEYCODE_DPAD_UP -> BubbleLayout.neighbor(selected, shown.size, 0, -1)?.let(::select) ?: run { if (k.repeatCount == 0) onIslandStep(-1) }
-            KeyEvent.KEYCODE_DPAD_DOWN -> BubbleLayout.neighbor(selected, shown.size, 0, 1)?.let(::select) ?: run { if (k.repeatCount == 0) onIslandStep(1) }
+            KeyEvent.KEYCODE_DPAD_UP -> BubbleLayout.neighbor(selected, shown.size, 0, -1)?.let(::select)
+            KeyEvent.KEYCODE_DPAD_DOWN -> BubbleLayout.neighbor(selected, shown.size, 0, 1)?.let(::select)
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (k.repeatCount == 0) {
                 when {
                     rom != null -> play(rom)
@@ -732,8 +718,6 @@ fun FrontendScreen(
                     roms.isEmpty() -> onLinkRoms()
                 }
             }
-            // Y: the map of your islands.
-            KeyEvent.KEYCODE_BUTTON_Y -> if (k.repeatCount == 0) { com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB); onOverview() }
             KeyEvent.KEYCODE_BUTTON_X -> if (k.repeatCount == 0) rom?.let {
                 com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                 menuFor = it
@@ -775,10 +759,7 @@ fun FrontendScreen(
         if (searchRequests > searchesSeen) { searchesSeen = searchRequests; searching = true }
     }
     val focus = remember { FocusRequester() }
-    // Back to the cloud after the search, the map or a game's page closes.
-    LaunchedEffect(searching, active, menuFor) {
-        if (!searching && active && menuFor == null) runCatching { focus.requestFocus() }
-    }
+    LaunchedEffect(searching, active) { if (!searching && active) runCatching { focus.requestFocus() } }
     Box(
         Modifier
             .fillMaxSize()
@@ -893,8 +874,6 @@ fun FrontendScreen(
                             onSearch = { searching = true },
                             arrange = arrange.label,
                             onArrange = { nextArrange() },
-                            place = island?.let { Islands.name(it) },
-                            onMap = onOverview,
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
                         // A game held as its disc or cartridge: where each way goes (tap one too).

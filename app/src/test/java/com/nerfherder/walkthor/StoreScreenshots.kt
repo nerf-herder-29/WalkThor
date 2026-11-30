@@ -1,9 +1,5 @@
 package com.nerfherder.walkthor
 
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Edit
@@ -865,44 +861,6 @@ class StoreScreenshots {
         }
         settle()
         shot("check-search-keyboard")
-    }
-
-    @Test
-    fun addIsland() {
-        com.nerfherder.walkthor.ui.Islands.list.value = listOf("gc")
-        content {
-            com.nerfherder.walkthor.ui.AddIsland(counts = mapOf("gc" to 38, "switch" to 24, "ps2" to 51, "gba" to 17), onAdd = {}, onClose = {})
-        }
-        settle()
-        shot("check-add-island")
-        com.nerfherder.walkthor.ui.Islands.list.value = emptyList()
-    }
-
-    /** Roughly how the islands look zoomed out (as MainActivity lays them out). */
-    @Test
-    fun islandsOverview() {
-        val list = listOf("gc", "switch")
-        content {
-            androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0C0B0E))) {
-                val gapY = constraints.maxHeight * 1.3f
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer { scaleX = 0.32f; scaleY = 0.32f }) {
-                    for (k in 0..list.size) {
-                        val system = if (k == 0) null else list[k - 1]
-                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().graphicsLayer { translationY = (k - 1) * gapY }) {
-                            com.nerfherder.walkthor.ui.FrontendScreen(
-                                roms = frontendRoms(), books = shelf, coverFile = { null },
-                                onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {}, active = false, island = system,
-                            )
-                            androidx.compose.material3.Text(if (system == null) "All games" else com.nerfherder.walkthor.ui.Islands.name(system),
-                                color = androidx.compose.ui.graphics.Color.White, fontSize = 46.sp, maxLines = 1, softWrap = false, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f })
-                        }
-                    }
-                }
-            }
-        }
-        settle()
-        shot("check-islands-overview")
     }
 
     @Test

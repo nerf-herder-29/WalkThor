@@ -45,13 +45,6 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -983,15 +976,6 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
         // Games and Apps are two islands: [world] is where you are between them (0 Games, 1 Apps).
         val world = remember { androidx.compose.animation.core.Animatable(if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 1f else 0f) }
         val worldGapRef = remember { floatArrayOf(1f) }
-        // Console islands down a column below Games: [isle] is where you are in it (0 Games, k the
-        // k-th island). Y zooms out over them all ([overview] 0 in, 1 out).
-        LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Islands.load(context) }
-        val islandList by com.nerfherder.walkthor.ui.Islands.list.collectAsState()
-        val isle = remember { androidx.compose.animation.core.Animatable(0f) }
-        val overview = remember { androidx.compose.animation.core.Animatable(0f) }
-        var overviewOpen by remember { mutableStateOf(false) }
-        var overviewAt by remember { mutableStateOf(0) }
-        var addingIsland by remember { mutableStateOf(false) }
         // The island with the controller: the one you're on, until you've fully arrived at the other.
         val activeIsland = if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) com.nerfherder.walkthor.ui.MainTab.Apps else com.nerfherder.walkthor.ui.MainTab.Games
         fun glideTo(target: Float, velocity: Float = 0f) {
@@ -1013,32 +997,6 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
             if (!com.nerfherder.walkthor.ui.CloudSwap.busy && (mainTab == com.nerfherder.walkthor.ui.MainTab.Games || mainTab == com.nerfherder.walkthor.ui.MainTab.Apps)) {
                 world.snapTo(if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 1f else 0f)
             }
-        }
-        fun glideIsle(to: Int, ms: Int = 850) {
-            com.nerfherder.walkthor.ui.CloudSwap.moving.value = true
-            swapScope.launch {
-                try {
-                    isle.animateTo(to.toFloat(), androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-                } finally {
-                    if (!overviewOpen) com.nerfherder.walkthor.ui.CloudSwap.moving.value = false
-                }
-            }
-        }
-        /** Down (+1) or up (-1) to the next island, as far as there are islands. */
-        fun stepIsle(d: Int) {
-            val cur = kotlin.math.round(isle.targetValue).toInt()
-            val to = (cur + d).coerceIn(0, islandList.size)
-            if (to == cur) return
-            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
-            glideIsle(to)
-        }
-        LaunchedEffect(overviewOpen) {
-            com.nerfherder.walkthor.ui.CloudSwap.moving.value = overviewOpen
-            overview.animateTo(if (overviewOpen) 1f else 0f, androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-        }
-        // An island taken away from under you: back up to the last one there is.
-        LaunchedEffect(islandList.size) {
-            if (!overviewOpen && isle.value > islandList.size) isle.snapTo(islandList.size.toFloat())
         }
         fun swapHome() {
             if (com.nerfherder.walkthor.ui.CloudSwap.busy) return
@@ -1131,14 +1089,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     val gap = w * 1.3f
                     worldGapRef[0] = gap
                     val at = world.value
-                    val hgt = constraints.maxHeight.toFloat()
-                    val gapY = hgt * 1.3f
-                    val iy = isle.value
-                    val ov = overview.value
-                    val iyFrac = iy - kotlin.math.floor(iy)
-                    // Pulling back while moving between islands, and right out over them all with Y.
-                    val zoom = (1f - 0.55f * kotlin.math.sin(Math.PI.toFloat() * at.coerceIn(0f, 1f))) *
-                        (1f - 0.45f * kotlin.math.sin(Math.PI.toFloat() * iyFrac) * (1f - ov)) * (1f - 0.68f * ov)
+                    val zoom = 1f - 0.55f * kotlin.math.sin(Math.PI.toFloat() * at.coerceIn(0f, 1f))
                     DisposableEffect(Unit) {
                         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
                         onDispose { com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false }
@@ -1159,7 +1110,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                             val g = 17.dp.toPx() * zoom
                             val dot = 0.8.dp.toPx() * (0.6f + 0.4f * zoom)
                             val ox = ((size.width / 2 - at * gap * zoom * 0.6f) % g + g) % g
-                            val oy = ((size.height / 2 - iy * gapY * zoom * 0.6f) % g + g) % g
+                            val oy = ((size.height / 2) % g + g) % g
                             val color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f)
                             var y = oy - g
                             while (y < size.height + g) {
@@ -1171,65 +1122,18 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     )
                     Box(Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }) {
                         if (at < 0.999f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = -at * gap }) {
-                            val accent = com.nerfherder.walkthor.ui.frontAccent()
-                            val here = kotlin.math.round(iy).toInt()
-                            for (k in 0..islandList.size) {
-                                // Only the islands in view (all of them, zoomed out).
-                                if (kotlin.math.abs(k - iy) >= 1.05f && ov < 0.001f) continue
-                                val system = if (k == 0) null else islandList[k - 1]
-                                androidx.compose.runtime.key(system ?: "all games") {
-                                    Box(Modifier.fillMaxSize().graphicsLayer { translationY = (k - iy) * gapY }) {
-                                        com.nerfherder.walkthor.ui.FrontendScreen(
-                                            roms = gamesAndShortcuts,
-                                            books = books,
-                                            coverFile = library::coverFile,
-                                            onOpenGuide = { openId = it.id },
-                                            onAddGuideFor = { game -> linkImportTo = game; host.pickGuide() },
-                                            onOpenLibrary = { openSettings() },
-                                            onOpenApps = { swapHome() },
-                                            onLinkRoms = host::pickRomFolder,
-                                            searchRequests = searchRequests,
-                                            active = activeIsland == com.nerfherder.walkthor.ui.MainTab.Games && ov == 0f && k == here && iy == here.toFloat(),
-                                            island = system,
-                                            onIslandStep = { d -> stepIsle(d) },
-                                            onOverview = { overviewAt = here; overviewOpen = true },
-                                        )
-                                        // Zoomed out: each island's name, and a ring round the one you're on.
-                                        if (ov > 0.01f) {
-                                            androidx.compose.material3.Text(
-                                                com.nerfherder.walkthor.ui.Islands.name(system).let { if (system == null) "All games" else it },
-                                                color = androidx.compose.ui.graphics.Color.White, fontSize = 46.sp, maxLines = 1, softWrap = false,
-                                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                                modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f }.graphicsLayer { alpha = ov },
-                                            )
-                                            if (k == overviewAt) Box(
-                                                Modifier.fillMaxSize().padding(8.dp).graphicsLayer { alpha = ov }
-                                                    .border(6.dp, accent, androidx.compose.foundation.shape.RoundedCornerShape(48.dp)),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            // Zoomed out: a place below the last island to add another.
-                            if (ov > 0.01f) Box(
-                                Modifier.fillMaxSize().graphicsLayer { translationY = (islandList.size + 1 - iy) * gapY; alpha = ov },
-                                contentAlignment = androidx.compose.ui.Alignment.Center,
-                            ) {
-                                Box(
-                                    Modifier.size(420.dp).border(
-                                        6.dp, if (overviewAt == islandList.size + 1) accent else androidx.compose.ui.graphics.Color(0xFF55505A),
-                                        androidx.compose.foundation.shape.CircleShape,
-                                    ),
-                                    contentAlignment = androidx.compose.ui.Alignment.Center,
-                                ) {
-                                    androidx.compose.material3.Text("+", color = androidx.compose.ui.graphics.Color(0xFF8A847A), fontSize = 200.sp)
-                                }
-                                androidx.compose.material3.Text(
-                                    "Add island", color = androidx.compose.ui.graphics.Color.White, fontSize = 46.sp, maxLines = 1, softWrap = false,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).graphicsLayer { translationY = -size.height - 24f },
-                                )
-                            }
+                            com.nerfherder.walkthor.ui.FrontendScreen(
+                        roms = gamesAndShortcuts,
+                        books = books,
+                        coverFile = library::coverFile,
+                        onOpenGuide = { openId = it.id },
+                        onAddGuideFor = { game -> linkImportTo = game; host.pickGuide() },
+                        onOpenLibrary = { openSettings() },
+                        onOpenApps = { swapHome() },
+                        onLinkRoms = host::pickRomFolder,
+                        searchRequests = searchRequests,
+                            active = activeIsland == com.nerfherder.walkthor.ui.MainTab.Games,
+                        )
                         }
                         if (at > 0.001f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - at) * gap }) {
 
@@ -1247,81 +1151,6 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         }
                         com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, onSwitch = { swapHome() }, onSettings = { openSettings() }, active = activeIsland == com.nerfherder.walkthor.ui.MainTab.Apps)
                                             }
-                    }
-                    // Zoomed out over your islands: up and down go between them, A goes in (or adds
-                    // one, below the last), X takes one away, right goes to Apps, B or Y comes back in.
-                    if (overviewOpen) {
-                        val ovFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-                        LaunchedEffect(addingIsland) { if (!addingIsland) runCatching { ovFocus.requestFocus() } }
-                        val last = islandList.size + 1
-                        fun aim(to: Int) {
-                            val t = to.coerceIn(0, last)
-                            if (t == overviewAt) return
-                            overviewAt = t
-                            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.MOVE)
-                            glideIsle(t, 450)
-                        }
-                        fun close() {
-                            overviewOpen = false
-                            if (overviewAt > islandList.size) { overviewAt = islandList.size; glideIsle(overviewAt, 450) }
-                        }
-                        BackHandler { close() }
-                        Box(
-                            Modifier.fillMaxSize()
-                                .focusRequester(ovFocus)
-                                .onPreviewKeyEvent { e ->
-                                    val k = e.nativeKeyEvent
-                                    val down = k.action == KeyEvent.ACTION_DOWN
-                                    when (k.keyCode) {
-                                        KeyEvent.KEYCODE_DPAD_UP -> { if (down) aim(overviewAt - 1); true }
-                                        KeyEvent.KEYCODE_DPAD_DOWN -> { if (down) aim(overviewAt + 1); true }
-                                        KeyEvent.KEYCODE_DPAD_RIGHT -> { if (down && k.repeatCount == 0) { close(); swapHome() }; true }
-                                        KeyEvent.KEYCODE_DPAD_LEFT -> true
-                                        KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                                            if (down && k.repeatCount == 0) {
-                                                if (overviewAt == last) addingIsland = true
-                                                else { com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB); close() }
-                                            }
-                                            true
-                                        }
-                                        KeyEvent.KEYCODE_BUTTON_X -> {
-                                            if (down && k.repeatCount == 0 && overviewAt in 1..islandList.size) {
-                                                val sys = islandList[overviewAt - 1]
-                                                com.nerfherder.walkthor.ui.Islands.remove(context, sys)
-                                                android.widget.Toast.makeText(context, "Took away the ${com.nerfherder.walkthor.ui.Islands.name(sys)} island", android.widget.Toast.LENGTH_SHORT).show()
-                                            }
-                                            true
-                                        }
-                                        KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BACK -> { if (k.action == KeyEvent.ACTION_UP) close(); true }
-                                        else -> true
-                                    }
-                                }
-                                .focusable()
-                                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { close() },
-                        ) {
-                            androidx.compose.material3.Text(
-                                "Up / down: islands  ·  A go  ·  X take away  ·  B back",
-                                color = androidx.compose.ui.graphics.Color(0xFF8A847A), fontSize = 11.sp,
-                                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 12.dp),
-                            )
-                        }
-                    }
-                    if (addingIsland) {
-                        val counts = remember(gamesAndShortcuts) {
-                            gamesAndShortcuts.filter { it.system != com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM }.groupingBy { it.system }.eachCount()
-                        }
-                        com.nerfherder.walkthor.ui.AddIsland(
-                            counts = counts,
-                            onAdd = { sys ->
-                                com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
-                                com.nerfherder.walkthor.ui.Islands.add(context, sys)
-                                addingIsland = false
-                                // Over to the new island (still zoomed out).
-                                overviewAt = com.nerfherder.walkthor.ui.Islands.list.value.size
-                                glideIsle(overviewAt, 450)
-                            },
-                            onClose = { addingIsland = false },
-                        )
                     }
                 }
                 else -> com.nerfherder.walkthor.ui.SettingsRail(
