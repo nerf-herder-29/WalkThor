@@ -98,6 +98,10 @@ fun QuietLine(
     onSearch: (() -> Unit)? = null,
     arrange: String? = null,
     onArrange: (() -> Unit)? = null,
+    /** The console island you're on (null on all your games, or Apps). */
+    place: String? = null,
+    /** Y: the map of your islands. */
+    onMap: (() -> Unit)? = null,
 ) {
     val accent = frontAccent()
     @Composable
@@ -113,7 +117,9 @@ fun QuietLine(
             Box(Modifier.padding(end = 1.dp)) { GamesIcon(if (onApps) Quiet else accent) }
             AppsIcon(if (onApps) accent else Quiet)
             KeyChip("L1"); KeyChip("R1")
+            place?.let { Text(it, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
         }
+        if (onMap != null) Item(onMap) { KeyChip("Y"); Text("Map", color = Quiet, fontSize = 10.sp) }
         if (onSearch == null && arrange == null) Box(Modifier.width(1.dp))
         if (onSearch != null) Item(onSearch) { KeyChip("SELECT"); Text("Search", color = Quiet, fontSize = 10.sp) }
         if (arrange != null && onArrange != null) Item(onArrange) { KeyChip("L3"); Text(arrange, color = Quiet, fontSize = 10.sp) }

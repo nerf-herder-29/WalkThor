@@ -440,6 +440,17 @@ fun FrontendScreen(
     active: Boolean = true,
 ) {
     val context = LocalContext.current
+    // Islands: on a console's island, just that system's games.
+    LaunchedEffect(Unit) { Islands.load(context) }
+    val island by Islands.current.collectAsState()
+    val allRoms = roms
+    val islandCounts = remember(allRoms) {
+        allRoms.filter { it.system != com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM }.groupingBy { it.system }.eachCount()
+    }
+    @Suppress("NAME_SHADOWING")
+    val roms = remember(allRoms, island) { island?.let { sys -> allRoms.filter { it.system == sys } } ?: allRoms }
+    var mapOpen by remember { mutableStateOf(false) }
+    var addingIsland by remember { mutableStateOf(false) }
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
     val art = remember { GameArt.get(context) }
@@ -688,10 +699,12 @@ fun FrontendScreen(
         }
         // Mid-launch: nothing else.
         if (launchAnim.value > 0f) return true
-        if (searching || choosingFor != null || launchError != null || menuFor != null || emulatorFor != null) return false
+        if (searching || choosingFor != null || launchError != null || menuFor != null || emulatorFor != null || mapOpen || addingIsland) return false
         // B with a search showing clears it (otherwise B is Back as usual).
         if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
             if (k.action == KeyEvent.ACTION_DOWN && query.isNotBlank()) { query = ""; bTaken = true; return true }
+            // On a console's island: B goes back to all your games.
+            if (k.action == KeyEvent.ACTION_DOWN && Islands.current.value != null) { Islands.current.value = null; selectedId = null; bTaken = true; return true }
             if (k.action == KeyEvent.ACTION_UP && bTaken) { bTaken = false; return true }
             return false
         }
@@ -718,6 +731,8 @@ fun FrontendScreen(
                     roms.isEmpty() -> onLinkRoms()
                 }
             }
+            // Y: the map of your islands.
+            KeyEvent.KEYCODE_BUTTON_Y -> if (k.repeatCount == 0) { com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB); mapOpen = true }
             KeyEvent.KEYCODE_BUTTON_X -> if (k.repeatCount == 0) rom?.let {
                 com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                 menuFor = it
@@ -759,7 +774,10 @@ fun FrontendScreen(
         if (searchRequests > searchesSeen) { searchesSeen = searchRequests; searching = true }
     }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(searching, active) { if (!searching && active) runCatching { focus.requestFocus() } }
+    // Back to the cloud after the search, the map or a game's page closes.
+    LaunchedEffect(searching, active, mapOpen, addingIsland, menuFor) {
+        if (!searching && active && !mapOpen && !addingIsland && menuFor == null) runCatching { focus.requestFocus() }
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -874,6 +892,8 @@ fun FrontendScreen(
                             onSearch = { searching = true },
                             arrange = arrange.label,
                             onArrange = { nextArrange() },
+                            place = island?.let { Islands.name(it) },
+                            onMap = { mapOpen = true },
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
                         // A game held as its disc or cartridge: where each way goes (tap one too).
@@ -899,6 +919,38 @@ fun FrontendScreen(
             }
         }
     }
+
+    // The map of your islands (Y), and adding one.
+    androidx.compose.animation.AnimatedVisibility(
+        visible = mapOpen,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)) +
+            androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(260), initialScale = 1.08f),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) +
+            androidx.compose.animation.scaleOut(androidx.compose.animation.core.tween(200), targetScale = 1.12f),
+    ) {
+        IslandMap(
+            counts = islandCounts,
+            onGo = { sys ->
+                com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+                Islands.current.value = sys; selectedId = null; query = ""; mapOpen = false
+            },
+            onApps = { mapOpen = false; Islands.current.value = null; onOpenApps() },
+            onAdd = { mapOpen = false; addingIsland = true },
+            onRemove = { sys ->
+                Islands.remove(context, sys)
+                Toast.makeText(context, "Took away the ${Islands.name(sys)} island", Toast.LENGTH_SHORT).show()
+            },
+            onClose = { mapOpen = false },
+        )
+    }
+    if (addingIsland) AddIsland(
+        counts = islandCounts,
+        onAdd = { sys ->
+            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+            Islands.add(context, sys); addingIsland = false; mapOpen = true
+        },
+        onClose = { addingIsland = false; mapOpen = true },
+    )
 
     // The game's own page: what you can do with it (fading in and out, not popping).
     var menuShown by remember { mutableStateOf<Rom?>(null) }
