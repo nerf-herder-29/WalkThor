@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
@@ -449,34 +450,38 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
             if (info == null) {
                 Text(section, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 56.sp)
                 Spacer(Modifier.height(20.dp))
-                // What's in the section, in two columns that stay inside the screen: each name on one
-                // line (shrinking to fit), as many as there's room for.
-                Row(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
-                    val names = titles.distinct().take(12).chunked(6)
-                    Column(Modifier.weight(1f)) { names.getOrNull(0)?.forEach { TitleLine(it) } }
-                    Column(Modifier.weight(1f)) { names.getOrNull(1)?.forEach { TitleLine(it) } }
+                // What's in the section, in two columns, one size, each name on one line: only as
+                // many as fit above the hint at the bottom (none run under it).
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
+                    val perColumn = (maxHeight / 40.dp).toInt().coerceIn(1, 7)
+                    val names = titles.distinct().take(perColumn * 2).chunked(perColumn)
+                    Row(Modifier.fillMaxWidth()) {
+                        Column(Modifier.weight(1f)) { names.getOrNull(0)?.forEach { TitleLine(it) } }
+                        Column(Modifier.weight(1f)) { names.getOrNull(1)?.forEach { TitleLine(it) } }
+                    }
                 }
+                Spacer(Modifier.height(16.dp))
                 Text("Touch a setting or move to it to read about it here.", color = BookColors.TextMuted, fontSize = 15.sp)
             } else {
-                // Everything fits on the screen, however long: each shrinks to fit rather than cut off.
-                FitText(
-                    info.title, max = 56f, min = 30f, maxLines = 2,
-                    color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
+                // One size for each kind of text, whatever the setting.
+                Text(
+                    info.title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
+                    fontSize = 46.sp, lineHeight = 52.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
                 // The rest of the screen down to the button hints: the description gets what's left
                 // after "Now", and shrinks to fit it.
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.fillMaxSize()) {
                         info.text?.let {
-                            Box(Modifier.weight(1f, fill = false).padding(top = 22.dp).fillMaxWidth(0.86f)) {
-                                FitText(it, max = 22f, min = 14f, color = Color(0xFFCFC8BC), lineSpacing = 1.45f)
+                            Box(Modifier.weight(1f, fill = false).padding(top = 22.dp).fillMaxWidth(0.86f).clipToBounds()) {
+                                Text(it, color = Color(0xFFCFC8BC), fontSize = 20.sp, lineHeight = 29.sp)
                             }
                         }
                         info.value?.let {
-                            FitText(
-                                "Now: $it", max = 20f, min = 14f, maxLines = 3,
-                                color = frontAccent(), fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 26.dp, bottom = 12.dp),
+                            Text(
+                                "Now: $it", color = frontAccent(), fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 3, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
                             )
                         }
                     }
@@ -490,41 +495,11 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
     }
 }
 
-/**
- * Text that shrinks (from [max] down to [min] sp) until it fits its space and line count, so
- * nothing on the top screen is cut off with "…".
- */
-@Composable
-private fun FitText(
-    text: String,
-    max: Float,
-    min: Float,
-    modifier: Modifier = Modifier,
-    maxLines: Int = Int.MAX_VALUE,
-    color: Color,
-    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
-    fontWeight: FontWeight? = null,
-    lineSpacing: Float = 1.1f,
-) {
-    var size by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableFloatStateOf(max) }
-    var ready by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(false) }
-    Text(
-        text, color = color, fontFamily = fontFamily, fontWeight = fontWeight,
-        fontSize = size.sp, lineHeight = (size * lineSpacing).sp, maxLines = maxLines,
-        overflow = if (size <= min) TextOverflow.Ellipsis else TextOverflow.Clip,
-        onTextLayout = { r ->
-            if ((r.hasVisualOverflow || r.didOverflowHeight || r.didOverflowWidth) && size > min) size = (size * 0.92f).coerceAtLeast(min)
-            else ready = true
-        },
-        modifier = modifier.drawWithContent { if (ready) drawContent() },
-    )
-}
-
 @Composable
 private fun TitleLine(text: String) {
-    FitText(
-        text, max = 19f, min = 13f, maxLines = 1, color = Color(0xFFCFC8BC),
-        modifier = Modifier.padding(vertical = 7.dp, horizontal = 0.dp).padding(end = 24.dp),
+    Text(
+        text, color = Color(0xFFCFC8BC), fontSize = 19.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.height(40.dp).padding(vertical = 7.dp).padding(end = 24.dp),
     )
 }
 

@@ -133,9 +133,9 @@ fun GameLayout(
             when (layout) {
                 GamesLayout.SHELF -> {
                     val pos by animateFloatAsState(selected.toFloat(), spring(0.86f, 300f), label = "shelf")
-                    val coverW = h * 0.42f
+                    val coverW = h * 0.36f
                     val coverH = coverW * 1.4f
-                    val floorY = h * 0.15f + coverH
+                    val floorY = 64.dp + coverH
                     val lo = (pos - 5).roundToInt().coerceAtLeast(0)
                     val hi = (pos + 5).roundToInt().coerceAtMost(count - 1)
                     // The floor's line.
@@ -180,7 +180,7 @@ fun GameLayout(
                     }
                     if (selected in 0 until count) NamePlate(
                         facts.title(selected), facts.system(selected),
-                        Modifier.align(Alignment.TopCenter).offset(y = floorY + coverH * 0.42f),
+                        Modifier.align(Alignment.TopCenter).offset(y = floorY + 26.dp),
                     )
                 }
                 GamesLayout.GRID -> {
@@ -280,7 +280,7 @@ fun GameLayout(
                     for (i in lo..hi) {
                         val d = i - pos
                         val angle = d * 0.2f
-                        val y = cy + rowH * d * 1.15f * (1f - 0.08f * abs(d)) - 30.dp
+                        val y = cy + rowH * d * 1.15f - 30.dp
                         val bend = w * 0.12f * (1f - cos(angle.coerceIn(-1.4f, 1.4f)))
                         val near = (1f - abs(d)).coerceIn(0f, 1f)
                         val alpha = (1f - 0.17f * abs(d)).coerceIn(0f, 1f)
