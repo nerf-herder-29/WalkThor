@@ -238,7 +238,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     var testNote by remember { mutableStateOf<String?>(null) }
                     fun describe(t: com.nerfherder.walkthor.BottomNotifications.Test) = when (t) {
                         com.nerfherder.walkthor.BottomNotifications.Test.SENT -> "Sent. It should drop down on the bottom screen in a moment, and not pop up on the top one"
-                        com.nerfherder.walkthor.BottomNotifications.Test.SHOWN_DIRECTLY_OFF -> "Shown straight away: the switch in Settings → General is off, so nothing went through Android"
+                        com.nerfherder.walkthor.BottomNotifications.Test.SHOWN_DIRECTLY_OFF -> "Shown straight away: the switch in Settings → Sound is off, so nothing went through Android"
                         com.nerfherder.walkthor.BottomNotifications.Test.SHOWN_DIRECTLY_NO_ACCESS -> "Shown straight away: WalkThor doesn't have notification access yet, so nothing went through Android"
                         com.nerfherder.walkthor.BottomNotifications.Test.NEEDS_PERMISSION -> "WalkThor needs permission to send notifications for the test"
                     }

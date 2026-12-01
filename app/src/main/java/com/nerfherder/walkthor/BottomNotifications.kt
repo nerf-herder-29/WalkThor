@@ -27,7 +27,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Notifications on the bottom screen (Settings → General). Android's own pop-up banners always
+ * Notifications on the bottom screen (Settings → Sound). Android's own pop-up banners always
  * appear on the top screen, over your game; with this on, WalkThor switches them off and shows
  * each notification itself, as a card that drops down from the top of the bottom screen (on the
  * top screen instead while the bottom one is off). Sounds, vibration and the notification shade

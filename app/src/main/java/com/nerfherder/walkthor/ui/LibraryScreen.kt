@@ -464,35 +464,6 @@ private fun SettingsScreen(
                         checked = lightsOn && hasLights,
                     ) { if (hasLights) { lightsOn = it; com.nerfherder.walkthor.StickLights.setOn(context, it) } }
                 }
-                SettingsGroup("Notifications") {
-                    var bottomNotes by remember { mutableStateOf(com.nerfherder.walkthor.BottomNotifications.enabled(context)) }
-                    // Notification access is given in Android's settings: checked again on coming back.
-                    var noteAccess by remember { mutableStateOf(com.nerfherder.walkthor.BottomNotifications.hasAccess(context)) }
-                    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current
-                    androidx.compose.runtime.DisposableEffect(lifecycle) {
-                        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
-                            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                                noteAccess = com.nerfherder.walkthor.BottomNotifications.hasAccess(context)
-                                com.nerfherder.walkthor.BottomNotifications.apply(context)
-                            }
-                        }
-                        lifecycle.lifecycle.addObserver(obs)
-                        onDispose { lifecycle.lifecycle.removeObserver(obs) }
-                    }
-                    SettingSwitch(
-                        "Notifications on the bottom screen",
-                        when {
-                            bottomNotes && !noteAccess -> "Needs notification access for WalkThor: tap to allow it"
-                            else -> "Android's pop-ups drop down on the bottom screen instead of over your game. Needs Force SELinux off. Switch it off before uninstalling WalkThor"
-                        },
-                        checked = bottomNotes,
-                        divider = false,
-                    ) { on ->
-                        if (on && bottomNotes && !noteAccess) com.nerfherder.walkthor.BottomNotifications.openAccess(context)
-                        bottomNotes = on
-                        com.nerfherder.walkthor.BottomNotifications.setEnabled(context, on)
-                    }
-                }
                 SettingsGroup("If Android closes WalkThor") {
                     var reopen by remember { mutableStateOf(com.nerfherder.walkthor.Revive.enabled(context)) }
                     SettingSwitch(
@@ -820,53 +791,6 @@ private fun SettingsScreen(
                             checked = topMotion,
                         ) { com.nerfherder.walkthor.ui.Frontend.setTopMotion(context, it) }
                     }
-                    var uiSounds by remember { mutableStateOf(com.nerfherder.walkthor.data.UiSounds.enabled(context)) }
-                    SettingSwitch(
-                        "Sounds",
-                        "Soft taps as you move between games, a soft note when you change tabs or pick something, and a gentle swell when a game starts",
-                        checked = uiSounds,
-                    ) { uiSounds = it; com.nerfherder.walkthor.data.UiSounds.setEnabled(context, it) }
-                    // Background music on your games.
-                    val music = com.nerfherder.walkthor.data.MenuMusic
-                    LaunchedEffect(Unit) { music.load(context) }
-                    val musicFolder by music.folder.collectAsState()
-                    val musicOn by music.on.collectAsState()
-                    val musicVolume by music.volume.collectAsState()
-                    val tracks by androidx.compose.runtime.produceState<Int?>(null, musicFolder) {
-                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { music.count(context) }.getOrNull() }
-                    }
-                    SettingSwitch(
-                        "Background music",
-                        when {
-                            musicFolder == null -> "WalkThor’s own soft lo-fi while your games are on screen. Stops when a game starts or another app plays music"
-                            tracks == 0 -> "No music files found in your folder, so WalkThor’s own music plays"
-                            tracks != null -> "$tracks tracks from your folder, shuffled. Stops when a game starts or another app plays music"
-                            else -> "Reading your music…"
-                        },
-                        checked = musicOn,
-                    ) { want -> music.setOn(context, want) }
-                    if (musicOn) SettingRow(
-                        "Volume",
-                        "How loud the music plays",
-                        value = "${(musicVolume * 100).toInt()}%",
-                        buttons = {
-                            listOf("Quiet" to 0.2f, "Medium" to 0.4f, "Loud" to 0.7f).forEach { (label, v) ->
-                                PillButton(label, quiet = kotlin.math.abs(musicVolume - v) > 0.05f) { music.setVolume(context, v) }
-                            }
-                        },
-                    )
-                    SettingRow(
-                        "Your own music",
-                        if (musicFolder == null) "Play a folder of your music instead, or a theme’s music folder (such as one of Cocoon’s themes)" else "Plays instead of WalkThor’s own music",
-                        buttons = {
-                            if (musicFolder != null) {
-                                PillButton("Change") { actions.onLinkMusic() }
-                                PillButton("Unlink", quiet = true) { music.unlink(context) }
-                            } else {
-                                PillButton("Link…") { actions.onLinkMusic() }
-                            }
-                        },
-                    )
                 }
                 SettingsNote("Pictures for your games (icons, heroes, logos) are on the Artwork tab.")
             }
@@ -1008,6 +932,85 @@ private fun SettingsScreen(
                 }
                 problem?.let { SettingsNote(it) }
                 SettingsNote("For everything the Thor plays: games, emulators, music. It stays set after a restart. A few apps play sound in a way it doesn’t reach. Turn the boost down if the speakers sound strained.")
+                SettingsGroup("WalkThor’s sounds and music") {
+                    var uiSounds by remember { mutableStateOf(com.nerfherder.walkthor.data.UiSounds.enabled(context)) }
+                    SettingSwitch(
+                        "Sounds",
+                        "Soft taps as you move between games, a soft note when you change tabs or pick something, and a gentle swell when a game starts",
+                        checked = uiSounds,
+                        divider = false,
+                    ) { uiSounds = it; com.nerfherder.walkthor.data.UiSounds.setEnabled(context, it) }
+                    // Background music on your games.
+                    val music = com.nerfherder.walkthor.data.MenuMusic
+                    LaunchedEffect(Unit) { music.load(context) }
+                    val musicFolder by music.folder.collectAsState()
+                    val musicOn by music.on.collectAsState()
+                    val musicVolume by music.volume.collectAsState()
+                    val tracks by androidx.compose.runtime.produceState<Int?>(null, musicFolder) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { music.count(context) }.getOrNull() }
+                    }
+                    SettingSwitch(
+                        "Background music",
+                        when {
+                            musicFolder == null -> "WalkThor’s own soft lo-fi while your games are on screen. Stops when a game starts or another app plays music"
+                            tracks == 0 -> "No music files found in your folder, so WalkThor’s own music plays"
+                            tracks != null -> "$tracks tracks from your folder, shuffled. Stops when a game starts or another app plays music"
+                            else -> "Reading your music…"
+                        },
+                        checked = musicOn,
+                    ) { want -> music.setOn(context, want) }
+                    if (musicOn) SettingRow(
+                        "Volume",
+                        "How loud the music plays",
+                        value = "${(musicVolume * 100).toInt()}%",
+                        buttons = {
+                            listOf("Quiet" to 0.2f, "Medium" to 0.4f, "Loud" to 0.7f).forEach { (label, v) ->
+                                PillButton(label, quiet = kotlin.math.abs(musicVolume - v) > 0.05f) { music.setVolume(context, v) }
+                            }
+                        },
+                    )
+                    SettingRow(
+                        "Your own music",
+                        if (musicFolder == null) "Play a folder of your music instead, or a theme’s music folder (such as one of Cocoon’s themes)" else "Plays instead of WalkThor’s own music",
+                        buttons = {
+                            if (musicFolder != null) {
+                                PillButton("Change") { actions.onLinkMusic() }
+                                PillButton("Unlink", quiet = true) { music.unlink(context) }
+                            } else {
+                                PillButton("Link…") { actions.onLinkMusic() }
+                            }
+                        },
+                    )
+                }
+                SettingsGroup("Notifications") {
+                    var bottomNotes by remember { mutableStateOf(com.nerfherder.walkthor.BottomNotifications.enabled(context)) }
+                    // Notification access is given in Android's settings: checked again on coming back.
+                    var noteAccess by remember { mutableStateOf(com.nerfherder.walkthor.BottomNotifications.hasAccess(context)) }
+                    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current
+                    androidx.compose.runtime.DisposableEffect(lifecycle) {
+                        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+                            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                                noteAccess = com.nerfherder.walkthor.BottomNotifications.hasAccess(context)
+                                com.nerfherder.walkthor.BottomNotifications.apply(context)
+                            }
+                        }
+                        lifecycle.lifecycle.addObserver(obs)
+                        onDispose { lifecycle.lifecycle.removeObserver(obs) }
+                    }
+                    SettingSwitch(
+                        "Notifications on the bottom screen",
+                        when {
+                            bottomNotes && !noteAccess -> "Needs notification access for WalkThor: tap to allow it"
+                            else -> "Android's pop-ups drop down on the bottom screen instead of over your game. Needs Force SELinux off. Switch it off before uninstalling WalkThor"
+                        },
+                        checked = bottomNotes,
+                        divider = false,
+                    ) { on ->
+                        if (on && bottomNotes && !noteAccess) com.nerfherder.walkthor.BottomNotifications.openAccess(context)
+                        bottomNotes = on
+                        com.nerfherder.walkthor.BottomNotifications.setEnabled(context, on)
+                    }
+                }
             }
             SettingsSection.SPEED -> {
                 var level by remember { mutableStateOf(com.nerfherder.walkthor.Underclock.level(context)) }
