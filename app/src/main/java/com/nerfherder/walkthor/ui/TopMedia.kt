@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -168,28 +169,65 @@ fun GameCase(cover: Uri?, title: String, system: String, modifier: Modifier = Mo
     }
 }
 
-/** A disc with the cover printed on it, turned [angle] degrees. */
+/**
+ * A disc with the cover printed on it, turned [angle] degrees, made like a real one: a thin clear
+ * edge with a silver rim round the printed label, and in the middle the shiny data ring, the clear
+ * hub with its raised stacking ring, and the hole.
+ */
 @Composable
 fun GameDisc(cover: Uri?, title: String, size: Dp, angle: Float, modifier: Modifier = Modifier) {
     Box(modifier.size(size).graphicsLayer { rotationZ = angle }.shadow(24.dp, CircleShape).clip(CircleShape)) {
-        CoverArt(cover, title, Modifier.fillMaxSize())
+        // The silver underside shows at the clear edge and through the middle.
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(this.size.width / 2, this.size.height / 2)
-            val r = this.size.width / 2
-            // The disc's rainbow sheen, then the clear middle, the ring and the hole.
             drawCircle(
                 Brush.sweepGradient(
                     listOf(
-                        Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent, Color.Transparent,
-                        Color(0x38B4DCFF), Color.Transparent, Color.Transparent,
+                        Color(0xFFB8BCC8), Color(0xFFE9ECF2), Color(0xFF9EA3B0), Color(0xFFD9E4F0),
+                        Color(0xFFB8BCC8), Color(0xFFF0E6D8), Color(0xFFA9AEBB), Color(0xFFB8BCC8),
+                    ),
+                    center = c,
+                ),
+                center = c,
+            )
+        }
+        // The printed label: the cover, inside the clear edge, with a hole cut for the middle.
+        Box(
+            Modifier.fillMaxSize().padding(size * 0.018f).clip(CircleShape)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawCircle(Color.Black, radius = this.size.width / 2 * 0.37f, blendMode = BlendMode.Clear)
+                },
+        ) { CoverArt(cover, title, Modifier.fillMaxSize()) }
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(this.size.width / 2, this.size.height / 2)
+            val r = this.size.width / 2
+            val px = 1.dp.toPx()
+            // A faint rainbow sheen over the whole face.
+            drawCircle(
+                Brush.sweepGradient(
+                    listOf(
+                        Color.Transparent, Color.White.copy(alpha = 0.22f), Color.Transparent, Color.Transparent,
+                        Color(0x30B4DCFF), Color.Transparent, Color(0x22FFD9B4), Color.Transparent,
                     ),
                     center = c,
                 ),
                 radius = r, center = c,
             )
-            drawCircle(Color.White.copy(alpha = 0.35f), radius = r * 0.32f, center = c)
-            drawCircle(Color(0xFFC9C3D6), radius = r * 0.12f, center = c)
+            // The outline: the clear edge's rim, dark outside and catching the light inside.
+            drawCircle(Color.Black.copy(alpha = 0.55f), radius = r - px * 0.75f, center = c, style = Stroke(px * 1.5f))
+            drawCircle(Color.White.copy(alpha = 0.5f), radius = r - px * 2.2f, center = c, style = Stroke(px))
+            // Where the label ends, a fine line.
+            drawCircle(Color.Black.copy(alpha = 0.35f), radius = r * 0.982f, center = c, style = Stroke(px))
+            drawCircle(Color.Black.copy(alpha = 0.35f), radius = r * 0.37f * 0.982f, center = c, style = Stroke(px))
+            // The middle: the mirror band, the clear hub with its stacking ring, then the hole.
+            drawCircle(Color.Black.copy(alpha = 0.18f), radius = r * 0.27f, center = c, style = Stroke(px))
+            drawCircle(Color(0x99DADDE6), radius = r * 0.24f, center = c)
+            drawCircle(Color.White.copy(alpha = 0.55f), radius = r * 0.195f, center = c, style = Stroke(px * 2.5f))
+            drawCircle(Color.Black.copy(alpha = 0.25f), radius = r * 0.17f, center = c, style = Stroke(px))
             drawCircle(Color(0xFF0C0B0E), radius = r * 0.085f, center = c)
+            drawCircle(Color.Black.copy(alpha = 0.5f), radius = r * 0.085f, center = c, style = Stroke(px * 1.5f))
         }
     }
 }
