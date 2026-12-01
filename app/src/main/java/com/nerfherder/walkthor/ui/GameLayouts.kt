@@ -152,14 +152,15 @@ fun GameLayout(
                         val scale = 1f - 0.22f * abs(near)
                         val fade = (1f - 0.12f * (abs(d) - 1f).coerceAtLeast(0f)).coerceIn(0.2f, 1f)
                         val isSel = i == selected
-                        fun Modifier.place(mirror: Boolean) = offset(x, if (mirror) floorY + 8.dp else floorY - coverH)
+                        // Both turn about the bottom edge; the reflection flips there, so it hangs below the floor.
+                        fun Modifier.place(mirror: Boolean) = offset(x, if (mirror) floorY + 6.dp - coverH else floorY - coverH)
                             .size(coverW, coverH)
                             .graphicsLayer {
                                 rotationY = turn
                                 scaleX = scale; scaleY = if (mirror) -scale else scale
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, if (mirror) 0f else 1f)
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
                                 cameraDistance = 12f * density
-                                alpha = if (mirror) 0.22f * fade else fade
+                                alpha = if (mirror) 0.3f * fade else fade
                                 if (mirror) compositingStrategy = CompositingStrategy.Offscreen
                             }
                         // Its reflection in the floor, fading out.
