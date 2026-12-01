@@ -199,7 +199,11 @@ fun GameDisc(cover: Uri?, title: String, size: Dp, angle: Float, modifier: Modif
                     drawContent()
                     drawCircle(Color.Black, radius = this.size.width / 2 * 0.37f, blendMode = BlendMode.Clear)
                 },
-        ) { CoverArt(cover, title, Modifier.fillMaxSize()) }
+        ) {
+            // No cover: the stand-in without its name (a name running off the round edge looks wrong).
+            if (cover == null) PlaceholderArt(title, Modifier.fillMaxSize(), showTitle = false)
+            else CoverArt(cover, title, Modifier.fillMaxSize())
+        }
         Canvas(Modifier.fillMaxSize()) {
             val c = Offset(this.size.width / 2, this.size.height / 2)
             val r = this.size.width / 2
