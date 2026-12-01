@@ -320,6 +320,45 @@ private fun RealMedia(picture: Uri, modifier: Modifier) {
     )
 }
 
+/**
+ * A games's disc, cartridge or card, still: the real one when there's a picture of it, otherwise
+ * one made from the cover. [size] is a disc's width, or a cartridge's.
+ */
+@Composable
+fun MediaPiece(media: Media, cover: Uri?, title: String, picture: Uri?, size: Dp, system: String, modifier: Modifier = Modifier) {
+    when (media) {
+        Media.DISC ->
+            if (picture != null) RealMedia(picture, modifier.size(size))
+            else GameDisc(cover, title, size, 0f, modifier)
+        Media.CART, Media.CARD -> {
+            val card = media == Media.CARD
+            if (picture != null) RealMedia(picture, modifier.size(size))
+            else GameCart(cover, title, if (card) size * 0.72f else size, card, modifier, system)
+        }
+    }
+}
+
+/** A disc or cartridge's height for [MediaPiece] at [size]. */
+fun mediaHeight(media: Media, size: Dp): Dp = when (media) {
+    Media.DISC -> size
+    Media.CART -> size / 1.55f
+    Media.CARD -> size * 0.72f / 0.8f
+}
+
+/**
+ * Pressing A on a game (when you choose its screen each time): its disc or cartridge slides out
+ * from behind the cover on the top screen and falls, through the gap, onto the middle of the
+ * bottom screen, where it waits for up or down. Both screens play their half of this, in seconds:
+ */
+const val DROP_MS = 1800
+internal const val DROP_SLIDE = 0.5f
+internal const val DROP_OFF_TOP = 1.0f
+internal const val DROP_IN = 1.3f
+internal const val DROP_LANDED = 1.8f
+
+internal fun dropRamp(x: Float, a: Float, b: Float) = ((x - a) / (b - a)).coerceIn(0f, 1f)
+internal fun dropOut(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
+
 /** Launch timing shared by both screens: the whole launch, before the game starts. */
 const val LAUNCH_MS = 2000
 

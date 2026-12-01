@@ -1049,6 +1049,66 @@ class StoreScreenshots {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun checktop_cart() {
+        val rom = frontendRoms()[1]
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
+        com.nerfherder.walkthor.ui.Frontend.dropping.value = null
+        content {
+            com.nerfherder.walkthor.ui.TopSpotlight(
+                com.nerfherder.walkthor.ui.Spotlight(
+                    rom = rom, system = "Game Boy Advance", hero = null, cover = null,
+                    description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out.",
+                    lastPlayed = "yesterday", playTime = "12 h 40 m", guide = null, favorite = false,
+                ),
+            )
+        }
+        settle()
+        shot("check-top-cart")
+        com.nerfherder.walkthor.ui.Frontend.dropping.value = null
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun checktop_drop_slide() {
+        val rom = frontendRoms()[0]
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
+        com.nerfherder.walkthor.ui.Frontend.dropping.value = 0.2f
+        content {
+            com.nerfherder.walkthor.ui.TopSpotlight(
+                com.nerfherder.walkthor.ui.Spotlight(
+                    rom = rom, system = "Game Boy Advance", hero = null, cover = null,
+                    description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out.",
+                    lastPlayed = "yesterday", playTime = "12 h 40 m", guide = null, favorite = false,
+                ),
+            )
+        }
+        settle()
+        shot("check-top-drop-slide")
+        com.nerfherder.walkthor.ui.Frontend.dropping.value = null
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun checktop_drop_fall() {
+        val rom = frontendRoms()[1]
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
+        com.nerfherder.walkthor.ui.Frontend.dropping.value = 0.42f
+        content {
+            com.nerfherder.walkthor.ui.TopSpotlight(
+                com.nerfherder.walkthor.ui.Spotlight(
+                    rom = rom, system = "Game Boy Advance", hero = null, cover = null,
+                    description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out.",
+                    lastPlayed = "yesterday", playTime = "12 h 40 m", guide = null, favorite = false,
+                ),
+            )
+        }
+        settle()
+        shot("check-top-drop-fall")
+        com.nerfherder.walkthor.ui.Frontend.dropping.value = null
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun settingsTopLong() {
         content {
             com.nerfherder.walkthor.ui.SettingsExplainer(

@@ -128,6 +128,8 @@ object Frontend {
     val spotlight = MutableStateFlow<Spotlight?>(null)
     /** 0–1 while a game is launching (the top screen sweeps and fades along), else null. */
     val launching = MutableStateFlow<Float?>(null)
+    /** A game's disc or cartridge on its way down to the bottom screen: [DROP_MS]'s progress, 0 to 1. */
+    val dropping = MutableStateFlow<Float?>(null)
 
     private fun prefs(c: Context) = c.getSharedPreferences("frontend", Context.MODE_PRIVATE)
     private val _enabled = MutableStateFlow<Boolean?>(null)
@@ -508,6 +510,10 @@ fun FrontendScreen(
     var goingUp by remember { mutableStateOf(false) }
     var launchDown by remember { mutableStateOf(false) }
     LaunchedEffect(launchAnim.value) { Frontend.launching.value = launchAnim.value.takeIf { it > 0f && goingUp } }
+    /** The game whose disc or cartridge came down from the top screen (and waits, or goes on from here). */
+    var dropped by remember { mutableStateOf<Rom?>(null) }
+    val dropAnim = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(dropAnim.value, dropped) { Frontend.dropping.value = dropAnim.value.takeIf { dropped != null } }
     /** The game whose options are open (X, or a long press). */
     var menuFor by remember { mutableStateOf<Rom?>(null) }
     LaunchedEffect(Unit) { GamesWhere.load(context) }
@@ -574,6 +580,9 @@ fun FrontendScreen(
     /** Back to rest after a launch (or a held game put back). */
     suspend fun settle() {
         launchAnim.snapTo(0f)
+        dropped = null
+        dropAnim.snapTo(0f)
+        Frontend.dropping.value = null
         goingUp = false
         launchDown = false
         Frontend.launching.value = null
@@ -585,6 +594,8 @@ fun FrontendScreen(
         launchDown = false
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         scope.launch {
+            // Down from the top screen: it goes on from where it waits (the cloud's held point).
+            if (dropped != null) { dropAnim.snapTo(1f); launchAnim.snapTo(HOLD_AT) }
             val left = ((1f - launchAnim.value) * LAUNCH_MS).toInt().coerceAtLeast(1)
             launchAnim.animateTo(1f, androidx.compose.animation.core.tween(left, easing = androidx.compose.animation.core.LinearEasing))
             val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.topDisplay(context) }.getOrNull())
@@ -605,6 +616,7 @@ fun FrontendScreen(
         launchDown = true
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         scope.launch {
+            if (dropped != null) { dropAnim.snapTo(1f); launchAnim.snapTo(HOLD_AT) }
             val to = 0.36f
             val left = ((to - launchAnim.value) * LAUNCH_MS).toInt().coerceAtLeast(1)
             launchAnim.animateTo(to, androidx.compose.animation.core.tween(left, easing = androidx.compose.animation.core.LinearEasing))
@@ -620,6 +632,15 @@ fun FrontendScreen(
         goingUp = false
         launchDown = false
         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+        // With a disc or cartridge: it comes down from the top screen to wait in the middle here.
+        if (mediaFor(rom.system) != null) {
+            dropped = rom
+            scope.launch {
+                dropAnim.snapTo(0f)
+                dropAnim.animateTo(1f, androidx.compose.animation.core.tween(DROP_MS, easing = androidx.compose.animation.core.LinearEasing))
+            }
+            return
+        }
         scope.launch {
             launchAnim.snapTo(0f)
             launchAnim.animateTo(HOLD_AT, androidx.compose.animation.core.tween((HOLD_AT * LAUNCH_MS).toInt()))
@@ -627,6 +648,14 @@ fun FrontendScreen(
     }
     fun putBack() {
         holding = null
+        // Back up into its case on the top screen.
+        if (dropped != null) {
+            scope.launch {
+                dropAnim.animateTo(0f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.LinearEasing))
+                settle()
+            }
+            return
+        }
         scope.launch {
             launchAnim.animateTo(0f, androidx.compose.animation.core.tween(220))
             settle()
@@ -684,6 +713,8 @@ fun FrontendScreen(
         }
         // A game held as its disc or cartridge: up (or A) for the top screen, down for the bottom, B puts it back.
         holding?.let { r ->
+            // Still coming down from the top screen: wait for it to land.
+            if (dropped != null && dropAnim.isRunning) return true
             if (k.action == KeyEvent.ACTION_DOWN && k.repeatCount == 0) when (k.keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> sendUp(r)
                 KeyEvent.KEYCODE_DPAD_DOWN -> sendDown(r)
@@ -858,7 +889,7 @@ fun FrontendScreen(
                             onActivate = { shown.getOrNull(it)?.let(::play) },
                             onLongPress = { i -> shown.getOrNull(i)?.let { menuFor = it } },
                             ring = ring,
-                            launching = launchAnim.value.takeIf { it > 0f },
+                            launching = launchAnim.value.takeIf { it > 0f && dropped == null },
                             liftDown = launchDown,
                             launchPiece = launchPiece,
                         ) { i ->
@@ -882,7 +913,7 @@ fun FrontendScreen(
                             onActivate = { shown.getOrNull(it)?.let(::play) },
                             onLongPress = { i -> shown.getOrNull(i)?.let { menuFor = it } },
                             ring = ring,
-                            launching = launchAnim.value.takeIf { it > 0f },
+                            launching = launchAnim.value.takeIf { it > 0f && dropped == null },
                             // The chosen game's disc, cartridge or card lifts off for the top screen.
                             liftOff = true,
                             liftDown = launchDown,
@@ -914,6 +945,15 @@ fun FrontendScreen(
                             onArrange = { nextArrange() },
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
+                        dropped?.let { dr ->
+                            val m = mediaFor(dr.system)
+                            if (m != null) DroppedPiece(
+                                dr, m,
+                                cover = remember(dr.id, artVersion) { art.picture(dr, GameArt.Kind.COVER) },
+                                picture = remember(dr.id, artVersion) { art.picture(dr, GameArt.Kind.MEDIA) },
+                                drop = { dropAnim.value }, launch = { launchAnim.value }, down = launchDown,
+                            )
+                        }
                         // A game held as its disc or cartridge: where each way goes (tap one too).
                         if (holding != null) {
                             val accent = frontAccent()
@@ -1243,36 +1283,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
 private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spotlight, media: Media?, r: Float, t: () -> Float) {
     // Darker, so the words read over any picture.
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = r }.background(Brush.verticalGradient(0f to Color(0x4D08080A), 1f to Color(0xD908080A))))
-    if (media != null) {
-        val place = Modifier.align(Alignment.CenterStart).padding(start = 55.dp, top = 56.dp).fillMaxHeight(0.64f)
-        // Its reflection in the glossy floor below: the same case, upside down just under it,
-        // fading out as it goes down.
-        GameCase(
-            spot.cover, spot.rom.title, spot.rom.system,
-            place
-                .graphicsLayer {
-                    alpha = r * 0.32f
-                    translationX = (1f - r) * -40.dp.toPx()
-                    translationY = size.height + 6.dp.toPx()
-                    scaleY = -1f
-                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
-                }
-                .drawWithContent {
-                    drawContent()
-                    // Upside down, so the case's foot is this layer's bottom: keep that, fade the rest.
-                    drawRect(
-                        Brush.verticalGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 1f to Color.Black),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                    )
-                },
-            t = t,
-        )
-        GameCase(
-            spot.cover, spot.rom.title, spot.rom.system,
-            place.graphicsLayer { alpha = r; translationX = (1f - r) * -40.dp.toPx() },
-            t = t,
-        )
-    }
+    if (media != null) CoverAndMedia(spot, media, r, t)
     Column(
         Modifier.align(if (media != null) Alignment.TopEnd else Alignment.TopCenter)
             .padding(top = 34.dp, end = if (media != null) 55.dp else 0.dp)
@@ -1500,4 +1511,123 @@ object GamesWhere {
     fun load(c: Context) { choice.value = prefs(c).getString("where", ASK) ?: ASK }
     fun set(c: Context, v: String) { prefs(c).edit().putString("where", v).apply(); choice.value = v }
     fun label(v: String) = when (v) { ASK -> "Ask each time"; BOTTOM -> "Bottom screen"; else -> "Top screen" }
+}
+
+/**
+ * The bottom screen's half of the drop: the game's disc or cartridge falls in from the top edge,
+ * lands in the middle with a bounce (your games dimming behind), and waits, floating a little;
+ * then lifts off the top edge for the top screen, or falls off the bottom for this one.
+ */
+@Composable
+private fun DroppedPiece(rom: Rom, media: Media, cover: android.net.Uri?, picture: android.net.Uri?, drop: () -> Float, launch: () -> Float, down: Boolean) {
+    val float = androidx.compose.animation.core.rememberInfiniteTransition(label = "wait").animateFloat(
+        0f, (2 * Math.PI).toFloat(),
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1600, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "float",
+    )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val boxH = maxHeight
+        val size = if (media == Media.DISC) maxHeight * 0.52f else minOf(maxHeight * 0.62f, maxWidth * 0.5f)
+        val pieceH = mediaHeight(media, size)
+        // Your games dim as it comes down.
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.6f * dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }.background(Color.Black))
+        MediaPiece(
+            media, cover, rom.title, picture, size, rom.system,
+            Modifier.align(Alignment.Center).graphicsLayer {
+                val s = drop() * DROP_MS / 1000f
+                val l = launch()
+                val enter = dropRamp(s, DROP_OFF_TOP, DROP_IN)
+                val land = dropRamp(s, DROP_IN, DROP_LANDED)
+                val rise = dropRamp(l, 0.128f, 0.328f).let { it * it * it }
+                val away = boxH.toPx() / 2f + pieceH.toPx()
+                var y = -away * (1f - enter)
+                y -= 26.dp.toPx() * kotlin.math.sin(land * Math.PI.toFloat()) * (1f - land)
+                val waiting = land >= 1f && l == 0f
+                if (waiting) y += 5.dp.toPx() * kotlin.math.sin(float.value)
+                if (rise > 0f) y += if (down) away * rise else -away * rise
+                translationY = y
+                val sc = 0.9f + 0.1f * dropOut(land)
+                scaleX = sc; scaleY = sc
+                rotationZ = if (media == Media.DISC) {
+                    720f + 140f * enter + 60f * dropOut(land) + 400f * rise
+                } else {
+                    val r = if (land <= 0f) -38f + 26f * enter
+                    else -12f * (1f - land) * kotlin.math.cos(land * 3f * Math.PI.toFloat())
+                    r + (if (waiting) 1.5f * kotlin.math.sin(float.value * 0.75f) else 0f) + (if (down) -14f else 6f) * rise
+                }
+                alpha = if (s < DROP_OFF_TOP) 0f else 1f
+            },
+        )
+    }
+}
+
+/**
+ * The top screen's game: its cover straight on, with a soft reflection under it, and its disc or
+ * cartridge peeking out from behind. Pressing A (when you choose the screen each time) slides
+ * that out and drops it off the bottom edge, down to the bottom screen ([Frontend.dropping]).
+ */
+@Composable
+private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Float) {
+    val dropping by Frontend.dropping.collectAsState()
+    // Mid-drop it's all there, even if you pressed A before it had faded in.
+    val a = if (dropping != null) 1f else r
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val screenW = maxWidth
+        val screenH = maxHeight
+        val coverH = (screenH - 56.dp) * 0.64f
+        val coverW = coverH * 0.7f
+        val coverTop = screenH / 2 + 28.dp - coverH / 2
+        val coverLeft = 55.dp
+        val size = if (media == Media.DISC) coverH * 0.84f else coverW * 1.05f
+        val pieceH = mediaHeight(media, size)
+        // Its resting place: behind the cover, its right side showing.
+        val restX = coverLeft + coverW / 2 + coverW * (if (media == Media.DISC) 0.42f else 0.45f)
+        val restY = coverTop + coverH / 2 - (if (media == Media.DISC) 0.dp else coverH * 0.08f)
+        MediaPiece(
+            media, spot.cover, spot.rom.title, spot.media, size, spot.rom.system,
+            Modifier.offset(restX - size / 2, restY - pieceH / 2).graphicsLayer {
+                val s = (dropping ?: 0f) * DROP_MS / 1000f
+                val slide = dropOut(dropRamp(s, 0f, DROP_SLIDE))
+                val fall = dropRamp(s, DROP_SLIDE, DROP_OFF_TOP)
+                var x = coverW.toPx() * 0.75f * slide
+                // Falling: it heads for the middle (over the bottom screen), faster and faster.
+                x += (screenW.toPx() / 2f - (restX.toPx() + x)) * dropOut(fall)
+                translationX = x
+                translationY = (screenH - restY + pieceH).toPx() * fall * fall
+                rotationZ = if (media == Media.DISC) 200f * slide + 520f * fall
+                else -8f * slide + 30f * kotlin.math.sin(fall * 1.5f * Math.PI.toFloat())
+                alpha = if (s >= DROP_OFF_TOP) 0f else a
+                translationX += (1f - a) * -40.dp.toPx()
+            },
+        )
+        val shape = RoundedCornerShape(10.dp)
+        val place = Modifier.offset(coverLeft, coverTop).size(coverW, coverH)
+        // Its reflection in the glossy floor: the cover upside down just under it, fading out.
+        Box(
+            place
+                .graphicsLayer {
+                    alpha = a * 0.3f
+                    translationX = (1f - a) * -40.dp.toPx()
+                    translationY = size.height + 6.dp.toPx()
+                    scaleY = -1f
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        Brush.verticalGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 1f to Color.Black),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                }
+                .clip(shape),
+        ) { CoverArt(spot.cover, spot.rom.title, Modifier.fillMaxSize()) }
+        Box(
+            place.graphicsLayer { alpha = a; translationX = (1f - a) * -40.dp.toPx() }
+                .shadow(30.dp, shape).clip(shape),
+        ) {
+            CoverArt(spot.cover, spot.rom.title, Modifier.fillMaxSize())
+            // A little gloss across the front.
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(0f to Color.White.copy(alpha = 0.14f), 0.3f to Color.Transparent)))
+        }
+    }
 }
