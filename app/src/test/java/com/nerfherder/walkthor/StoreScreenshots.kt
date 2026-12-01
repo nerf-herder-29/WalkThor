@@ -1207,8 +1207,13 @@ class StoreScreenshots {
         Thread.sleep(600)
         sampleUpdates()
         settle()
+        // Only installed emulators show: give one of those an update.
+        com.nerfherder.walkthor.data.Updates.entries.value = com.nerfherder.walkthor.data.Updates.entries.value.map {
+            if (it.name == "GameNative") it.copy(latest = "0.9.3", state = com.nerfherder.walkthor.data.Updates.State.UPDATE, notes = "Faster shader building and better controller hot-plugging.") else it
+        }
+        settle()
         shot("check-updates-cards")
-        compose.onNodeWithText("Eden").performScrollTo().performClick()
+        compose.onAllNodesWithText("GameNative", substring = true).onFirst().performClick()
         settle()
         shot("check-updates-details")
     }
