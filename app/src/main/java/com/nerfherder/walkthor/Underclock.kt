@@ -29,10 +29,48 @@ object Underclock {
             return speeds.filter { it <= goal }.maxOrNull() ?: goal
         }
         fun now(): Long? = runCatching { File(policy, "scaling_max_freq").readText().trim().toLong() }.getOrNull()
-        val name: String get() = when {
-            cores <= 1 -> "Prime core"
-            else -> "$cores cores"
+        /** The cores' real names, e.g. "Cortex-X3 (prime core)", from what the chip reports. */
+        val name: String get() {
+            val ids = runCatching { File(policy, "related_cpus").readText().trim().split(Regex("\\s+")).mapNotNull { it.toIntOrNull() } }.getOrDefault(emptyList())
+            val models = ids.mapNotNull { coreModels[it] }.distinct()
+            val role = when {
+                cores <= 1 -> "prime core"
+                policy == firstPolicy -> "$cores efficiency cores"
+                else -> "$cores performance cores"
+            }
+            return if (models.isEmpty()) role.replaceFirstChar { it.uppercase() }
+            else models.joinToString(" and ") + " ($role)"
         }
+    }
+
+    private val firstPolicy: File? by lazy {
+        File("/sys/devices/system/cpu/cpufreq").listFiles { f -> f.name.startsWith("policy") }?.minByOrNull { it.name.removePrefix("policy").toIntOrNull() ?: 0 }
+    }
+
+    /** Each core's model (Arm's part numbers in /proc/cpuinfo), by core number. */
+    private val coreModels: Map<Int, String> by lazy {
+        val parts = mapOf(
+            "0xd46" to "Cortex-A510", "0xd80" to "Cortex-A520", "0xd4d" to "Cortex-A715", "0xd47" to "Cortex-A710",
+            "0xd81" to "Cortex-A720", "0xd4e" to "Cortex-X3", "0xd48" to "Cortex-X2", "0xd82" to "Cortex-X4",
+            "0xd05" to "Cortex-A55", "0xd0d" to "Cortex-A77", "0xd41" to "Cortex-A78", "0xd44" to "Cortex-X1",
+        )
+        val out = mutableMapOf<Int, String>()
+        var core = -1
+        runCatching {
+            File("/proc/cpuinfo").forEachLine { l ->
+                when {
+                    l.startsWith("processor") -> core = l.substringAfter(':').trim().toIntOrNull() ?: -1
+                    l.startsWith("CPU part") && core >= 0 -> parts[l.substringAfter(':').trim().lowercase()]?.let { out[core] = it }
+                }
+            }
+        }
+        out
+    }
+
+    /** The highest top-speed limit set now (kHz), for the Stats tab; null when off or unreadable. */
+    fun limitNow(c: Context): Long? {
+        if (level(c) == Level.OFF) return null
+        return clusters().mapNotNull { it.now() }.maxOrNull()
     }
 
     private fun prefs(c: Context) = c.getSharedPreferences("underclock", Context.MODE_PRIVATE)

@@ -86,6 +86,9 @@ data class StatsSnapshot(
     val memFree: Long,
     val memTotal: Long,
     val cpuGhz: Float?,
+    /** The CPU underclock's highest limit now (GHz) and its level, when it's on. */
+    val cpuLimitGhz: Float? = null,
+    val cpuLimitLevel: String? = null,
     /** The hottest CPU and GPU sensors, °C, and how hard the fan is running, 0–100 %. */
     val cpuTempC: Float? = null,
     val gpuTempC: Float? = null,
@@ -172,6 +175,8 @@ object StatsReader {
             memFree = mem.availMem,
             memTotal = mem.totalMem,
             cpuGhz = khz?.let { it / 1_000_000f },
+            cpuLimitGhz = runCatching { com.nerfherder.walkthor.Underclock.limitNow(context) }.getOrNull()?.let { it / 1_000_000f },
+            cpuLimitLevel = com.nerfherder.walkthor.Underclock.level(context).takeIf { it != com.nerfherder.walkthor.Underclock.Level.OFF }?.label,
         )
     }
 
@@ -343,7 +348,12 @@ fun StatsScreen(
                             "CPU",
                             s?.cpuGhz?.let { "%.2f".format(it) } ?: "—",
                             if (s?.cpuGhz != null) "GHz" else "",
-                            if (s != null && s.cpuGhz == null) "not shown on this device" else "fastest core",
+                            when {
+                                s != null && s.cpuGhz == null -> "not shown on this device"
+                                // The underclock's on: its limit too, to see it's holding.
+                                s?.cpuLimitGhz != null -> "fastest core · limit %.2f (%s)".format(s.cpuLimitGhz, s.cpuLimitLevel)
+                                else -> "fastest core"
+                            },
                             meter = null,
                             compact = compact,
                             modifier = Modifier.weight(1f).fillMaxHeight(),
