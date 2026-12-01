@@ -864,6 +864,29 @@ class StoreScreenshots {
         shot("check-search-keyboard")
     }
 
+    /** Every system's cartridge or game card, true to the real thing. */
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    @Test
+    fun carts() {
+        val systems = listOf("nes", "snes", "n64", "gb", "gbc", "gba", "genesis", "gamegear", "atari2600", "switch", "switch2", "nds", "3ds", "psvita", "pcengine")
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF0C0B0E))) {
+                androidx.compose.foundation.layout.FlowRow(
+                    androidx.compose.ui.Modifier.padding(24.dp),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(28.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(28.dp),
+                ) {
+                    systems.forEach { sys ->
+                        val card = com.nerfherder.walkthor.ui.mediaFor(sys) == com.nerfherder.walkthor.ui.Media.CARD
+                        com.nerfherder.walkthor.ui.GameCart(null, "Ember Hollow", if (card) 90.dp else 130.dp, card, system = sys)
+                    }
+                }
+            }
+        }
+        settle()
+        shot("check-carts")
+    }
+
     @Test
     fun gameMenu() {
         content {

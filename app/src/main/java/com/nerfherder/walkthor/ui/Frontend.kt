@@ -831,7 +831,7 @@ fun FrontendScreen(
                         val launchCover = remember(launchRom?.id, artVersion) { launchRom?.let { art.picture(it, GameArt.Kind.COVER) } }
                         val launchReal = remember(launchRom?.id, artVersion) { launchRom?.let { art.picture(it, GameArt.Kind.MEDIA) } }
                         val launchPiece: (@Composable (Float) -> Unit)? =
-                            if (launchRom != null && launchMedia != null) { { t -> LaunchPiece(launchMedia, launchCover, launchRom.title, launchReal, t) } } else null
+                            if (launchRom != null && launchMedia != null) { { t -> LaunchPiece(launchMedia, launchCover, launchRom.title, launchReal, t, launchRom.system) } } else null
                         // After resting on a game for a second, its name and system fade in under it.
                         var plateOn by remember { mutableStateOf(false) }
                         LaunchedEffect(selected, shown.getOrNull(selected)?.id) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
@@ -949,7 +949,7 @@ fun FrontendScreen(
                 thumb = if (real != null) null else ({
                     when (media) {
                         Media.DISC -> GameDisc(cover, rom.title, 36.dp, 0f)
-                        else -> GameCart(cover, rom.title, if (media == Media.CARD) 28.dp else 38.dp, media == Media.CARD)
+                        else -> GameCart(cover, rom.title, if (media == Media.CARD) 28.dp else 38.dp, media == Media.CARD, system = rom.system)
                     }
                 }),
             )
@@ -1064,7 +1064,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     val media = spot?.let { mediaFor(it.rom.system) }
     if (launching != null && spot != null) {
         // It lifted off the bottom screen: it lands here, then the screen goes dark for the game.
-        MediaArrive(media, spot.cover, spot.rom.title, launching!!, spot.media)
+        MediaArrive(media, spot.cover, spot.rom.title, launching!!, spot.media, spot.rom.system)
     } else launching?.let { t ->
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = t)) }
     }

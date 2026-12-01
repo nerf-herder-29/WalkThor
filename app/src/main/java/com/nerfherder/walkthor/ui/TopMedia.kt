@@ -194,41 +194,6 @@ fun GameDisc(cover: Uri?, title: String, size: Dp, angle: Float, modifier: Modif
     }
 }
 
-/** A cartridge ([card] false) or game card, its label the cover. [width] across. */
-@Composable
-fun GameCart(cover: Uri?, title: String, width: Dp, card: Boolean, modifier: Modifier = Modifier) {
-    if (card) {
-        Box(
-            modifier.width(width).aspectRatio(0.8f)
-                .shadow(20.dp, RoundedCornerShape(topStart = 8.dp, topEnd = 22.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
-                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 22.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFFDCDCE2), Color(0xFFA9A9B4))))
-                .padding(start = width * 0.09f, end = width * 0.09f, top = width * 0.09f, bottom = width * 0.3f),
-        ) { CoverArt(cover, title, Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp))) }
-    } else {
-        Box(
-            modifier.width(width).aspectRatio(1.55f)
-                .shadow(20.dp, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 22.dp, bottomEnd = 22.dp))
-                .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 22.dp, bottomEnd = 22.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF6A6478), Color(0xFF3A3646)))),
-        ) {
-            CoverArt(
-                cover, title,
-                Modifier.fillMaxSize().padding(start = width * 0.1f, end = width * 0.1f, top = width * 0.08f, bottom = width * 0.15f)
-                    .clip(RoundedCornerShape(4.dp)),
-            )
-            // The contacts.
-            Canvas(Modifier.fillMaxSize()) {
-                val y = size.height * 0.9f
-                val n = 14
-                val left = size.width * 0.12f
-                val step = (size.width * 0.76f) / n
-                for (i in 0 until n) drawRect(Color(0xB3D8B45A), Offset(left + i * step, y), Size(step * 0.6f, size.height * 0.04f))
-            }
-        }
-    }
-}
-
 /**
  * Starting a game, on the top screen ([t] 0 to 1): a disc slides out of its case, moves to the
  * middle and spins up, or a cartridge or card drops into its slot; then light floods out and the
@@ -281,7 +246,7 @@ fun MediaLaunch(media: Media, cover: Uri?, title: String, system: String, t: Flo
                     alpha = ramp(0.03f, 0.1f)
                 }
                 if (picture != null) RealMedia(picture, Modifier.width(width * 1.1f).height(h * 0.5f).then(cartMod))
-                else GameCart(cover, title, width, card, cartMod)
+                else GameCart(cover, title, width, card, cartMod, system)
             }
         }
         // Light floods out from the middle, then the screen goes dark for the game.
@@ -365,7 +330,7 @@ private fun spinAt(t: Float): Float { val s = t * LAUNCH_MS / 1000f; return 573f
  * (spinning up), cartridge or card, filling the bubble's place, before it lifts off the top edge.
  */
 @Composable
-fun LaunchPiece(media: Media, cover: Uri?, title: String, picture: Uri?, t: Float) {
+fun LaunchPiece(media: Media, cover: Uri?, title: String, picture: Uri?, t: Float, system: String = "") {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val d = maxWidth
         when (media) {
@@ -378,7 +343,7 @@ fun LaunchPiece(media: Media, cover: Uri?, title: String, picture: Uri?, t: Floa
                 val rock = 4f * kotlin.math.sin(wob * 2f * Math.PI.toFloat()) * (1f - wob)
                 val mod = Modifier.graphicsLayer { rotationZ = rock }
                 if (picture != null) RealMedia(picture, Modifier.size(d * 1.1f).then(mod))
-                else GameCart(cover, title, if (card) d * 0.8f else d * 1.1f, card, mod)
+                else GameCart(cover, title, if (card) d * 0.8f else d * 1.1f, card, mod, system)
             }
         }
     }
@@ -391,7 +356,7 @@ fun LaunchPiece(media: Media, cover: Uri?, title: String, picture: Uri?, t: Floa
  * a little wiggle and stays a moment so you can see it, then the screen goes dark.
  */
 @Composable
-fun MediaArrive(media: Media?, cover: Uri?, title: String, t: Float, picture: Uri? = null) {
+fun MediaArrive(media: Media?, cover: Uri?, title: String, t: Float, picture: Uri? = null, system: String = "") {
     fun ramp(a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
     fun out(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f * out(ramp(0f, 0.28f))))) {
@@ -420,7 +385,7 @@ fun MediaArrive(media: Media?, cover: Uri?, title: String, t: Float, picture: Ur
                     else GameDisc(cover, title, size, 0f, mod)
                 Media.CART, Media.CARD ->
                     if (picture != null) RealMedia(picture, Modifier.width(size * 1.1f).height(h * 0.5f).then(mod))
-                    else GameCart(cover, title, size, media == Media.CARD, mod)
+                    else GameCart(cover, title, size, media == Media.CARD, mod, system)
                 null -> CoverArt(cover, title, Modifier.size(size).then(mod).shadow(24.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)))
             }
         }
