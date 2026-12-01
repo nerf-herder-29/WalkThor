@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,7 +97,93 @@ enum class GamesLayout(val label: String, val detail: String) {
 const val GRID_COLS = 5
 
 /** Facts about game [i] for the layouts that show words: its name, system and time played. */
-class GameFacts(val title: (Int) -> String, val system: (Int) -> String, val played: (Int) -> String?)
+class GameFacts(
+    val title: (Int) -> String,
+    val system: (Int) -> String,
+    val played: (Int) -> String?,
+    /** The system's colour, for the outline the bubbles have too. */
+    val color: (Int) -> Color? = { null },
+)
+
+/**
+ * A game's picture in the bubbles' outline, made to [shape]'s corners: the system's colour round
+ * it with a little black between, the system's name in a gap at the bottom (when [labelSize] is
+ * given), and, when [selected], your accent just outside.
+ */
+@Composable
+internal fun SystemFrame(
+    color: Color?,
+    label: String?,
+    corner: androidx.compose.ui.unit.Dp,
+    selected: Boolean,
+    ring: Color,
+    modifier: Modifier = Modifier,
+    labelSize: androidx.compose.ui.unit.Dp? = null,
+    stroke: androidx.compose.ui.unit.Dp = 2.5.dp,
+    content: @Composable () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val font = androidx.compose.runtime.remember { com.nerfherder.walkthor.WalkThorFont.get(context.applicationContext, 700) }
+    val inset = if (color != null) stroke + 3.5.dp else 0.dp
+    Box(
+        modifier.drawWithContent {
+            drawContent()
+            val w = stroke.toPx()
+            if (color != null) {
+                val half = w / 2f
+                val l = half; val t = half; val r = size.width - half; val b = size.height - half
+                val rad = (corner.toPx() + inset.toPx() - half).coerceAtMost(minOf(r - l, b - t) / 2f)
+                // Clockwise from the middle of the bottom edge, so the gap sits there.
+                val path = android.graphics.Path().apply {
+                    moveTo((l + r) / 2f, b)
+                    lineTo(l + rad, b)
+                    arcTo(android.graphics.RectF(l, b - 2 * rad, l + 2 * rad, b), 90f, 90f)
+                    lineTo(l, t + rad)
+                    arcTo(android.graphics.RectF(l, t, l + 2 * rad, t + 2 * rad), 180f, 90f)
+                    lineTo(r - rad, t)
+                    arcTo(android.graphics.RectF(r - 2 * rad, t, r, t + 2 * rad), 270f, 90f)
+                    lineTo(r, b - rad)
+                    arcTo(android.graphics.RectF(r - 2 * rad, b - 2 * rad, r, b), 0f, 90f)
+                    close()
+                }
+                val text = if (labelSize != null && !label.isNullOrBlank()) label else null
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    // The system's colour, lifted a little so darker ones read on black.
+                    this.color = androidx.compose.ui.graphics.lerp(color, Color.White, 0.3f).toArgb()
+                    textSize = (labelSize ?: 0.dp).toPx()
+                    typeface = font
+                    letterSpacing = 0.12f
+                    textAlign = android.graphics.Paint.Align.CENTER
+                }
+                val gap = if (text != null) (paint.measureText(text) + 14.dp.toPx()).coerceAtMost((r - l) - 2 * rad) else 0f
+                val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    this.color = color.toArgb(); style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = w; strokeCap = android.graphics.Paint.Cap.ROUND
+                }
+                drawIntoCanvas { canvas ->
+                    if (gap <= 0f) canvas.nativeCanvas.drawPath(path, line) else {
+                        val measure = android.graphics.PathMeasure(path, true)
+                        val part = android.graphics.Path()
+                        measure.getSegment(gap / 2f, measure.length - gap / 2f, part, true)
+                        canvas.nativeCanvas.drawPath(part, line)
+                        canvas.nativeCanvas.drawText(text!!, (l + r) / 2f, b + paint.textSize * 0.36f, paint)
+                    }
+                }
+            }
+            if (selected) {
+                val o = 5.dp.toPx() + w / 2f
+                drawRoundRect(
+                    ring, topLeft = androidx.compose.ui.geometry.Offset(-o, -o),
+                    size = androidx.compose.ui.geometry.Size(size.width + 2 * o, size.height + 2 * o),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx() + inset.toPx() + o),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(w),
+                )
+            }
+        },
+    ) {
+        Box(Modifier.fillMaxSize().padding(inset).clip(RoundedCornerShape(corner))) { content() }
+    }
+}
 
 /**
  * The games in one of the layouts other than the bubbles. Touch picks a game (or, the one you're
@@ -165,18 +254,15 @@ fun GameLayout(
                             }
                         // Its reflection in the floor, fading out.
                         Box(
-                            Modifier.place(true).clip(RoundedCornerShape(10.dp))
+                            Modifier.place(true)
                                 .drawWithContent {
                                     drawContent()
                                     drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black), blendMode = BlendMode.DstIn)
                                 },
-                        ) { item(i) }
-                        Box(
-                            Modifier.place(false)
-                                .shadow(if (isSel) 30.dp else 16.dp, RoundedCornerShape(10.dp))
-                                .clip(RoundedCornerShape(10.dp))
-                                .then(if (isSel) Modifier.border(4.dp, ring, RoundedCornerShape(10.dp)) else Modifier)
-                                .tap(i),
+                        ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize()) { item(i) } }
+                        SystemFrame(
+                            facts.color(i), facts.system(i), 10.dp, isSel, ring,
+                            Modifier.place(false).tap(i), labelSize = 9.dp, stroke = 3.dp,
                         ) { item(i) }
                     }
                     if (selected in 0 until count) NamePlate(
@@ -192,21 +278,19 @@ fun GameLayout(
                     }
                     LazyVerticalGrid(
                         GridCells.Fixed(GRID_COLS), state = state,
-                        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 56.dp, bottom = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 62.dp, bottom = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(count) { i ->
                             val isSel = i == selected
                             val lift by animateFloatAsState(if (isSel) 1.05f else 1f, label = "lift")
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer { scaleX = lift; scaleY = lift }) {
-                                Box(
-                                    Modifier.fillMaxWidth().aspectRatio(0.75f)
-                                        .shadow(if (isSel) 22.dp else 10.dp, RoundedCornerShape(12.dp))
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .then(if (isSel) Modifier.border(4.dp, ring, RoundedCornerShape(12.dp)) else Modifier)
-                                        .tap(i),
+                                // Rounded squares, in the bubbles' outline.
+                                SystemFrame(
+                                    facts.color(i), facts.system(i), 22.dp, isSel, ring,
+                                    Modifier.fillMaxWidth().aspectRatio(1f).tap(i), labelSize = 7.5.dp,
                                 ) { item(i) }
                                 Text(
                                     facts.title(i), color = if (isSel) Color.White else Color(0xFF8A847A),
@@ -239,7 +323,7 @@ fun GameLayout(
                                     .tap(i).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))) { item(i) }
+                                SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp), stroke = 2.dp) { item(i) }
                                 Spacer(Modifier.width(16.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
@@ -257,14 +341,14 @@ fun GameLayout(
                 GamesLayout.WHEEL -> {
                     val pos by animateFloatAsState(selected.toFloat(), spring(0.86f, 300f), label = "wheel")
                     // The game you're on, its picture on the left, fading into the wheel.
-                    if (selected in 0 until count) Box(
-                        Modifier.offset(x = 18.dp, y = 52.dp).size(w * 0.46f, h - 70.dp)
-                            .clip(RoundedCornerShape(22.dp)).tap(selected),
+                    if (selected in 0 until count) SystemFrame(
+                        facts.color(selected), facts.system(selected), 22.dp, false, ring,
+                        Modifier.offset(x = 18.dp, y = 56.dp).size(w * 0.46f, h - 78.dp).tap(selected),
+                        labelSize = 11.dp, stroke = 3.dp,
                     ) {
                         item(selected)
                         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
                         Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-                            Text(facts.system(selected), color = Color(0xFFCFC8BD), fontSize = 13.sp)
                             facts.played(selected)?.let { Text("$it played", color = Color(0xFF8A847A), fontSize = 12.sp) }
                         }
                     }

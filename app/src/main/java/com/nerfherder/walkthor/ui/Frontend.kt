@@ -852,6 +852,7 @@ fun FrontendScreen(
                                 title = { i -> shown.getOrNull(i)?.title.orEmpty() },
                                 system = { i -> shown.getOrNull(i)?.let { SystemColors.label(it.system) }.orEmpty() },
                                 played = { i -> shown.getOrNull(i)?.let { GamePlays.timeText(GamePlays.playTime(context, it)) } },
+                                color = { i -> shown.getOrNull(i)?.let { SystemColors.color(it.system) } },
                             ),
                             onSelect = { if (holding == null && launchAnim.value == 0f) select(it) },
                             onActivate = { shown.getOrNull(it)?.let(::play) },
