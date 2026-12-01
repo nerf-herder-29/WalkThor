@@ -375,6 +375,7 @@ class SwipeGestureService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: android.view.KeyEvent): Boolean {
+        com.nerfherder.walkthor.ui.UserIdle.poke()
         runCatching { ButtonTest.onKey(event) }
         // The AYN button opens WalkThor instead of AYN's drawer (when that's switched on). Only
         // that button is ever kept from going on; everything else passes straight through.

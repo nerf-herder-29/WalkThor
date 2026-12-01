@@ -81,13 +81,20 @@ class FrontendTopActivity : ComponentActivity() {
     /** Buttons pressed while the top screen has the controller work the games below. */
     /** The right stick looks around the bubble cloud (when the top screen has the controller). */
     override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        com.nerfherder.walkthor.ui.UserIdle.poke()
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.CloudLook.onMotion(event)
         com.nerfherder.walkthor.ui.TriggerKeys.onMotion(event) { dispatchKeyEvent(it) }
         return super.dispatchGenericMotionEvent(event)
     }
 
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        com.nerfherder.walkthor.ui.UserIdle.poke()
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        com.nerfherder.walkthor.ui.UserIdle.poke()
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)
         if (Frontend.keyHandler?.invoke(event) == true) return true

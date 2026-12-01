@@ -456,6 +456,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
     private var wakeKey = -1
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        com.nerfherder.walkthor.ui.UserIdle.poke()
         // Any touch counts as activity for auto-dim (the dim layer itself swallows a waking tap).
         AutoDim.interact()
         return super.dispatchTouchEvent(ev)
@@ -463,6 +464,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
 
     /** The right stick looks around the bubble cloud. */
     override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        com.nerfherder.walkthor.ui.UserIdle.poke()
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.CloudLook.onMotion(event)
         com.nerfherder.walkthor.ui.TriggerKeys.onMotion(event) { dispatchKeyEvent(it) }
@@ -470,6 +472,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        com.nerfherder.walkthor.ui.UserIdle.poke()
         // Joined Joy-Cons: only the joined controller counts here, not each Joy-Con as well.
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)

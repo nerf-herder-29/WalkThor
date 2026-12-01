@@ -9,6 +9,8 @@ import android.view.Display
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -55,4 +57,33 @@ fun rememberScreenAwake(): State<Boolean> {
         }
     }
     return awake
+}
+
+/**
+ * Whether you've left WalkThor alone for a while (20 seconds without a press or touch). Anything
+ * that moves on its own stops then, so nothing is mid-frame when the screen times out and turns
+ * off: a screen turning off stops taking frames, and a frame being drawn just then left WalkThor
+ * stuck waiting for it (Android said it wasn't responding).
+ */
+object UserIdle {
+    private const val AFTER_MS = 20_000L
+    val idle = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val main = Handler(Looper.getMainLooper())
+    private val check = Runnable { idle.value = true }
+
+    /** A press, a touch or a stick: not idle, for another 20 seconds. */
+    fun poke() {
+        if (idle.value) idle.value = false
+        main.removeCallbacks(check)
+        main.postDelayed(check, AFTER_MS)
+    }
+}
+
+/** Whether things that move on their own should move: the screen's on and you're not idle. */
+@Composable
+fun rememberMotionAllowed(): Boolean {
+    val awake by rememberScreenAwake()
+    val idle by UserIdle.idle.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(Unit) { UserIdle.poke() }
+    return awake && !idle
 }
