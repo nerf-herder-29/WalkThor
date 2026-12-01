@@ -1563,9 +1563,9 @@ private fun DroppedPiece(rom: Rom, media: Media, cover: android.net.Uri?, pictur
 }
 
 /**
- * The top screen's game: its cover straight on, with a soft reflection under it, and its disc or
- * cartridge peeking out from behind. Pressing A (when you choose the screen each time) slides
- * that out and drops it off the bottom edge, down to the bottom screen ([Frontend.dropping]).
+ * The top screen's game: just its disc, cartridge or card, with a soft reflection under it.
+ * Pressing A (when you choose the screen each time) lifts it, spinning up, and drops it off the
+ * bottom edge, down to the bottom screen ([Frontend.dropping]).
  */
 @Composable
 private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Float) {
@@ -1575,60 +1575,52 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screenW = maxWidth
         val screenH = maxHeight
-        val coverH = (screenH - 56.dp) * 0.64f
-        val coverW = coverH * 0.7f
-        val coverTop = screenH / 2 + 28.dp - coverH / 2
-        val coverLeft = 55.dp
-        val pieceSize = if (media == Media.DISC) coverH * 0.84f else coverW * 1.05f
+        // The space the left side gives it (where the case used to stand).
+        val areaH = (screenH - 56.dp) * 0.64f
+        val areaW = areaH * 0.95f
+        val pieceSize = when (media) {
+            Media.DISC -> areaH * 0.92f
+            Media.CART -> areaW * 1.05f
+            Media.CARD -> areaW * 0.9f
+        }
         val pieceH = mediaHeight(media, pieceSize)
-        // Its resting place: behind the cover, its right side showing.
-        val restX = coverLeft + coverW / 2 + coverW * (if (media == Media.DISC) 0.42f else 0.45f)
-        val restY = coverTop + coverH / 2 - (if (media == Media.DISC) 0.dp else coverH * 0.08f)
-        MediaPiece(
+        val restX = 55.dp + areaW / 2
+        val restY = screenH / 2 + 28.dp
+        val place = Modifier.offset(restX - pieceSize / 2, restY - pieceH / 2)
+        // Its reflection in the glossy floor: upside down just under it, fading out.
+        if (dropping == null) MediaPiece(
             media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.system,
-            Modifier.offset(restX - pieceSize / 2, restY - pieceH / 2).graphicsLayer {
-                val s = (dropping ?: 0f) * DROP_MS / 1000f
-                val slide = dropOut(dropRamp(s, 0f, DROP_SLIDE))
-                val fall = dropRamp(s, DROP_SLIDE, DROP_OFF_TOP)
-                var x = coverW.toPx() * 0.75f * slide
-                // Falling: it heads for the middle (over the bottom screen), faster and faster.
-                x += (screenW.toPx() / 2f - (restX.toPx() + x)) * dropOut(fall)
-                translationX = x
-                translationY = (screenH - restY + pieceH).toPx() * fall * fall
-                rotationZ = if (media == Media.DISC) 200f * slide + 520f * fall
-                else -8f * slide + 30f * kotlin.math.sin(fall * 1.5f * Math.PI.toFloat())
-                alpha = if (s >= DROP_OFF_TOP) 0f else a
-                translationX += (1f - a) * -40.dp.toPx()
-            },
-        )
-        val shape = RoundedCornerShape(10.dp)
-        val place = Modifier.offset(coverLeft, coverTop).size(coverW, coverH)
-        // Its reflection in the glossy floor: the cover upside down just under it, fading out.
-        Box(
             place
                 .graphicsLayer {
-                    alpha = a * 0.3f
+                    alpha = a * 0.28f
                     translationX = (1f - a) * -40.dp.toPx()
-                    translationY = size.height + 6.dp.toPx()
+                    translationY = pieceH.toPx() + 10.dp.toPx()
                     scaleY = -1f
                     compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
                 }
                 .drawWithContent {
                     drawContent()
                     drawRect(
-                        Brush.verticalGradient(0f to Color.Transparent, 0.62f to Color.Transparent, 1f to Color.Black),
+                        Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Transparent, 1f to Color.Black),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
-                }
-                .clip(shape),
-        ) { CoverArt(spot.cover, spot.rom.title, Modifier.fillMaxSize()) }
-        Box(
-            place.graphicsLayer { alpha = a; translationX = (1f - a) * -40.dp.toPx() }
-                .shadow(30.dp, shape).clip(shape),
-        ) {
-            CoverArt(spot.cover, spot.rom.title, Modifier.fillMaxSize())
-            // A little gloss across the front.
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(0f to Color.White.copy(alpha = 0.14f), 0.3f to Color.Transparent)))
-        }
+                },
+        )
+        MediaPiece(
+            media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.system,
+            place.graphicsLayer {
+                val s = (dropping ?: 0f) * DROP_MS / 1000f
+                val lift = dropRamp(s, 0f, DROP_SLIDE)
+                val fall = dropRamp(s, DROP_SLIDE, DROP_OFF_TOP)
+                // Up a little first (spinning up, or tipping back), then down off the bottom edge,
+                // heading for the middle (over the bottom screen), faster and faster.
+                translationX = (screenW.toPx() / 2f - restX.toPx()) * dropOut(fall) + (1f - a) * -40.dp.toPx()
+                translationY = -28.dp.toPx() * kotlin.math.sin(lift * Math.PI.toFloat() * 0.5f) * (1f - fall) +
+                    (screenH - restY + pieceH).toPx() * fall * fall
+                rotationZ = if (media == Media.DISC) 200f * dropOut(lift) + 520f * fall
+                else -8f * dropOut(lift) + 30f * kotlin.math.sin(fall * 1.5f * Math.PI.toFloat())
+                alpha = if (s >= DROP_OFF_TOP) 0f else a
+            },
+        )
     }
 }
