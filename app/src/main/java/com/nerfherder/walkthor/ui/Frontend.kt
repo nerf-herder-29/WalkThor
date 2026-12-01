@@ -44,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -1578,14 +1579,14 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
         val coverW = coverH * 0.7f
         val coverTop = screenH / 2 + 28.dp - coverH / 2
         val coverLeft = 55.dp
-        val size = if (media == Media.DISC) coverH * 0.84f else coverW * 1.05f
-        val pieceH = mediaHeight(media, size)
+        val pieceSize = if (media == Media.DISC) coverH * 0.84f else coverW * 1.05f
+        val pieceH = mediaHeight(media, pieceSize)
         // Its resting place: behind the cover, its right side showing.
         val restX = coverLeft + coverW / 2 + coverW * (if (media == Media.DISC) 0.42f else 0.45f)
         val restY = coverTop + coverH / 2 - (if (media == Media.DISC) 0.dp else coverH * 0.08f)
         MediaPiece(
-            media, spot.cover, spot.rom.title, spot.media, size, spot.rom.system,
-            Modifier.offset(restX - size / 2, restY - pieceH / 2).graphicsLayer {
+            media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.system,
+            Modifier.offset(restX - pieceSize / 2, restY - pieceH / 2).graphicsLayer {
                 val s = (dropping ?: 0f) * DROP_MS / 1000f
                 val slide = dropOut(dropRamp(s, 0f, DROP_SLIDE))
                 val fall = dropRamp(s, DROP_SLIDE, DROP_OFF_TOP)
