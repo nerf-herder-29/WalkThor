@@ -15,15 +15,29 @@ license shown, except Space Grotesk, which is included as fixed-weight instances
 | [ES-DE](https://gitlab.com/es-de/emulationstation-de) Android launch rules (`es_find_rules.xml`, `es_systems.xml`) | Which emulators can start each system's games, and how; converted to `app/src/main/assets/launch/es-de.tsv` by `tools/es-de-rules.py` (copyright notice in `assets/launch/es-de-LICENSE.txt`) | MIT License |
 | [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (LSPosed) | Reaching the Thor's built-in system helper, for the bottom screen's brightness | Apache License 2.0 |
 | [TimGM6mb](https://github.com/musescore/musescore-old) sound font (Tim Brechbill, David Bolton) | The instrument sounds in WalkThor's built-in background music (`res/raw/lofi_*.ogg`, rendered from it) | GNU GPL 2.0 ([full text](licenses/GPL-2.0.txt)) |
-| [Space Grotesk](https://github.com/floriankarsten/space-grotesk) | The app's typeface (bundled as fixed-weight instances) | SIL Open Font License 1.1 ([full text](licenses/SpaceGrotesk-OFL.txt)) |
+| [Space Grotesk](https://github.com/floriankarsten/space-grotesk) | The app's typeface (bundled as fixed-weight instances), and the letters of the app icon | SIL Open Font License 1.1 ([full text](licenses/SpaceGrotesk-OFL.txt)) |
 
 PdfBox-Android includes software developed at The Apache Software Foundation
 (https://www.apache.org/). See the NOTICE file distributed with
 [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) and
 [Apache PDFBox](https://pdfbox.apache.org/) for their attribution notices.
 
+## Data services and research
+
+- **[ScreenScraper](https://www.screenscraper.fr)**, **[SteamGridDB](https://www.steamgriddb.com)** and the
+  **[libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails)**: game artwork and
+  descriptions, downloaded only when you ask (none are bundled). The artwork belongs to its creators and
+  the contributors to each service.
+- **Keep big games loaded** follows [asa07-salihg](https://github.com/asa07-salihg)'s research in
+  [DroidDeck issue #3324](https://github.com/Droid-Deck/DroidDeck/issues/3324) (the method and its thresholds; no
+  code was used).
+
 ## Trademarks
 
 AYN and Thor are trademarks of their respective owners; Cocoon is the work of its developer.
-WalkThor is an independent project and is not affiliated with or endorsed by AYN, the Cocoon
-developer, or any game publisher. Game names shown in WalkThor come from your own files.
+Nintendo, Sony, Sega, Atari, NEC, SNK and Bandai, and the names of their consoles, are trademarks of their
+respective owners. WalkThor's discs, cartridges and game cards are its own drawings of each kind of media,
+with no logos or names. Emulators named in WalkThor (Eden, Banana Native, Dolphin, GameNative and the rest)
+belong to their developers. WalkThor is an independent project and is not affiliated with or endorsed by
+AYN, any console maker, any emulator's developer, the Cocoon developer, or any game publisher. Game names
+shown in WalkThor come from your own files.

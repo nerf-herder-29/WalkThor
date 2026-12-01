@@ -207,4 +207,12 @@ updates, to download pictures you ask for, and to download the speech model for 
   closed by Android's memory killer on the AYN Thor, in
   [DroidDeck issue #3324](https://github.com/Droid-Deck/DroidDeck/issues/3324): when to clear the file cache, and
   the thresholds WalkThor uses. Thank you!
+- **Artwork and descriptions** come from [ScreenScraper](https://www.screenscraper.fr) (its community's database),
+  [SteamGridDB](https://www.steamgriddb.com) (its community's artwork) and the
+  [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails), each downloaded to your Thor
+  only when you ask, with your own account where one's needed. Thanks to everyone who contributes to them.
+- **Background music** is WalkThor's own, played with the [TimGM6mb](https://github.com/musescore/musescore-old)
+  sound font by Tim Brechbill and David Bolton (GPL 2.0).
+- **The typeface and app icon** are [Space Grotesk](https://github.com/floriankarsten/space-grotesk) by Florian
+  Karsten and the Space Grotesk Project Authors (SIL Open Font License 1.1).
 - **No content is bundled.** No games, BIOS files or guides. Keep it that way: guides belong to their authors.

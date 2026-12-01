@@ -46,7 +46,8 @@ private val COMPONENTS = listOf(
     Component("HiddenApiBypass (LSPosed)", "Reaching the Thor’s system helper", "Apache License 2.0"),
     Component("Jetpack Compose & AndroidX", "Interface and app framework", "Apache License 2.0"),
     Component("Kotlin & kotlinx.coroutines", "Language runtime, background work", "Apache License 2.0"),
-    Component("Space Grotesk", "The app's typeface", "SIL Open Font License 1.1"),
+    Component("Space Grotesk", "The app's typeface and icon", "SIL Open Font License 1.1"),
+    Component("TimGM6mb sound font (Tim Brechbill, David Bolton)", "The instruments in WalkThor's background music", "GNU GPL 2.0"),
 )
 
 /**
@@ -362,11 +363,23 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         "SIL Open Font License 1.1: https://openfontlicense.org."
                 )
 
+                Section("Thanks")
+                Body(
+                    "Artwork and descriptions come from ScreenScraper (screenscraper.fr), SteamGridDB " +
+                        "(steamgriddb.com) and the libretro thumbnails, made by their communities. " +
+                        "Keep big games loaded follows asa07-salihg's research into memory kills on the AYN Thor " +
+                        "(github.com/Droid-Deck/DroidDeck/issues/3324). The music's sound font, TimGM6mb, is under " +
+                        "the GNU GPL 2.0 (gnu.org/licenses/old-licenses/gpl-2.0)."
+                )
+
                 Section("Trademarks")
                 Body(
-                    "AYN and Thor are trademarks of their respective owners. " +
-                        "WalkThor is an independent project, not affiliated with or endorsed by AYN or any " +
-                        "game publisher. Guides shown come from your own files and belong to their creators."
+                    "AYN and Thor are trademarks of their respective owners, as are Nintendo, Sony, Sega, Atari, " +
+                        "NEC, SNK, Bandai and their consoles' names. WalkThor's discs, cartridges and game cards " +
+                        "are its own drawings, with no logos or names. Emulators named in WalkThor belong to their " +
+                        "developers. WalkThor is an independent project, not affiliated with or endorsed by AYN, " +
+                        "any console maker, any emulator's developer or any game publisher. Guides shown come from " +
+                        "your own files and belong to their creators."
                 )
             }
             HorizontalDivider(color = BookColors.Hairline, modifier = Modifier.padding(vertical = 8.dp))
