@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -448,15 +449,13 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
             if (info == null) {
                 Text(section, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 56.sp)
                 Spacer(Modifier.height(20.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f)) {
-                        titles.distinct().take(14).chunked(7).getOrNull(0)?.forEach { TitleLine(it) }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        titles.distinct().take(14).chunked(7).getOrNull(1)?.forEach { TitleLine(it) }
-                    }
+                // What's in the section, in two columns that stay inside the screen: each name on one
+                // line (shrinking to fit), as many as there's room for.
+                Row(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
+                    val names = titles.distinct().take(12).chunked(6)
+                    Column(Modifier.weight(1f)) { names.getOrNull(0)?.forEach { TitleLine(it) } }
+                    Column(Modifier.weight(1f)) { names.getOrNull(1)?.forEach { TitleLine(it) } }
                 }
-                Spacer(Modifier.weight(1f))
                 Text("Touch a setting or move to it to read about it here.", color = BookColors.TextMuted, fontSize = 15.sp)
             } else {
                 // Everything fits on the screen, however long: each shrinks to fit rather than cut off.
@@ -523,8 +522,8 @@ private fun FitText(
 
 @Composable
 private fun TitleLine(text: String) {
-    Text(
-        text, color = Color(0xFFCFC8BC), fontSize = 19.sp, lineHeight = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+    FitText(
+        text, max = 19f, min = 13f, maxLines = 1, color = Color(0xFFCFC8BC),
         modifier = Modifier.padding(vertical = 7.dp, horizontal = 0.dp).padding(end = 24.dp),
     )
 }

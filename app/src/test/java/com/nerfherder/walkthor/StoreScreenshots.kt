@@ -961,6 +961,24 @@ class StoreScreenshots {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun settingsTopOverview() {
+        content {
+            com.nerfherder.walkthor.ui.SettingsExplainer(
+                "Sound", null,
+                listOf(
+                    "Boost", "Tone", "Sounds", "Background music", "Volume", "Your own music",
+                    "Notifications on the bottom screen while you play", "Keep big games loaded during long sessions",
+                    "Open games on", "Bottom screen during games", "Performance overlay corner", "Movement on the top screen",
+                    "Art folder", "Download artwork",
+                ),
+            )
+        }
+        settle()
+        shot("check-settings-top-overview")
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun settingsTop() {
         content {
             com.nerfherder.walkthor.ui.SettingsExplainer(
