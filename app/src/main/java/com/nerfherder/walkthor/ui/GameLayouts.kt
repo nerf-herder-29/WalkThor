@@ -155,7 +155,7 @@ internal fun SystemFrame(
                     letterSpacing = 0.12f
                     textAlign = android.graphics.Paint.Align.CENTER
                 }
-                val gap = if (text != null) (paint.measureText(text) + 14.dp.toPx()).coerceAtMost((r - l) - 2 * rad) else 0f
+                val gap = if (text != null) (paint.measureText(text) + 14.dp.toPx()).coerceAtMost((r - l) * 0.9f) else 0f
                 val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     this.color = color.toArgb(); style = android.graphics.Paint.Style.STROKE
                     strokeWidth = w; strokeCap = android.graphics.Paint.Cap.ROUND
