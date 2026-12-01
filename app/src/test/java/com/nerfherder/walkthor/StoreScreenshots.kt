@@ -848,6 +848,70 @@ class StoreScreenshots {
     }
 
     @Test
+    fun frontendLayoutShelf() {
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.SHELF)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle()
+        shot("check-layout-shelf")
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun frontendLayoutGrid() {
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle()
+        shot("check-layout-grid")
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun frontendLayoutList() {
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.LIST)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle()
+        shot("check-layout-list")
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun frontendLayoutWheel() {
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.WHEEL)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle()
+        shot("check-layout-wheel")
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun appsTop() {
         content { com.nerfherder.walkthor.ui.AppsExplainer(fakeApps().first(), 24) }

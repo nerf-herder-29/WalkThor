@@ -526,6 +526,10 @@ fun FrontendScreen(
         }
     }
 
+    // How the games are laid out: the bubbles, or a shelf, grid, list or wheel.
+    LaunchedEffect(Unit) { GamesLayout.load(context) }
+    val layout by GamesLayout.current.collectAsState()
+
     fun select(i: Int) {
         if (shown.isEmpty()) return
         val n = i.coerceIn(0, shown.lastIndex)
@@ -706,11 +710,14 @@ fun FrontendScreen(
         when (k.keyCode) {
             // Left and right go along the columns, up and down within one.
             // The D-pad moves to the neighbouring bubble that way.
-            KeyEvent.KEYCODE_DPAD_LEFT -> BubbleLayout.neighbor(selected, shown.size, -1, 0)?.let(::select)
-            // Off the right edge of your games: over to your apps.
-            KeyEvent.KEYCODE_DPAD_RIGHT -> BubbleLayout.neighbor(selected, shown.size, 1, 0)?.let(::select) ?: run { if (k.repeatCount == 0) onOpenApps() }
-            KeyEvent.KEYCODE_DPAD_UP -> BubbleLayout.neighbor(selected, shown.size, 0, -1)?.let(::select)
-            KeyEvent.KEYCODE_DPAD_DOWN -> BubbleLayout.neighbor(selected, shown.size, 0, 1)?.let(::select)
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+                val dx = when (k.keyCode) { KeyEvent.KEYCODE_DPAD_LEFT -> -1; KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> 0 }
+                val dy = when (k.keyCode) { KeyEvent.KEYCODE_DPAD_UP -> -1; KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }
+                val to = if (layout == GamesLayout.BUBBLES) BubbleLayout.neighbor(selected, shown.size, dx, dy)
+                else GamesLayout.step(layout, selected, shown.size, dx, dy)
+                // Off the right edge of your games: over to your apps.
+                if (to != null) select(to) else if (dx == 1 && k.repeatCount == 0) onOpenApps()
+            }
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (k.repeatCount == 0) {
                 when {
                     rom != null -> play(rom)
@@ -837,7 +844,36 @@ fun FrontendScreen(
                         LaunchedEffect(selected, shown.getOrNull(selected)?.id) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
                         val plateAlpha by androidx.compose.animation.core.animateFloatAsState(if (plateOn) 1f else 0f, androidx.compose.animation.core.tween(if (plateOn) 320 else 120), label = "plate")
                         val plateRom = shown.getOrNull(selected)
-                        BubbleCloud(
+                        if (layout != GamesLayout.BUBBLES) GameLayout(
+                            layout = layout,
+                            count = shown.size,
+                            selected = selected,
+                            facts = GameFacts(
+                                title = { i -> shown.getOrNull(i)?.title.orEmpty() },
+                                system = { i -> shown.getOrNull(i)?.let { SystemColors.label(it.system) }.orEmpty() },
+                                played = { i -> shown.getOrNull(i)?.let { GamePlays.timeText(GamePlays.playTime(context, it)) } },
+                            ),
+                            onSelect = { if (holding == null && launchAnim.value == 0f) select(it) },
+                            onActivate = { shown.getOrNull(it)?.let(::play) },
+                            onLongPress = { i -> shown.getOrNull(i)?.let { menuFor = it } },
+                            ring = ring,
+                            launching = launchAnim.value.takeIf { it > 0f },
+                            liftDown = launchDown,
+                            launchPiece = launchPiece,
+                        ) { i ->
+                            val rom = shown[i]
+                            val picture = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
+                            if (picture != null) {
+                                AsyncImage(
+                                    model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(180).build(),
+                                    contentDescription = rom.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize().background(BookColors.SurfaceHigh),
+                                )
+                            } else {
+                                BubbleStandIn(rom.title, SystemColors.color(rom.system))
+                            }
+                        } else BubbleCloud(
                             plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, SystemColors.label(plateRom.system), Modifier.graphicsLayer { alpha = plateAlpha }) } } else null,
                             count = shown.size,
                             selected = selected,

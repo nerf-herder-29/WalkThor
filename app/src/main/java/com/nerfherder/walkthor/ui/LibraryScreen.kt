@@ -698,6 +698,20 @@ private fun SettingsScreen(
                 SettingsNote("WalkThor only reads the names in that folder, never the games themselves. To add a guide to a game, press X on it (or hold it) on your games.")
                 var topOn by remember { mutableStateOf(com.nerfherder.walkthor.ui.Frontend.topOn(context)) }
                 SettingsGroup("Games screen") {
+                    // How your games are laid out.
+                    LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.GamesLayout.load(context) }
+                    val gamesLayout by com.nerfherder.walkthor.ui.GamesLayout.current.collectAsState()
+                    SettingRow(
+                        "Layout",
+                        gamesLayout.detail,
+                        value = gamesLayout.label,
+                        divider = false,
+                        buttons = {
+                            com.nerfherder.walkthor.ui.GamesLayout.entries.forEach { l ->
+                                PillButton(l.label, quiet = gamesLayout != l) { com.nerfherder.walkthor.ui.GamesLayout.set(context, l) }
+                            }
+                        },
+                    )
                     val hiddenIds = remember(com.nerfherder.walkthor.data.GamePlays.changed.collectAsState().value) {
                         com.nerfherder.walkthor.data.GamePlays.hidden(context)
                     }
@@ -705,7 +719,6 @@ private fun SettingsScreen(
                     SettingRow(
                         "Hidden games",
                         if (hiddenIds.isEmpty()) "None. To hide one, press X on it (or hold it) and choose Hide this game" else "${hiddenIds.size} hidden from your games",
-                        divider = false,
                         buttons = if (hiddenIds.isEmpty()) null else ({ PillButton("Show…") { showHidden = true } }),
                     )
                     if (showHidden) {
