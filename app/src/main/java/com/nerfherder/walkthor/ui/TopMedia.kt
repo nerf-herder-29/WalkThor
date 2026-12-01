@@ -70,7 +70,7 @@ fun mediaFor(system: String): Media? = when (system) {
 
 /** The game's cover, or a made-up one. */
 @Composable
-private fun CoverArt(cover: Uri?, title: String, modifier: Modifier) {
+internal fun CoverArt(cover: Uri?, title: String, modifier: Modifier) {
     if (cover != null) {
         AsyncImage(
             model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).crossfade(150).build(),
