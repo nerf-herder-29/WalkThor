@@ -941,6 +941,26 @@ class StoreScreenshots {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun settingsTopLong() {
+        content {
+            com.nerfherder.walkthor.ui.SettingsExplainer(
+                "Sound",
+                com.nerfherder.walkthor.ui.SettingInfo(
+                    "Sound", "Notifications", "Notifications on the bottom screen while you play",
+                    "Android’s pop-ups drop down on the bottom screen instead of over your game. Needs Force SELinux off. Switch it off before uninstalling WalkThor. " +
+                        "Messages, downloads, controller batteries and reminders all come here, one at a time, and go away by themselves after a few seconds, or with a tap. " +
+                        "Anything you’d rather not see can be silenced in Android’s own notification settings for that app, and the test in Diagnostics shows one straight away so you can see how it looks.",
+                    "On, with notification access given, and the last one shown 3 minutes ago from Discord on the bottom screen.",
+                ),
+                emptyList(),
+            )
+        }
+        settle()
+        shot("check-settings-top-long")
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun settingsTop() {
         content {
             com.nerfherder.walkthor.ui.SettingsExplainer(

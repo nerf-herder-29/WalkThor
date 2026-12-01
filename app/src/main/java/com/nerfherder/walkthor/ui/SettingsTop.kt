@@ -457,27 +457,29 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
                 Spacer(Modifier.weight(1f))
                 Text("Touch a setting or move to it to read about it here.", color = BookColors.TextMuted, fontSize = 15.sp)
             } else {
-                Text(
-                    info.title,
+                // Everything fits on the screen, however long: each shrinks to fit rather than cut off.
+                FitText(
+                    info.title, max = 56f, min = 30f, maxLines = 2,
                     color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                    fontSize = if (info.title.length > 28) 44.sp else 56.sp,
-                    lineHeight = if (info.title.length > 28) 48.sp else 60.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
-                info.text?.let {
-                    Text(
-                        it, color = Color(0xFFCFC8BC), fontSize = 22.sp, lineHeight = 32.sp,
-                        maxLines = 6, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 22.dp).fillMaxWidth(0.8f),
-                    )
+                // The rest of the screen down to the button hints: the description gets what's left
+                // after "Now", and shrinks to fit it.
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Column(Modifier.fillMaxSize()) {
+                        info.text?.let {
+                            Box(Modifier.weight(1f, fill = false).padding(top = 22.dp).fillMaxWidth(0.86f)) {
+                                FitText(it, max = 22f, min = 14f, color = Color(0xFFCFC8BC), lineSpacing = 1.45f)
+                            }
+                        }
+                        info.value?.let {
+                            FitText(
+                                "Now: $it", max = 20f, min = 14f, maxLines = 3,
+                                color = frontAccent(), fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 26.dp, bottom = 12.dp),
+                            )
+                        }
+                    }
                 }
-                info.value?.let {
-                    Text(
-                        "Now: $it", color = frontAccent(), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 26.dp),
-                    )
-                }
-                Spacer(Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     KeyHint("A", "Change")
                     KeyHint("B", "Back")
@@ -487,10 +489,40 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
     }
 }
 
+/**
+ * Text that shrinks (from [max] down to [min] sp) until it fits its space and line count, so
+ * nothing on the top screen is cut off with "…".
+ */
+@Composable
+private fun FitText(
+    text: String,
+    max: Float,
+    min: Float,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    color: Color,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+    fontWeight: FontWeight? = null,
+    lineSpacing: Float = 1.1f,
+) {
+    var size by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableFloatStateOf(max) }
+    var ready by androidx.compose.runtime.remember(text) { androidx.compose.runtime.mutableStateOf(false) }
+    Text(
+        text, color = color, fontFamily = fontFamily, fontWeight = fontWeight,
+        fontSize = size.sp, lineHeight = (size * lineSpacing).sp, maxLines = maxLines,
+        overflow = if (size <= min) TextOverflow.Ellipsis else TextOverflow.Clip,
+        onTextLayout = { r ->
+            if ((r.hasVisualOverflow || r.didOverflowHeight || r.didOverflowWidth) && size > min) size = (size * 0.92f).coerceAtLeast(min)
+            else ready = true
+        },
+        modifier = modifier.drawWithContent { if (ready) drawContent() },
+    )
+}
+
 @Composable
 private fun TitleLine(text: String) {
     Text(
-        text, color = Color(0xFFCFC8BC), fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        text, color = Color(0xFFCFC8BC), fontSize = 19.sp, lineHeight = 24.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(vertical = 7.dp, horizontal = 0.dp).padding(end = 24.dp),
     )
 }

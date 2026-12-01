@@ -369,6 +369,9 @@ private fun CardButton(text: String, color: Color, enabled: Boolean = true, modi
         color = if (enabled) color else BookColors.Brass,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
+        // One line, always: a button's words never break onto a second line.
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(BookColors.SurfaceHigh)
