@@ -245,7 +245,9 @@ fun AppsScreen(
                 Text("Loading your apps…", color = BookColors.TextMuted)
             }
         } else if (askWhere) {
-            // ---- the Apps tab: your apps as a cloud of round bubbles (pinned ones first) ----
+            // ---- the Apps tab: your apps in the same layout as your games (pinned ones first) ----
+            val layout by GamesLayout.current.collectAsState()
+            LaunchedEffect(Unit) { GamesLayout.load(context) }
             val byPkg = remember(all) { all.associateBy { it.packageName } }
             val list = remember(all, pinnedIds) {
                 val pins = pinnedIds.mapNotNull { byPkg[it] }
@@ -260,6 +262,10 @@ fun AppsScreen(
                     selectedPkg = it.packageName
                 }
             }
+            /** The app [dx], [dy] away in this layout, or null at an edge. */
+            fun move(dx: Int, dy: Int): Int? =
+                if (layout == GamesLayout.BUBBLES) BubbleLayout.neighbor(selected, list.size, dx, dy)
+                else GamesLayout.step(layout, selected, list.size, dx, dy)
             fun onKey(k: android.view.KeyEvent): Boolean {
                 whereFor?.let { app -> return choice.onKey(context, k, choiceScope, { top, always -> chosen(app, top, always) }, { whereFor = null }) }
                 if (menuFor != null) return false
@@ -271,11 +277,11 @@ fun AppsScreen(
                 if (k.action != android.view.KeyEvent.ACTION_DOWN) return k.keyCode in keys
                 when (k.keyCode) {
                     // Off the left edge of your apps: back over to your games.
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> BubbleLayout.neighbor(selected, list.size, -1, 0)?.let(::select)
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> move(-1, 0)?.let(::select)
                         ?: run { if (k.repeatCount == 0) onSwitch?.invoke() }
-                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> BubbleLayout.neighbor(selected, list.size, 1, 0)?.let(::select)
-                    android.view.KeyEvent.KEYCODE_DPAD_UP -> BubbleLayout.neighbor(selected, list.size, 0, -1)?.let(::select)
-                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> BubbleLayout.neighbor(selected, list.size, 0, 1)?.let(::select)
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> move(1, 0)?.let(::select)
+                    android.view.KeyEvent.KEYCODE_DPAD_UP -> move(0, -1)?.let(::select)
+                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> move(0, 1)?.let(::select)
                     android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER ->
                         if (k.repeatCount == 0) {
                             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
@@ -305,7 +311,38 @@ fun AppsScreen(
                 LaunchedEffect(selected, list.getOrNull(selected)?.packageName) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
                 val plateAlpha by androidx.compose.animation.core.animateFloatAsState(if (plateOn) 1f else 0f, androidx.compose.animation.core.tween(if (plateOn) 320 else 120), label = "plate")
                 val plateApp = list.getOrNull(selected)
-                BubbleCloud(
+                // An app's icon, centred on a dark tile.
+                val appPiece: @Composable (Int) -> Unit = { i ->
+                    val app = list[i]
+                    Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) {
+                        app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
+                    }
+                }
+                if (layout != GamesLayout.BUBBLES) GameLayout(
+                    layout = layout,
+                    count = list.size,
+                    selected = selected,
+                    facts = GameFacts(
+                        title = { i -> list.getOrNull(i)?.label.orEmpty() },
+                        system = { "App" },
+                        played = { null },
+                        // Android's green, as the apps' bubbles have.
+                        color = { SystemColors.ANDROID },
+                        named = false,
+                    ),
+                    onSelect = ::select,
+                    onActivate = {
+                        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+                        openOrAsk(list.getOrNull(it))
+                    },
+                    onLongPress = { menuFor = list.getOrNull(it) },
+                    ring = frontAccent(),
+                    launching = null,
+                    liftDown = false,
+                    launchPiece = null,
+                    modifier = Modifier.fillMaxSize(),
+                    item = appPiece,
+                ) else BubbleCloud(
                     plate = if (plateApp != null && plateAlpha > 0f && whereFor == null) {
                         { NamePlate(plateApp.label, "App", Modifier.graphicsLayer { alpha = plateAlpha }) }
                     } else null,
@@ -320,12 +357,8 @@ fun AppsScreen(
                     ring = frontAccent(),
                     // Apps: Android's green ring.
                     ringColor = { SystemColors.ANDROID },
-                ) { i ->
-                    val app = list[i]
-                    Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) {
-                        app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
-                    }
-                }
+                    item = appPiece,
+                )
                 // Everything else, in one quiet line along the top (not while moving between islands).
                 if (onSwitch != null && onSettings != null && !CloudSwap.moving.value) QuietLine(
                     onApps = true, onSwitch = onSwitch, onSettings = onSettings,

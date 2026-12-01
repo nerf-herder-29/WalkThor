@@ -103,6 +103,8 @@ class GameFacts(
     val played: (Int) -> String?,
     /** The system's colour, for the outline the bubbles have too. */
     val color: (Int) -> Color? = { null },
+    /** Whether the outline carries the system's name (games); apps have a plain ring, as in the bubbles. */
+    val named: Boolean = true,
 )
 
 /**
@@ -261,7 +263,7 @@ fun GameLayout(
                                 },
                         ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize()) { item(i) } }
                         SystemFrame(
-                            facts.color(i), facts.system(i), 10.dp, isSel, ring,
+                            facts.color(i), facts.system(i).takeIf { facts.named }, 10.dp, isSel, ring,
                             Modifier.place(false).tap(i), labelSize = 9.dp, stroke = 3.dp,
                         ) { item(i) }
                     }
@@ -289,7 +291,7 @@ fun GameLayout(
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer { scaleX = lift; scaleY = lift }) {
                                 // Rounded squares, in the bubbles' outline.
                                 SystemFrame(
-                                    facts.color(i), facts.system(i), 22.dp, isSel, ring,
+                                    facts.color(i), facts.system(i).takeIf { facts.named }, 22.dp, isSel, ring,
                                     Modifier.fillMaxWidth().aspectRatio(1f).tap(i), labelSize = 7.5.dp,
                                 ) { item(i) }
                                 Text(
@@ -342,7 +344,7 @@ fun GameLayout(
                     val pos by animateFloatAsState(selected.toFloat(), spring(0.86f, 300f), label = "wheel")
                     // The game you're on, its picture on the left, fading into the wheel.
                     if (selected in 0 until count) SystemFrame(
-                        facts.color(selected), facts.system(selected), 22.dp, false, ring,
+                        facts.color(selected), facts.system(selected).takeIf { facts.named }, 22.dp, false, ring,
                         Modifier.offset(x = 18.dp, y = 56.dp).size(w * 0.46f, h - 78.dp).tap(selected),
                         labelSize = 11.dp, stroke = 3.dp,
                     ) {
