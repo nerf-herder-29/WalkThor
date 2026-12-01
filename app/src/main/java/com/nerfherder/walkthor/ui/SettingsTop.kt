@@ -473,8 +473,13 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.fillMaxSize()) {
                         info.text?.let {
-                            Box(Modifier.weight(1f, fill = false).padding(top = 22.dp).fillMaxWidth(0.86f).clipToBounds()) {
-                                Text(it, color = Color(0xFFCFC8BC), fontSize = 20.sp, lineHeight = 29.sp)
+                            // Whole lines only: as many as fit, the last ending in "…" if there's more.
+                            BoxWithConstraints(Modifier.weight(1f, fill = false).padding(top = 22.dp).fillMaxWidth(0.86f)) {
+                                val lines = (maxHeight / 29.dp).toInt().coerceAtLeast(1)
+                                Text(
+                                    it, color = Color(0xFFCFC8BC), fontSize = 20.sp, lineHeight = 29.sp,
+                                    maxLines = lines, overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                         info.value?.let {

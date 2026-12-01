@@ -180,7 +180,7 @@ fun GameLayout(
                     }
                     if (selected in 0 until count) NamePlate(
                         facts.title(selected), facts.system(selected),
-                        Modifier.align(Alignment.TopCenter).offset(y = floorY + 26.dp),
+                        Modifier.align(Alignment.TopCenter).offset(y = floorY + coverH * 0.36f),
                     )
                 }
                 GamesLayout.GRID -> {
