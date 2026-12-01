@@ -218,12 +218,18 @@ private fun DetailsPanel(e: Updates.Entry, offline: Boolean, accent: Color, onCl
                     color = BookColors.Text, fontSize = 14.sp, lineHeight = 21.sp,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Update first and on the right; the page buttons to its left, or on a line of their own
+            // above it when there isn't room for all three (none is ever squeezed or cut off).
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 if (e.page != null) CardButton("Release page", BookColors.Text) { openPage(context, e.page) }
                 if (e.pkg != context.packageName) CardButton("Change page", BookColors.Text) { onChangePage() }
-                Spacer(Modifier.weight(1f))
-                if (e.state == State.PLAY_STORE) CardButton("Update in Play Store", accent) { onClose(); openPlay(context, e.pkg) }
-                if (e.state == State.UPDATE) CardButton(if (offline) "Update (offline)" else "Update", accent, enabled = !offline) { onClose(); Updates.update(context, e) }
+                if (e.state == State.PLAY_STORE) CardButton("Update in Play Store", accent, modifier = Modifier.padding(start = 16.dp)) { onClose(); openPlay(context, e.pkg) }
+                if (e.state == State.UPDATE) CardButton(if (offline) "Update (offline)" else "Update", accent, enabled = !offline, modifier = Modifier.padding(start = 16.dp)) { onClose(); Updates.update(context, e) }
             }
         }
     }

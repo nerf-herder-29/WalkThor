@@ -1196,6 +1196,24 @@ class StoreScreenshots {
     }
 
     @Test
+    fun updatesDetails() {
+        app.getSharedPreferences("updates", android.content.Context.MODE_PRIVATE).edit().putLong("checkedAt", System.currentTimeMillis()).apply()
+        content {
+            com.nerfherder.walkthor.ui.SettingsRail(com.nerfherder.walkthor.ui.MainTab.Updates, {}, {}) {
+                com.nerfherder.walkthor.ui.UpdatesScreen(header = false)
+            }
+        }
+        settle()
+        Thread.sleep(600)
+        sampleUpdates()
+        settle()
+        shot("check-updates-cards")
+        compose.onNodeWithText("Eden").performScrollTo().performClick()
+        settle()
+        shot("check-updates-details")
+    }
+
+    @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun updatesTop() {
         content { com.nerfherder.walkthor.ui.UpdatesExplainer() }
