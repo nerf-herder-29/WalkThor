@@ -122,6 +122,8 @@ data class Spotlight(
     val info: com.nerfherder.walkthor.data.GameInfo.Info? = null,
     /** A picture of its disc, cartridge or card, if there is one. */
     val media: Uri? = null,
+    /** With no description: what WalkThor knows about it instead (system, emulator, file, added). */
+    val details: List<Pair<String, String>>? = null,
 )
 
 object Frontend {
@@ -576,7 +578,15 @@ fun FrontendScreen(
             playTime = GamePlays.timeText(GamePlays.playTime(context, rom)),
             guide = guideFor[rom.id]?.title,
             favorite = GamePlays.isFavorite(context, rom),
+            // Kept while it's the same game (no flicker while they're looked up again).
+            details = Frontend.spotlight.value?.takeIf { it.rom.id == rom.id }?.details,
         )
+        // No description: its details take the space (looked up off the main thread).
+        val spot = Frontend.spotlight.value
+        if (spot != null && spot.rom.id == rom.id && spot.description == null) {
+            val details = com.nerfherder.walkthor.data.GameDetails.of(context, rom, spot.system)
+            Frontend.spotlight.value?.takeIf { it.rom.id == rom.id }?.let { Frontend.spotlight.value = it.copy(details = details) }
+        }
     }
 
     /** Back to rest after a launch (or a held game put back). */
@@ -1324,6 +1334,11 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
             )
         }
         spot.description?.let { ScrollingDescription(it, Modifier.padding(top = 14.dp).fillMaxWidth()) }
+        if (spot.description == null) {
+            // No description: say so plainly, in the same style, and show what WalkThor knows instead.
+            ScrollingDescription("No description available.", Modifier.padding(top = 14.dp).fillMaxWidth())
+            spot.details?.let { GameDetailRows(it, Modifier.padding(top = 18.dp)) }
+        }
         val info = spot.info
         val chips = listOfNotNull(info?.year, info?.developer, info?.genre, info?.players)
         if (chips.isNotEmpty()) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1640,5 +1655,23 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
                 alpha = if (s >= DROP_OFF_TOP) 0f else a
             },
         )
+    }
+}
+
+/** A game's details in two columns, names dimmed on the left, centred under its name. */
+@Composable
+private fun GameDetailRows(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            rows.forEach { (name, _) -> Text(name, color = Color(0xFF8F887C), fontSize = 14.sp, maxLines = 1, lineHeight = 20.sp) }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            rows.forEach { (_, value) ->
+                Text(
+                    value, color = Color(0xFFE4DED3), fontSize = 14.sp, maxLines = 1, lineHeight = 20.sp,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 340.dp),
+                )
+            }
+        }
     }
 }
