@@ -595,6 +595,7 @@ fun FrontendScreen(
         goingUp = true
         launchDown = false
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
+        if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
         scope.launch {
             // Down from the top screen: it goes on from where it waits (the cloud's held point).
             if (dropped != null) { dropAnim.snapTo(1f); launchAnim.snapTo(HOLD_AT) }
@@ -617,6 +618,7 @@ fun FrontendScreen(
         goingUp = false
         launchDown = true
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
+        if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_DOWN)
         scope.launch {
             if (dropped != null) { dropAnim.snapTo(1f); launchAnim.snapTo(HOLD_AT) }
             val to = 0.36f
@@ -637,9 +639,21 @@ fun FrontendScreen(
         // With a disc or cartridge: it comes down from the top screen to wait in the middle here.
         if (mediaFor(rom.system) != null) {
             dropped = rom
+            val media = mediaFor(rom.system)
             scope.launch {
                 dropAnim.snapTo(0f)
                 dropAnim.animateTo(1f, androidx.compose.animation.core.tween(DROP_MS, easing = androidx.compose.animation.core.LinearEasing))
+            }
+            // Its sounds, in time with it: a swish as it lifts, a whoosh as it falls, a tap as it lands
+            // (a deeper thud for a cartridge).
+            scope.launch {
+                com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_SLIDE)
+                kotlinx.coroutines.delay((DROP_SLIDE * 1000).toLong())
+                if (dropped != rom) return@launch
+                com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_FALL)
+                kotlinx.coroutines.delay(((DROP_IN - DROP_SLIDE) * 1000).toLong())
+                if (dropped != rom) return@launch
+                com.nerfherder.walkthor.data.UiSounds.play(context, if (media == Media.DISC) com.nerfherder.walkthor.data.UiSounds.Kind.DROP_LAND_DISC else com.nerfherder.walkthor.data.UiSounds.Kind.DROP_LAND_CART)
             }
             return
         }
@@ -650,8 +664,9 @@ fun FrontendScreen(
     }
     fun putBack() {
         holding = null
-        // Back up into its case on the top screen.
+        // Back up to its place on the top screen.
         if (dropped != null) {
+            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
             scope.launch {
                 dropAnim.animateTo(0f, androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.LinearEasing))
                 settle()
