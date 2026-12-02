@@ -536,6 +536,7 @@ fun FrontendScreen(
     // How the games are laid out: the bubbles, or a shelf, grid, list or wheel.
     LaunchedEffect(Unit) { GamesLayout.load(context) }
     val layout by GamesLayout.current.collectAsState()
+    val bubbleScale = GamesLayout.bubbleSize.collectAsState().value.scale
 
     fun select(i: Int) {
         if (shown.isEmpty()) return
@@ -907,6 +908,8 @@ fun FrontendScreen(
                                 BubbleStandIn(rom.title, SystemColors.color(rom.system))
                             }
                         } else BubbleCloud(
+                            step = 84.dp * bubbleScale,
+                            baseSize = 72.dp * bubbleScale,
                             plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, SystemColors.label(plateRom.system), Modifier.graphicsLayer { alpha = plateAlpha }) } } else null,
                             count = shown.size,
                             selected = selected,

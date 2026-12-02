@@ -712,6 +712,29 @@ private fun SettingsScreen(
                             }
                         },
                     )
+                    // How big the bubbles are, and the grid's squares (bigger: fewer rows).
+                    val bubbleSize by com.nerfherder.walkthor.ui.GamesLayout.bubbleSize.collectAsState()
+                    SettingRow(
+                        "Bubble size",
+                        "How big your games and apps are in Bubbles",
+                        value = bubbleSize.label,
+                        buttons = {
+                            com.nerfherder.walkthor.ui.LayoutSize.entries.forEach { v ->
+                                PillButton(v.label, quiet = bubbleSize != v) { com.nerfherder.walkthor.ui.GamesLayout.setBubbleSize(context, v) }
+                            }
+                        },
+                    )
+                    val gridSize by com.nerfherder.walkthor.ui.GamesLayout.gridSize.collectAsState()
+                    SettingRow(
+                        "Grid size",
+                        "How big the squares are in Grid: Small fits four rows, Medium three, Large two",
+                        value = gridSize.label,
+                        buttons = {
+                            com.nerfherder.walkthor.ui.LayoutSize.entries.forEach { v ->
+                                PillButton(v.label, quiet = gridSize != v) { com.nerfherder.walkthor.ui.GamesLayout.setGridSize(context, v) }
+                            }
+                        },
+                    )
                     val hiddenIds = remember(com.nerfherder.walkthor.data.GamePlays.changed.collectAsState().value) {
                         com.nerfherder.walkthor.data.GamePlays.hidden(context)
                     }

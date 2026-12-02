@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,7 +64,7 @@ import kotlin.math.roundToInt
 enum class GamesLayout(val label: String, val detail: String) {
     BUBBLES("Bubbles", "A cloud of round bubbles, the one you’re on big in the middle"),
     SHELF("Shelf", "A row of covers on a glossy shelf: left and right flick through"),
-    GRID("Grid", "A grid of covers, five across"),
+    GRID("Grid", "Rows of square covers that scroll sideways"),
     LIST("List", "A list with each game’s icon, name, system and time played: up and down"),
     WHEEL("Wheel", "Names round a wheel, with the game’s picture beside it: up and down");
 
@@ -71,7 +73,18 @@ enum class GamesLayout(val label: String, val detail: String) {
         private fun prefs(c: Context) = c.getSharedPreferences("games_layout", Context.MODE_PRIVATE)
         fun load(c: Context) {
             current.value = runCatching { valueOf(prefs(c).getString("layout", null) ?: "BUBBLES") }.getOrDefault(BUBBLES)
+            gridSize.value = runCatching { LayoutSize.valueOf(prefs(c).getString("grid_size", null) ?: "MEDIUM") }.getOrDefault(LayoutSize.MEDIUM)
+            bubbleSize.value = runCatching { LayoutSize.valueOf(prefs(c).getString("bubble_size", null) ?: "MEDIUM") }.getOrDefault(LayoutSize.MEDIUM)
         }
+
+        /** How big the grid's squares are (so how many rows), and the bubbles. */
+        val gridSize = MutableStateFlow(LayoutSize.MEDIUM)
+        val bubbleSize = MutableStateFlow(LayoutSize.MEDIUM)
+        fun setGridSize(c: Context, v: LayoutSize) { gridSize.value = v; prefs(c).edit().putString("grid_size", v.name).apply() }
+        fun setBubbleSize(c: Context, v: LayoutSize) { bubbleSize.value = v; prefs(c).edit().putString("bubble_size", v.name).apply() }
+
+        /** The grid's rows: fewer, bigger squares the larger it's set. */
+        fun gridRows(): Int = when (gridSize.value) { LayoutSize.SMALL -> 4; LayoutSize.MEDIUM -> 3; LayoutSize.LARGE -> 2 }
         fun set(c: Context, l: GamesLayout) {
             current.value = l
             prefs(c).edit().putString("layout", l.name).apply()
@@ -82,11 +95,22 @@ enum class GamesLayout(val label: String, val detail: String) {
             val to = when (layout) {
                 GamesLayout.BUBBLES -> return null
                 GamesLayout.SHELF -> if (dy != 0) return null else selected + dx
-                GamesLayout.GRID -> if (dx != 0) {
-                    // Along the row only (off the right of the last one: over to apps).
-                    val col = selected % GRID_COLS
-                    if (col + dx !in 0 until GRID_COLS) return null else selected + dx
-                } else selected + dy * GRID_COLS
+                GamesLayout.GRID -> {
+                    // Filled down each column, then across: left and right go a column at a time
+                    // (off the right of the last one: over to apps), up and down within it.
+                    val rows = gridRows()
+                    if (dx != 0) {
+                        val to = selected + dx * rows
+                        val lastCol = (count - 1) / rows
+                        val col = selected / rows + dx
+                        if (col !in 0..lastCol) return null
+                        // Into a last column that's short: its bottom one.
+                        if (to >= count) count - 1 else to
+                    } else {
+                        val row = selected % rows + dy
+                        if (row !in 0 until rows) return null else selected + dy
+                    }
+                }
                 GamesLayout.LIST, GamesLayout.WHEEL -> if (dx != 0) return null else selected + dy
             }
             return to.takeIf { it in 0 until count }
@@ -94,7 +118,8 @@ enum class GamesLayout(val label: String, val detail: String) {
     }
 }
 
-const val GRID_COLS = 5
+/** A size for the grid's squares or the bubbles. */
+enum class LayoutSize(val label: String, val scale: Float) { SMALL("Small", 0.8f), MEDIUM("Medium", 1f), LARGE("Large", 1.25f) }
 
 /** Facts about game [i] for the layouts that show words: its name, system and time played. */
 class GameFacts(
@@ -273,34 +298,43 @@ fun GameLayout(
                     )
                 }
                 GamesLayout.GRID -> {
+                    val size by GamesLayout.gridSize.collectAsState()
+                    val rows = remember(size) { GamesLayout.gridRows() }
                     val state = rememberLazyGridState()
-                    LaunchedEffect(selected) {
-                        val row = selected / GRID_COLS
-                        state.animateScrollToItem(((row - 1).coerceAtLeast(0)) * GRID_COLS)
+                    LaunchedEffect(selected, rows) {
+                        // Keep a column of room to the left of the one you're on.
+                        val col = selected / rows
+                        state.animateScrollToItem(((col - 1).coerceAtLeast(0)) * rows)
                     }
-                    LazyVerticalGrid(
-                        GridCells.Fixed(GRID_COLS), state = state,
-                        contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 62.dp, bottom = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                    LazyHorizontalGrid(
+                        GridCells.Fixed(rows), state = state,
+                        contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 62.dp, bottom = 64.dp),
+                        horizontalArrangement = Arrangement.spacedBy(if (rows >= 4) 14.dp else 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (rows >= 4) 14.dp else 18.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(count) { i ->
                             val isSel = i == selected
                             val lift by animateFloatAsState(if (isSel) 1.05f else 1f, label = "lift")
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.graphicsLayer { scaleX = lift; scaleY = lift }) {
-                                // Rounded squares, in the bubbles' outline.
-                                SystemFrame(
-                                    facts.color(i), facts.system(i).takeIf { facts.named }, 22.dp, isSel, ring,
-                                    Modifier.fillMaxWidth().aspectRatio(1f).tap(i), labelSize = 7.5.dp,
-                                ) { item(i) }
-                                Text(
-                                    facts.title(i), color = if (isSel) Color.White else Color(0xFF8A847A),
-                                    fontSize = 12.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 6.dp),
-                                )
-                            }
+                            // Squares with gently rounded corners, in the bubbles' outline.
+                            SystemFrame(
+                                facts.color(i), facts.system(i).takeIf { facts.named }, 8.dp, isSel, ring,
+                                Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = lift; scaleY = lift }.tap(i),
+                                labelSize = if (rows >= 4) 6.5.dp else 7.5.dp,
+                            ) { item(i) }
+                        }
+                    }
+                    // The one you're on: its name (and time played) along the bottom.
+                    if (selected in 0 until count) Row(
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp, start = 28.dp, end = 28.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            facts.title(selected), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                        )
+                        facts.played(selected)?.let {
+                            Text(" · $it played", color = Color(0xFF8A847A), fontSize = 14.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }

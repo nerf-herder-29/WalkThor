@@ -247,6 +247,7 @@ fun AppsScreen(
         } else if (askWhere) {
             // ---- the Apps tab: your apps in the same layout as your games (pinned ones first) ----
             val layout by GamesLayout.current.collectAsState()
+            val bubbleScale = GamesLayout.bubbleSize.collectAsState().value.scale
             LaunchedEffect(Unit) { GamesLayout.load(context) }
             val byPkg = remember(all) { all.associateBy { it.packageName } }
             val list = remember(all, pinnedIds) {
@@ -343,6 +344,8 @@ fun AppsScreen(
                     modifier = Modifier.fillMaxSize(),
                     item = appPiece,
                 ) else BubbleCloud(
+                    step = 84.dp * bubbleScale,
+                    baseSize = 72.dp * bubbleScale,
                     plate = if (plateApp != null && plateAlpha > 0f && whereFor == null) {
                         { NamePlate(plateApp.label, "App", Modifier.graphicsLayer { alpha = plateAlpha }) }
                     } else null,

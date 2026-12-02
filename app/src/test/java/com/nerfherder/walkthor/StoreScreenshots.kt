@@ -864,6 +864,82 @@ class StoreScreenshots {
     }
 
     @Test
+    fun frontendSizeGridSmall() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        com.nerfherder.walkthor.ui.GamesLayout.setGridSize(c, com.nerfherder.walkthor.ui.LayoutSize.SMALL)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle()
+        shot("check-size-gridsmall")
+        com.nerfherder.walkthor.ui.GamesLayout.setGridSize(c, com.nerfherder.walkthor.ui.LayoutSize.MEDIUM)
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun frontendSizeGridLarge() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        com.nerfherder.walkthor.ui.GamesLayout.setGridSize(c, com.nerfherder.walkthor.ui.LayoutSize.LARGE)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle()
+        shot("check-size-gridlarge")
+        com.nerfherder.walkthor.ui.GamesLayout.setGridSize(c, com.nerfherder.walkthor.ui.LayoutSize.MEDIUM)
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun frontendSizeBubblesLarge() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+        com.nerfherder.walkthor.ui.GamesLayout.setBubbleSize(c, com.nerfherder.walkthor.ui.LayoutSize.LARGE)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle()
+        shot("check-size-bubbleslarge")
+        com.nerfherder.walkthor.ui.GamesLayout.setBubbleSize(c, com.nerfherder.walkthor.ui.LayoutSize.MEDIUM)
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun frontendSizeBubblesSmall() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+        com.nerfherder.walkthor.ui.GamesLayout.setBubbleSize(c, com.nerfherder.walkthor.ui.LayoutSize.SMALL)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle()
+        shot("check-size-bubblessmall")
+        com.nerfherder.walkthor.ui.GamesLayout.setBubbleSize(c, com.nerfherder.walkthor.ui.LayoutSize.MEDIUM)
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
     fun frontendLayoutGrid() {
         com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.GRID)
         content {
