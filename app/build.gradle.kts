@@ -13,8 +13,8 @@ android {
         // AYN Thor ships with Android 13 (API 33); 26 keeps it usable on other handhelds too.
         minSdk = 26
         targetSdk = 35
-        versionCode = 438
-        versionName = "2.8.0"
+        versionCode = 439
+        versionName = "2.9.0"
         // ScreenScraper developer credentials, if the build has them (GitHub secrets
         // SCREENSCRAPER_DEV_ID / SCREENSCRAPER_DEV_PASSWORD). Without them, users enter their own.
         // Says in the build log whether they're there (never what they are).
@@ -71,8 +71,12 @@ android {
     }
     packaging {
         resources.excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*")
-        // Handhelds are ARM: leave out the x86 copies of the speech recognizer's native code.
-        jniLibs.excludes += setOf("lib/x86/**", "lib/x86_64/**")
+        // The PDF reader's encryption library brings tables for post-quantum ciphers (about 4 MB)
+        // that opening a guide never uses.
+        resources.excludes += "org/bouncycastle/pqc/**"
+        // 64-bit ARM only (the Thor, and today's handhelds): leave out the other copies of the speech
+        // recognizer's native code. On a 32-bit device, captions just say they can't start.
+        jniLibs.excludes += setOf("lib/x86/**", "lib/x86_64/**", "lib/armeabi-v7a/**", "lib/armeabi/**", "lib/mips/**", "lib/mips64/**")
     }
 }
 
