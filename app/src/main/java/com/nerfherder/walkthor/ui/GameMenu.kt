@@ -36,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -116,13 +118,24 @@ fun GameMenuPage(
         Row(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
             // The game: its cover in its system's ring, its name and system.
             Column(Modifier.width(210.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-                Box(
-                    Modifier.size(170.dp).border(3.dp, systemColor, CircleShape).padding(8.dp).clip(CircleShape).background(Color(0xFF1E1C22)),
-                ) {
-                    if (cover != null) AsyncImage(
-                        model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).build(),
-                        contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                    ) else BubbleStandIn("", systemColor) // (its name is just below)
+                val picture: @Composable () -> Unit = {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22))) {
+                        if (cover != null) AsyncImage(
+                            model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).build(),
+                            contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                        ) else BubbleStandIn("", systemColor) // (its name is just below)
+                    }
+                }
+                // Shaped as the games screen shows it: a bubble, a cover, a square…
+                val layout by GamesLayout.current.collectAsState()
+                when (layout) {
+                    GamesLayout.BUBBLES -> Box(
+                        Modifier.size(170.dp).border(3.dp, systemColor, CircleShape).padding(8.dp).clip(CircleShape),
+                    ) { picture() }
+                    GamesLayout.SHELF -> SystemFrame(systemColor, null, 10.dp, false, accent, Modifier.width(150.dp).aspectRatio(0.71f), stroke = 3.dp) { picture() }
+                    GamesLayout.WHEEL -> SystemFrame(systemColor, null, 22.dp, false, accent, Modifier.width(160.dp).aspectRatio(0.75f), stroke = 3.dp) { picture() }
+                    GamesLayout.LIST -> SystemFrame(systemColor, null, 22.dp, false, accent, Modifier.size(170.dp), stroke = 3.dp) { picture() }
+                    GamesLayout.GRID -> SystemFrame(systemColor, null, 8.dp, false, accent, Modifier.size(170.dp), stroke = 3.dp) { picture() }
                 }
                 Text(
                     title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,

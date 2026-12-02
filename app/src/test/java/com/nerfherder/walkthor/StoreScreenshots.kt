@@ -1052,6 +1052,78 @@ class StoreScreenshots {
     }
 
     @Test
+    fun gameMenuShelf() {
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.SHELF)
+        content {
+            com.nerfherder.walkthor.ui.GameMenuPage(
+                title = "The Legend of Ember Hollow: Echoes of the Lantern Keep", systemName = "Sony PlayStation Portable", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
+                cover = null, hero = null,
+                items = listOf(
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", "RetroArch (PPSSPP core), the usual for these games") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "Add a guide") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Icon", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF7A4BD0))) }) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Hero picture", "Your own", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFB0562A))) }, onX = {}) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Logo", "None yet") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Disc", "Made from the icon", thumb = { com.nerfherder.walkthor.ui.GameDisc(null, "Ember Hollow", androidx.compose.ui.unit.Dp(36f), 0f) }) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {},
+                ),
+                onClose = {},
+            )
+        }
+        settle()
+        shot("check-menu-shelf")
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun gameMenuGrid() {
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        content {
+            com.nerfherder.walkthor.ui.GameMenuPage(
+                title = "The Legend of Ember Hollow: Echoes of the Lantern Keep", systemName = "Sony PlayStation Portable", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
+                cover = null, hero = null,
+                items = listOf(
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", "RetroArch (PPSSPP core), the usual for these games") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "Add a guide") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Icon", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF7A4BD0))) }) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Hero picture", "Your own", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFB0562A))) }, onX = {}) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Logo", "None yet") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Disc", "Made from the icon", thumb = { com.nerfherder.walkthor.ui.GameDisc(null, "Ember Hollow", androidx.compose.ui.unit.Dp(36f), 0f) }) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {},
+                ),
+                onClose = {},
+            )
+        }
+        settle()
+        shot("check-menu-grid")
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun gameMenuWheel() {
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.WHEEL)
+        content {
+            com.nerfherder.walkthor.ui.GameMenuPage(
+                title = "The Legend of Ember Hollow: Echoes of the Lantern Keep", systemName = "Sony PlayStation Portable", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
+                cover = null, hero = null,
+                items = listOf(
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", "RetroArch (PPSSPP core), the usual for these games") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "Add a guide") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Icon", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF7A4BD0))) }) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Hero picture", "Your own", thumb = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFB0562A))) }, onX = {}) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Logo", "None yet") {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Disc", "Made from the icon", thumb = { com.nerfherder.walkthor.ui.GameDisc(null, "Ember Hollow", androidx.compose.ui.unit.Dp(36f), 0f) }) {},
+                    com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {},
+                ),
+                onClose = {},
+            )
+        }
+        settle()
+        shot("check-menu-wheel")
+        com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
     fun appsHome() {
         content {
             com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, preview = fakeApps(), onSwitch = {}, onSettings = {})
