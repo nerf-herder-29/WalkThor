@@ -26,6 +26,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -183,11 +186,21 @@ fun ScreenChoice(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // As in the cloud: its ring (Android's green, or the game's system), and yours just outside it.
-                Box(
-                    Modifier.size(122.dp).border(2.5.dp, accent, CircleShape).padding(5.dp)
-                        .border(2.5.dp, ringColor, CircleShape).padding(6.dp).clip(CircleShape).background(Color(0xFF1E1C22)),
-                    contentAlignment = Alignment.Center,
-                ) { picture() }
+                // Shaped as your games and apps are: a bubble, a cover, a square…
+                val layout by GamesLayout.current.collectAsState()
+                val inside: @Composable () -> Unit = {
+                    Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) { picture() }
+                }
+                when (layout) {
+                    GamesLayout.BUBBLES -> Box(
+                        Modifier.size(122.dp).border(2.5.dp, accent, CircleShape).padding(5.dp)
+                            .border(2.5.dp, ringColor, CircleShape).padding(6.dp).clip(CircleShape),
+                    ) { inside() }
+                    GamesLayout.SHELF -> SystemFrame(ringColor, null, 10.dp, true, accent, Modifier.width(100.dp).aspectRatio(0.71f)) { inside() }
+                    GamesLayout.WHEEL -> SystemFrame(ringColor, null, 18.dp, true, accent, Modifier.width(104.dp).aspectRatio(0.75f)) { inside() }
+                    GamesLayout.LIST -> SystemFrame(ringColor, null, 18.dp, true, accent, Modifier.size(112.dp)) { inside() }
+                    GamesLayout.GRID -> SystemFrame(ringColor, null, 8.dp, true, accent, Modifier.size(112.dp)) { inside() }
+                }
                 Text(
                     title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,

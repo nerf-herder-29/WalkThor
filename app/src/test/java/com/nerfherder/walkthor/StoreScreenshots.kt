@@ -1030,6 +1030,40 @@ class StoreScreenshots {
     }
 
     @Test
+    fun appChoiceGrid() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        content {
+            com.nerfherder.walkthor.ui.ScreenChoice(
+                "Music", com.nerfherder.walkthor.ui.SystemColors.ANDROID, androidx.compose.runtime.remember { com.nerfherder.walkthor.ui.ScreenChoiceState() },
+                pick = { _, _ -> }, cancel = {},
+            ) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(0.6f).background(androidx.compose.ui.graphics.Color(0xFFE0543A)))
+            }
+        }
+        settle()
+        shot("check-app-choice-grid")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun appChoiceShelf() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.SHELF)
+        content {
+            com.nerfherder.walkthor.ui.ScreenChoice(
+                "Music", com.nerfherder.walkthor.ui.SystemColors.ANDROID, androidx.compose.runtime.remember { com.nerfherder.walkthor.ui.ScreenChoiceState() },
+                pick = { _, _ -> }, cancel = {},
+            ) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(0.6f).background(androidx.compose.ui.graphics.Color(0xFFE0543A)))
+            }
+        }
+        settle()
+        shot("check-app-choice-shelf")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
     fun gameMenu() {
         content {
             com.nerfherder.walkthor.ui.GameMenuPage(
