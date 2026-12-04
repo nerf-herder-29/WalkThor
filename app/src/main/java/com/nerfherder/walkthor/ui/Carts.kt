@@ -170,7 +170,7 @@ fun GameCart(cover: Uri?, title: String, width: Dp, card: Boolean, modifier: Mod
  * A game card: a rounded rectangle of matte plastic (charcoal, or red for a Switch 2 card) with
  * a little thickness showing at its edge, the cover as its printed label, a shallow recess at the
  * top that opens into the label, and an arrow pressed in at the bottom. Units are the card's own:
- * 42 across, 53.2 down, plus 0.9 of edge below.
+ * 34 across, 53.2 down, plus 0.9 of edge below.
  */
 @Composable
 private fun GameCard(cover: Uri?, title: String, width: Dp, two: Boolean, modifier: Modifier) {
