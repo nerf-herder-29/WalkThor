@@ -177,7 +177,7 @@ private fun GameCard(cover: Uri?, title: String, width: Dp, two: Boolean, modifi
     val base = if (two) c(0xFFA3141F) else c(0xFF2E2F33)
     val dark = if (two) c(0xFF7A0E17) else c(0xFF1F2023)
     val light = if (two) c(0xFFB8212C) else c(0xFF3C3D42)
-    val w = 42f; val h = 53.2f; val edge = 0.9f
+    val w = 34f; val h = 53.2f; val edge = 0.9f
     val boxH = width / 0.8f
     val unit = minOf(width / w, boxH / (h + edge))
     fun body(path: Path, dy: Float = 0f) = path.addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, dy, w, h + dy, CornerRadius(2.6f)))
@@ -196,43 +196,43 @@ private fun GameCard(cover: Uri?, title: String, width: Dp, two: Boolean, modifi
                 drawPath(face, Brush.verticalGradient(0f to light, 0.12f to base, 0.9f to base, 1f to dark, startY = 0f, endY = h))
                 drawPath(face, Brush.horizontalGradient(0f to Color.White.copy(alpha = 0.10f), 0.06f to Color.Transparent, 0.94f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.22f), startX = 0f, endX = w))
                 // Where the label sits, a faint shadow.
-                drawRoundRect(Color.Black.copy(alpha = 0.35f), Offset(2.9f, 3.75f), Size(36.2f, 42.6f), CornerRadius(0.9f))
+                drawRoundRect(Color.Black.copy(alpha = 0.35f), Offset(1.8f, 3.75f), Size(30.4f, 42.6f), CornerRadius(0.9f))
             }
         }
         CoverArt(
             cover, title,
-            Modifier.offset(unit * 3f, unit * 3.6f).size(unit * 36f, unit * 42.4f).clip(RoundedCornerShape(unit * 0.8f)),
+            Modifier.offset(unit * 1.9f, unit * 3.6f).size(unit * 30.2f, unit * 42.4f).clip(RoundedCornerShape(unit * 0.8f)),
         )
         Canvas(Modifier.fillMaxSize()) {
             scale(size.width / w, pivot = Offset.Zero) {
                 // A faint gloss on the label, and its hairline edge (open where the recess meets it).
                 drawRoundRect(
-                    Brush.linearGradient(0f to Color.White.copy(alpha = 0.16f), 0.35f to Color.White.copy(alpha = 0.02f), 0.36f to Color.Transparent, start = Offset(3f, 3.6f), end = Offset(39f, 46f)),
-                    Offset(3f, 3.6f), Size(36f, 42.4f), CornerRadius(0.8f),
+                    Brush.linearGradient(0f to Color.White.copy(alpha = 0.16f), 0.35f to Color.White.copy(alpha = 0.02f), 0.36f to Color.Transparent, start = Offset(1.9f, 3.6f), end = Offset(32.1f, 46f)),
+                    Offset(1.9f, 3.6f), Size(30.2f, 42.4f), CornerRadius(0.8f),
                 )
                 val hair = Path().apply {
-                    moveTo(14.5f, 3.6f); lineTo(3.8f, 3.6f); quadraticBezierTo(3f, 3.6f, 3f, 4.4f)
-                    lineTo(3f, 45.2f); quadraticBezierTo(3f, 46f, 3.8f, 46f); lineTo(38.2f, 46f)
-                    quadraticBezierTo(39f, 46f, 39f, 45.2f); lineTo(39f, 4.4f); quadraticBezierTo(39f, 3.6f, 38.2f, 3.6f); lineTo(27.5f, 3.6f)
+                    moveTo(12f, 3.6f); lineTo(2.7f, 3.6f); quadraticBezierTo(1.9f, 3.6f, 1.9f, 4.4f)
+                    lineTo(1.9f, 45.2f); quadraticBezierTo(1.9f, 46f, 2.7f, 46f); lineTo(31.3f, 46f)
+                    quadraticBezierTo(32.1f, 46f, 32.1f, 45.2f); lineTo(32.1f, 4.4f); quadraticBezierTo(32.1f, 3.6f, 31.3f, 3.6f); lineTo(22f, 3.6f)
                 }
                 drawPath(hair, Color.White.copy(alpha = 0.18f), style = androidx.compose.ui.graphics.drawscope.Stroke(0.18f))
                 // The recess at the top, running down into the label.
                 val recess = Path().apply {
-                    moveTo(14.5f, 3.7f); lineTo(14.5f, 1.75f); quadraticBezierTo(14.5f, 1.35f, 14.9f, 1.35f)
-                    lineTo(27.1f, 1.35f); quadraticBezierTo(27.5f, 1.35f, 27.5f, 1.75f); lineTo(27.5f, 3.7f); close()
+                    moveTo(12f, 3.7f); lineTo(12f, 1.75f); quadraticBezierTo(12f, 1.35f, 12.4f, 1.35f)
+                    lineTo(21.6f, 1.35f); quadraticBezierTo(22f, 1.35f, 22f, 1.75f); lineTo(22f, 3.7f); close()
                 }
                 drawPath(recess, base)
                 drawPath(recess, Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.5f to Color.Black.copy(alpha = 0.25f), 1f to Color.Black.copy(alpha = 0.1f), startY = 1.35f, endY = 3.7f))
-                drawLine(Color.Black.copy(alpha = 0.4f), Offset(14.5f, 3.6f), Offset(14.5f, 1.75f), 0.22f)
-                drawLine(Color.White.copy(alpha = 0.1f), Offset(27.5f, 3.6f), Offset(27.5f, 1.75f), 0.22f)
+                drawLine(Color.Black.copy(alpha = 0.4f), Offset(12f, 3.6f), Offset(12f, 1.75f), 0.22f)
+                drawLine(Color.White.copy(alpha = 0.1f), Offset(22f, 3.6f), Offset(22f, 1.75f), 0.22f)
                 // The arrow, pressed in: shadowed along its top, catching light below.
-                val arrow = Path().apply { moveTo(18.4f, 48.1f); lineTo(23.6f, 48.1f); lineTo(21f, 51.2f); close() }
+                val arrow = Path().apply { moveTo(14.4f, 48.1f); lineTo(19.6f, 48.1f); lineTo(17f, 51.2f); close() }
                 drawPath(arrow, Color.Black.copy(alpha = 0.32f))
-                drawLine(Color.Black.copy(alpha = 0.45f), Offset(18.4f, 48.1f), Offset(23.6f, 48.1f), 0.3f)
-                val lit = Path().apply { moveTo(18.55f, 48.4f); lineTo(21f, 51.3f); lineTo(23.45f, 48.4f) }
+                drawLine(Color.Black.copy(alpha = 0.45f), Offset(14.4f, 48.1f), Offset(19.6f, 48.1f), 0.3f)
+                val lit = Path().apply { moveTo(14.55f, 48.4f); lineTo(17f, 51.3f); lineTo(19.45f, 48.4f) }
                 drawPath(lit, Color.White.copy(alpha = 0.12f), style = androidx.compose.ui.graphics.drawscope.Stroke(0.22f))
                 // The top edge catching the light.
-                drawLine(Color.White.copy(alpha = 0.16f), Offset(2.6f, 0.15f), Offset(39.4f, 0.15f), 0.3f)
+                drawLine(Color.White.copy(alpha = 0.16f), Offset(2.6f, 0.15f), Offset(31.4f, 0.15f), 0.3f)
             }
         }
     }
