@@ -134,7 +134,9 @@ private fun lookFor(kind: CartKind): CartLook = when (kind) {
  */
 @Composable
 fun GameCart(cover: Uri?, title: String, width: Dp, card: Boolean, modifier: Modifier = Modifier, system: String = "") {
-    val look = lookFor(kindFor(system, card))
+    val kind = kindFor(system, card)
+    if (kind == CartKind.SWITCH || kind == CartKind.SWITCH2) return GameCard(cover, title, width, kind == CartKind.SWITCH2, modifier)
+    val look = lookFor(kind)
     // Fits the box the old shapes used: width across, width / 1.55 high for a cart, / 0.8 for a card.
     val boxH = if (card) width / 0.8f else width / 1.55f
     val unit = minOf(width / look.w, boxH / look.h)
@@ -160,6 +162,78 @@ fun GameCart(cover: Uri?, title: String, width: Dp, card: Boolean, modifier: Mod
         // The plastic's sheen.
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.linearGradient(0f to Color.White.copy(alpha = 0.16f), 0.4f to Color.Transparent, start = Offset.Zero, end = Offset(size.width, size.height)))
+        }
+    }
+}
+
+/**
+ * A game card: a rounded rectangle of matte plastic (charcoal, or red for a Switch 2 card) with
+ * a little thickness showing at its edge, the cover as its printed label, a shallow recess at the
+ * top that opens into the label, and an arrow pressed in at the bottom. Units are the card's own:
+ * 42 across, 53.2 down, plus 0.9 of edge below.
+ */
+@Composable
+private fun GameCard(cover: Uri?, title: String, width: Dp, two: Boolean, modifier: Modifier) {
+    val base = if (two) c(0xFFA3141F) else c(0xFF2E2F33)
+    val dark = if (two) c(0xFF7A0E17) else c(0xFF1F2023)
+    val light = if (two) c(0xFFB8212C) else c(0xFF3C3D42)
+    val w = 42f; val h = 53.2f; val edge = 0.9f
+    val boxH = width / 0.8f
+    val unit = minOf(width / w, boxH / (h + edge))
+    fun body(path: Path, dy: Float = 0f) = path.addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, dy, w, h + dy, CornerRadius(2.6f)))
+    val shape = GenericShape { size, _ ->
+        val s = size.width / w
+        addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, w * s, (h + edge) * s, CornerRadius(2.6f * s)))
+    }
+    Box(modifier.size(unit * w, unit * (h + edge)).shadow(16.dp, shape)) {
+        Canvas(Modifier.fillMaxSize()) {
+            scale(size.width / w, pivot = Offset.Zero) {
+                // Its edge, just showing below.
+                val under = Path().also { body(it, edge) }
+                drawPath(under, dark); drawPath(under, Color.Black.copy(alpha = 0.35f))
+                // The face: soft light from above, a touch lighter at the left edge, darker at the right.
+                val face = Path().also { body(it) }
+                drawPath(face, Brush.verticalGradient(0f to light, 0.12f to base, 0.9f to base, 1f to dark, startY = 0f, endY = h))
+                drawPath(face, Brush.horizontalGradient(0f to Color.White.copy(alpha = 0.10f), 0.06f to Color.Transparent, 0.94f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.22f), startX = 0f, endX = w))
+                // Where the label sits, a faint shadow.
+                drawRoundRect(Color.Black.copy(alpha = 0.35f), Offset(2.9f, 3.75f), Size(36.2f, 42.6f), CornerRadius(0.9f))
+            }
+        }
+        CoverArt(
+            cover, title,
+            Modifier.offset(unit * 3f, unit * 3.6f).size(unit * 36f, unit * 42.4f).clip(RoundedCornerShape(unit * 0.8f)),
+        )
+        Canvas(Modifier.fillMaxSize()) {
+            scale(size.width / w, pivot = Offset.Zero) {
+                // A faint gloss on the label, and its hairline edge (open where the recess meets it).
+                drawRoundRect(
+                    Brush.linearGradient(0f to Color.White.copy(alpha = 0.16f), 0.35f to Color.White.copy(alpha = 0.02f), 0.36f to Color.Transparent, start = Offset(3f, 3.6f), end = Offset(39f, 46f)),
+                    Offset(3f, 3.6f), Size(36f, 42.4f), CornerRadius(0.8f),
+                )
+                val hair = Path().apply {
+                    moveTo(14.5f, 3.6f); lineTo(3.8f, 3.6f); quadraticBezierTo(3f, 3.6f, 3f, 4.4f)
+                    lineTo(3f, 45.2f); quadraticBezierTo(3f, 46f, 3.8f, 46f); lineTo(38.2f, 46f)
+                    quadraticBezierTo(39f, 46f, 39f, 45.2f); lineTo(39f, 4.4f); quadraticBezierTo(39f, 3.6f, 38.2f, 3.6f); lineTo(27.5f, 3.6f)
+                }
+                drawPath(hair, Color.White.copy(alpha = 0.18f), style = androidx.compose.ui.graphics.drawscope.Stroke(0.18f))
+                // The recess at the top, running down into the label.
+                val recess = Path().apply {
+                    moveTo(14.5f, 3.7f); lineTo(14.5f, 1.75f); quadraticBezierTo(14.5f, 1.35f, 14.9f, 1.35f)
+                    lineTo(27.1f, 1.35f); quadraticBezierTo(27.5f, 1.35f, 27.5f, 1.75f); lineTo(27.5f, 3.7f); close()
+                }
+                drawPath(recess, base)
+                drawPath(recess, Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.5f to Color.Black.copy(alpha = 0.25f), 1f to Color.Black.copy(alpha = 0.1f), startY = 1.35f, endY = 3.7f))
+                drawLine(Color.Black.copy(alpha = 0.4f), Offset(14.5f, 3.6f), Offset(14.5f, 1.75f), 0.22f)
+                drawLine(Color.White.copy(alpha = 0.1f), Offset(27.5f, 3.6f), Offset(27.5f, 1.75f), 0.22f)
+                // The arrow, pressed in: shadowed along its top, catching light below.
+                val arrow = Path().apply { moveTo(18.4f, 48.1f); lineTo(23.6f, 48.1f); lineTo(21f, 51.2f); close() }
+                drawPath(arrow, Color.Black.copy(alpha = 0.32f))
+                drawLine(Color.Black.copy(alpha = 0.45f), Offset(18.4f, 48.1f), Offset(23.6f, 48.1f), 0.3f)
+                val lit = Path().apply { moveTo(18.55f, 48.4f); lineTo(21f, 51.3f); lineTo(23.45f, 48.4f) }
+                drawPath(lit, Color.White.copy(alpha = 0.12f), style = androidx.compose.ui.graphics.drawscope.Stroke(0.22f))
+                // The top edge catching the light.
+                drawLine(Color.White.copy(alpha = 0.16f), Offset(2.6f, 0.15f), Offset(39.4f, 0.15f), 0.3f)
+            }
         }
     }
 }
