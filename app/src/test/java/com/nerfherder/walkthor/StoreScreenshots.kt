@@ -1251,6 +1251,26 @@ class StoreScreenshots {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun checkTopSwitchCard() {
+        val rom = frontendRoms()[2]
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
+        com.nerfherder.walkthor.ui.Frontend.dropping.value = null
+        content {
+            com.nerfherder.walkthor.ui.TopSpotlight(
+                com.nerfherder.walkthor.ui.Spotlight(
+                    rom = rom, system = "Nintendo Switch", hero = null, cover = null,
+                    description = null,
+                    lastPlayed = "yesterday", playTime = "12 h 40 m", guide = null, favorite = false,
+                    details = listOf("System" to "PlayStation 2", "Opens in" to "NetherSX2", "File" to "Ember Hollow.iso · 3.2 GB", "Added" to "14 October"),
+                ),
+            )
+        }
+        settle()
+        shot("check-top-switch-card")
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun checktop_cart() {
         val rom = frontendRoms()[1]
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
