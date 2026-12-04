@@ -375,7 +375,11 @@ fun MediaPiece(media: Media, cover: Uri?, title: String, picture: Uri?, size: Dp
         Media.CART, Media.CARD -> {
             val card = media == Media.CARD
             if (picture != null) RealMedia(picture, modifier.size(size))
-            else GameCart(cover, title, if (card) size * 0.72f else size, card, modifier, system)
+            // A card is narrower than the space: centred in it, not pushed to its left.
+            else if (card) Box(modifier.size(size, mediaHeight(media, size)), contentAlignment = Alignment.Center) {
+                GameCart(cover, title, size * 0.72f, true, Modifier, system)
+            }
+            else GameCart(cover, title, size, false, modifier, system)
         }
     }
 }
