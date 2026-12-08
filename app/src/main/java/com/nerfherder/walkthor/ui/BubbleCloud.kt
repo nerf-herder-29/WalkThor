@@ -488,7 +488,7 @@ fun BubbleCloud(
                                 }
                             }
                         }
-                        // (The chosen one's ring, in your accent, glides from bubble to bubble: SelectionRing.)
+                        // (The chosen one's corner brackets, in your accent, are drawn over the cloud: SelectionRing.)
                     }
                 }
             }

@@ -406,12 +406,11 @@ fun GameLayout(
                         items(count) { i ->
                             val isSel = i == selected
                             Row(
-                                Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(14.dp))
-                                    .background(if (isSel) Color(0xFF1C1A20) else Color.Transparent)
-                                    .drawWithContent {
-                                        drawContent()
-                                        if (isSel) drawRect(ring, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height))
-                                    }
+                                Modifier.fillMaxWidth().height(62.dp)
+                                    .then(if (isSel) Modifier.litShadow(lifted = true) else Modifier)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    // With Lit, a band of light falls across the row instead.
+                                    .background(if (isSel && !lit) Color(0xFF1C1A20) else Color.Transparent)
                                     .tap(i, gloss = false).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -449,10 +448,22 @@ fun GameLayout(
                     val rowH = 50.dp
                     val lo = (pos - 6).roundToInt().coerceAtLeast(0)
                     val hi = (pos + 6).roundToInt().coerceAtMost(count - 1)
-                    // The ring round the one you're on.
+                    // Corner brackets round the one you're on, pinching in as each new one arrives.
+                    val pinch = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(selected) {
+                        pinch.snapTo(1f)
+                        pinch.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 520f))
+                    }
                     Box(
                         Modifier.offset(cx - w * 0.22f, cy - 30.dp).size(w * 0.44f, 60.dp)
-                            .border(3.dp, ring, RoundedCornerShape(30.dp)),
+                            .drawBehind {
+                                val p = pinch.value
+                                cornerBrackets(
+                                    androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height),
+                                    ring.copy(alpha = 1f - 0.55f * p.coerceIn(0f, 1f)),
+                                    out = 2.dp.toPx() + 12.dp.toPx() * p, corner = 26.dp.toPx(),
+                                )
+                            },
                     )
                     for (i in lo..hi) {
                         val d = i - pos
@@ -552,26 +563,60 @@ fun SizeNote(modifier: Modifier = Modifier) {
     ) { Text(last, color = Color.White, fontSize = 15.sp, maxLines = 1) }
 }
 
-/** The shape of the ring round the one you're on, for [SelectionRing]: a circle, or a rounded box. */
+/** The shape of the corner brackets round the one you're on, for [SelectionRing]. */
 sealed class RingShape {
     object Circle : RingShape()
     /** A frame's corner and its outline's width, as in [SystemFrame]. */
     class Frame(val corner: androidx.compose.ui.unit.Dp, val stroke: androidx.compose.ui.unit.Dp) : RingShape()
 
     companion object {
-        /** The ring for [layout] (none for the List and Wheel, which show the one you're on their own way). */
+        /** The brackets for [layout] (the Wheel draws its own round its middle row). */
         fun of(layout: GamesLayout): RingShape? = when (layout) {
             GamesLayout.BUBBLES -> Circle
             GamesLayout.GRID -> Frame(8.dp, 2.5.dp)
             GamesLayout.SHELF -> Frame(10.dp, 3.dp)
+            GamesLayout.LIST -> Frame(14.dp, 0.dp)
             else -> null
         }
     }
 }
 
 /**
- * The ring in your accent round the game (or app) you're on, as one ring that glides from piece
- * to piece with a soft spring, instead of each piece drawing its own (which jumped).
+ * Corner brackets, like a camera's focus, round [r] (a rounded box with corner [corner]; a circle
+ * when [round]): [out] outside it. Four arcs on the diagonals for a circle.
+ */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.cornerBrackets(
+    r: androidx.compose.ui.geometry.Rect, color: Color, out: Float, corner: Float, round: Boolean = false,
+) {
+    val w = 3.dp.toPx()
+    val st = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    if (round) {
+        val rad = minOf(r.width, r.height) / 2f + out + w / 2f
+        val tl = androidx.compose.ui.geometry.Offset(r.center.x - rad, r.center.y - rad)
+        val sz = androidx.compose.ui.geometry.Size(rad * 2f, rad * 2f)
+        for (k in 0 until 4) drawArc(color, 45f + 90f * k - 22f, 44f, false, tl, sz, style = st)
+        return
+    }
+    val l = r.left - out - w / 2f; val t = r.top - out - w / 2f
+    val rr = r.right + out + w / 2f; val b = r.bottom + out + w / 2f
+    val cr = (corner + out).coerceAtMost(minOf(rr - l, b - t) / 2f)
+    val arm = (minOf(rr - l, b - t) * 0.26f).coerceIn(cr + 6.dp.toPx(), cr + 26.dp.toPx())
+    val path = androidx.compose.ui.graphics.Path()
+    fun corner(cx: Float, cy: Float, sx: Float, sy: Float) {
+        // From along one side, round the corner, along the other.
+        path.moveTo(cx, cy + sy * arm)
+        path.lineTo(cx, cy + sy * cr)
+        path.quadraticBezierTo(cx, cy, cx + sx * cr, cy)
+        path.lineTo(cx + sx * arm, cy)
+    }
+    corner(l, t, 1f, 1f); corner(rr, t, -1f, 1f); corner(l, b, 1f, -1f); corner(rr, b, -1f, -1f)
+    drawPath(path, color, style = st)
+}
+
+/**
+ * Corner brackets in your accent (the stick lights' colour) round the game or app you're on. They
+ * ride along with it as it scrolls, and pinch in onto each new one as you move, rather than
+ * sliding across the screen.
  */
 @Composable
 fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Color, modifier: Modifier = Modifier) {
@@ -579,37 +624,25 @@ fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Colo
     var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     Lit.moved.intValue
     val target = Lit.rect(key)?.translate(-origin)
-    // Rides along with the piece while it scrolls; only the step to a new piece glides.
     val id = Lit.chosen[key]
-    val (c, rw, rh) = androidx.compose.runtime.key(Lit.swaps.intValue) {
-        val (c, rw) = glide(target?.center, target?.width ?: 0f, id)
-        Triple(c, rw, glide(target?.center, target?.height ?: 0f, id).second)
+    val pinch = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(id) {
+        pinch.snapTo(1f)
+        pinch.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.55f, stiffness = 520f))
     }
-    val placed = target != null
     val shown by animateFloatAsState(if (visible && target != null) 1f else 0f, androidx.compose.animation.core.tween(160), label = "ring")
     Box(
         modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInRoot() }
             .drawBehind {
-                if (shown <= 0f || !placed) return@drawBehind
-                val r = androidx.compose.ui.geometry.Rect(c.x - rw / 2f, c.y - rh / 2f, c.x + rw / 2f, c.y + rh / 2f)
-                val w = 2.5.dp.toPx()
+                val r = target ?: return@drawBehind
+                if (shown <= 0f) return@drawBehind
+                val p = pinch.value
+                val out = 6.dp.toPx() + 12.dp.toPx() * p
+                val c = ring.copy(alpha = shown * (1f - 0.55f * p.coerceIn(0f, 1f)))
                 when (shape) {
-                    RingShape.Circle -> drawCircle(
-                        ring.copy(alpha = shown), radius = minOf(r.width, r.height) / 2f + 5.dp.toPx(), center = r.center,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(w),
-                    )
-                    is RingShape.Frame -> {
-                        val o = 5.dp.toPx() + shape.stroke.toPx() / 2f
-                        val inset = shape.stroke + 3.5.dp
-                        drawRoundRect(
-                            ring.copy(alpha = shown),
-                            topLeft = androidx.compose.ui.geometry.Offset(r.left - o, r.top - o),
-                            size = androidx.compose.ui.geometry.Size(r.width + 2 * o, r.height + 2 * o),
-                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(shape.corner.toPx() + inset.toPx() + o),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(w),
-                        )
-                    }
+                    RingShape.Circle -> cornerBrackets(r, c, out, 0f, round = true)
+                    is RingShape.Frame -> cornerBrackets(r, c, out, shape.corner.toPx())
                 }
             },
     )

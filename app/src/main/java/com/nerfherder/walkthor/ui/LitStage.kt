@@ -172,16 +172,19 @@ internal fun glide(target: Offset?, size: Float, id: Any?): Pair<Offset, Float> 
     return at to sz
 }
 
+/** Where the light falls: on [center], for a piece [size] across; [wide] for a list row. */
+private class Spot(val center: Offset, val size: Float, val id: String, val wide: Boolean)
+
 /** Where the light should fall, in this box: the chosen piece that's on screen here (and which). */
 @Composable
-private fun rememberSpot(origin: Offset, size: Size): Triple<Offset, Float, String>? {
+private fun rememberSpot(origin: Offset, size: Size): Spot? {
     Lit.moved.intValue // (follows it as it moves)
     val (k, r) = Lit.chosen.keys.mapNotNull { k -> Lit.rect(k)?.let { k to it.translate(-origin) } }
         .filter { (_, it) -> it.center.x in 0f..size.width && it.center.y in 0f..size.height }
         .minByOrNull { (_, it) -> (it.center - Offset(size.width / 2, size.height / 2)).getDistance() }
         ?: return null
     // Its size across (the shorter way, so a long list row gets a light its height, not its width).
-    return Triple(r.center, minOf(r.width, r.height), "$k#${Lit.chosen[k]}")
+    return Spot(r.center, minOf(r.width, r.height), "$k#${Lit.chosen[k]}", r.width > r.height * 3f)
 }
 
 /** The surface and the light from above, behind everything. */
@@ -190,7 +193,7 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
-    val (at, piece) = androidx.compose.runtime.key(Lit.swaps.intValue) { glide(spot?.first, spot?.second ?: 0f, spot?.third) }
+    val (at, piece) = androidx.compose.runtime.key(Lit.swaps.intValue) { glide(spot?.center, spot?.size ?: 0f, spot?.id) }
     // Between games and apps (the islands zoom and slide), the light and shade step aside and
     // come back on the other side: they're for a screen at rest.
     val rest by androidx.compose.animation.core.animateFloatAsState(if (CloudSwap.moving.value) 0f else 1f, androidx.compose.animation.core.tween(220), label = "rest")
@@ -203,7 +206,19 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
                 drawRect(Brush.radialGradient(0f to Color(0xFF17151B), 1f to Color(0xFF050406), center = Offset(this.size.width / 2, this.size.height * 0.35f), radius = this.size.maxDimension * 0.75f))
                 drawRect(shader)
                 // The light from above: a soft, warm oval falling on the one you're on.
-                if (piece > 0f && rest > 0f) {
+                if (piece > 0f && rest > 0f && spot?.wide == true) {
+                    // A list row: a soft band of light right across the screen at the row.
+                    val half = piece * 1.6f
+                    val top = at.y - half
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent, 0.38f to Color(0xFFFFF0DC).copy(alpha = 0.13f * rest),
+                            0.62f to Color(0xFFFFF0DC).copy(alpha = 0.13f * rest), 1f to Color.Transparent,
+                            startY = top, endY = top + half * 2f,
+                        ),
+                        topLeft = Offset(0f, top), size = Size(this.size.width, half * 2f),
+                    )
+                } else if (piece > 0f && rest > 0f) {
                     val rx = piece * 1.25f
                     val c = Offset(at.x, at.y - piece * 0.35f)
                     scale(1f, 1.45f, pivot = c) {
@@ -220,7 +235,7 @@ fun LitShade(modifier: Modifier = Modifier) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
-    val (at, piece) = androidx.compose.runtime.key(Lit.swaps.intValue) { glide(spot?.first, spot?.second ?: 0f, spot?.third) }
+    val (at, piece) = androidx.compose.runtime.key(Lit.swaps.intValue) { glide(spot?.center, spot?.size ?: 0f, spot?.id) }
     // Between games and apps (the islands zoom and slide), the light and shade step aside and
     // come back on the other side: they're for a screen at rest.
     val rest by androidx.compose.animation.core.animateFloatAsState(if (CloudSwap.moving.value) 0f else 1f, androidx.compose.animation.core.tween(220), label = "rest")
@@ -229,6 +244,15 @@ fun LitShade(modifier: Modifier = Modifier) {
             .onGloballyPositioned { origin = it.positionInRoot(); size = Size(it.size.width.toFloat(), it.size.height.toFloat()) }
             .drawBehind {
                 if (piece <= 0f || rest <= 0f) return@drawBehind
+                if (spot?.wide == true) {
+                    // A list row: the rows above and below fall into shadow, the band stays clear.
+                    val h = this.size.height
+                    val a0 = ((at.y - piece * 1.3f) / h).coerceIn(0.001f, 0.998f)
+                    val a1 = ((at.y + piece * 1.3f) / h).coerceIn(a0 + 0.001f, 0.999f)
+                    val dark = Color.Black.copy(alpha = 0.5f * rest)
+                    drawRect(Brush.verticalGradient(0f to dark, a0 to Color.Transparent, a1 to Color.Transparent, 1f to dark))
+                    return@drawBehind
+                }
                 val clear = piece * 0.75f
                 val far = max(clear * 2.6f, this.size.maxDimension * 0.6f)
                 drawRect(
