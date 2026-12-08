@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,9 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,27 +58,35 @@ object SettingsSearch {
 @Composable
 fun ColumnScope.SettingsSearchPanel() {
     var q by remember { mutableStateOf("") }
+    // WalkThor's own keyboard, right under the box, so what you type stays in view (Android's
+    // keyboard filled the screen and hid it).
     var typing by remember { mutableStateOf(false) }
+    var boxFocused by remember { mutableStateOf(false) }
     val accent = frontAccent()
-    BasicTextField(
-        q, { q = it },
-        singleLine = true,
-        textStyle = TextStyle(color = BookColors.Text, fontSize = 16.sp),
-        cursorBrush = SolidColor(accent),
-        modifier = Modifier.fillMaxWidth()
-            .onFocusChanged { typing = it.isFocused }
-            .border(2.dp, if (typing) accent else BookColors.Hairline, RoundedCornerShape(50))
+    Row(
+        Modifier.fillMaxWidth()
+            .onFocusChanged { boxFocused = it.isFocused }
+            .border(2.dp, if (typing || boxFocused) accent else BookColors.Hairline, RoundedCornerShape(50))
             .background(BookColors.Surface, RoundedCornerShape(50))
+            .clickable { typing = true }
             .padding(horizontal = 18.dp, vertical = 12.dp),
-        decorationBox = { inner ->
-            if (q.isEmpty()) Text("Search settings", color = BookColors.TextMuted, fontSize = 16.sp)
-            inner()
-        },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (q.isEmpty() && !typing) "Search settings" else q + if (typing) "▏" else "",
+            color = if (q.isEmpty() && !typing) BookColors.TextMuted else BookColors.Text, fontSize = 16.sp, maxLines = 1,
+        )
+    }
+    if (typing) MiniKeyboard(
+        onType = { q += it },
+        onBack = { if (q.isNotEmpty()) q = q.dropLast(1) },
+        onDone = { typing = false },
+        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().height(212.dp),
     )
     val found = remember(q) { SettingsSearch.find(q) }
     Text(
         when {
-            q.isBlank() -> "Type a few letters of a setting’s name, like rumble or underclock."
+            q.isBlank() -> "Press A on the box and type a few letters of a setting’s name, like rumble or underclock."
             found.isEmpty() -> "No settings match “${q.trim()}”."
             found.size == 1 -> "1 setting"
             else -> "${found.size} settings"

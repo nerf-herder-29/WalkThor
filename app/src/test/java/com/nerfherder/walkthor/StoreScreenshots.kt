@@ -30,6 +30,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.nerfherder.walkthor.ui.SettingsSearchPanel
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -997,6 +999,106 @@ class StoreScreenshots {
     }
 
     @Test
+    fun searchInBubbles() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+        var req by androidx.compose.runtime.mutableIntStateOf(0)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {}, searchRequests = req,
+                )
+            }
+        }
+        settle()
+        req = 1
+        settle()
+        shot("check-search-bubbles")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun searchInGrid() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        var req by androidx.compose.runtime.mutableIntStateOf(0)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {}, searchRequests = req,
+                )
+            }
+        }
+        settle()
+        req = 1
+        settle()
+        shot("check-search-grid")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun searchInShelf() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.SHELF)
+        var req by androidx.compose.runtime.mutableIntStateOf(0)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {}, searchRequests = req,
+                )
+            }
+        }
+        settle()
+        req = 1
+        settle()
+        shot("check-search-shelf")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun searchInList() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.LIST)
+        var req by androidx.compose.runtime.mutableIntStateOf(0)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {}, searchRequests = req,
+                )
+            }
+        }
+        settle()
+        req = 1
+        settle()
+        shot("check-search-list")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun searchInWheel() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.WHEEL)
+        var req by androidx.compose.runtime.mutableIntStateOf(0)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {}, searchRequests = req,
+                )
+            }
+        }
+        settle()
+        req = 1
+        settle()
+        shot("check-search-wheel")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
     fun searchKeyboard() {
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
@@ -1086,7 +1188,9 @@ class StoreScreenshots {
             }
         }
         settle()
-        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("rum")
+        compose.onNodeWithText("Search settings").performClick()
+        settle()
+        listOf("r", "u", "m").forEach { k -> runCatching { compose.onAllNodesWithText(k, ignoreCase = true).onFirst().performClick() } }
         settle()
         shot("check-settings-search")
     }

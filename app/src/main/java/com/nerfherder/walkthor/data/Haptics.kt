@@ -14,7 +14,9 @@ import android.view.InputDevice
  */
 object Haptics {
     enum class Kind(val ms: Long, val amplitude: Int) {
-        TICK(8, 40), PICK(16, 90), SEND(28, 160), LAND_DISC(26, 120), LAND_CART(40, 200),
+        TICK(18, 120), PICK(32, 180), SEND(50, 240), LAND_DISC(45, 210), LAND_CART(65, 255),
+        /** A key of the WalkThor keyboard. */
+        KEY(20, 140),
     }
 
     private fun prefs(c: Context) = c.getSharedPreferences("haptics", Context.MODE_PRIVATE)
