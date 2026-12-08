@@ -419,7 +419,7 @@ object Trackpad {
         private fun avgY(e: MotionEvent) = (0 until e.pointerCount).sumOf { e.getY(it).toDouble() }.toFloat() / e.pointerCount
 
         private fun press(label: String) {
-            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            if (com.nerfherder.walkthor.data.Haptics.enabled(context)) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
             when (label) {
                 "Back" -> service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
                 "Keyboard" -> ScreenMessage.show(

@@ -438,7 +438,8 @@ private class KeysView(context: Context, private val service: WalkThorKeyboard, 
     }
 
     private fun press(k: Key) {
-        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        // Its tap, unless Rumble is off in Settings › Sound.
+        if (com.nerfherder.walkthor.data.Haptics.enabled(context)) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         when (k.kind) {
             Kind.CHAR -> {
                 service.type(if (shift > 0 && !symbols) k.label.uppercase() else k.label)

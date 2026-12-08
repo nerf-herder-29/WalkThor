@@ -51,6 +51,8 @@ object UiSounds {
     fun warm(c: Context) { if (enabled(c)) runCatching { ready(c) } }
 
     fun play(c: Context, kind: Kind) {
+        // Its rumble (its own switch, so it can be on with the sounds off).
+        Haptics.forSound(c, kind)
         if (!enabled(c)) return
         // Holding the D-pad down: not a tap for every bubble that flies past.
         if (kind == Kind.MOVE) {

@@ -976,6 +976,16 @@ private fun SettingsScreen(
                         checked = uiSounds,
                         divider = false,
                     ) { uiSounds = it; com.nerfherder.walkthor.data.UiSounds.setEnabled(context, it) }
+                    var rumble by remember { mutableStateOf(com.nerfherder.walkthor.data.Haptics.enabled(context)) }
+                    SettingSwitch(
+                        "Rumble",
+                        "Little rumbles as you move between games and pick one, a bump as a disc or cartridge lands, a firmer one as a game starts, and a tap on each key of the WalkThor keyboard",
+                        checked = rumble,
+                    ) {
+                        rumble = it
+                        com.nerfherder.walkthor.data.Haptics.setEnabled(context, it)
+                        if (it) com.nerfherder.walkthor.data.Haptics.play(context, com.nerfherder.walkthor.data.Haptics.Kind.PICK)
+                    }
                     // Background music on your games.
                     val music = com.nerfherder.walkthor.data.MenuMusic
                     LaunchedEffect(Unit) { music.load(context) }
