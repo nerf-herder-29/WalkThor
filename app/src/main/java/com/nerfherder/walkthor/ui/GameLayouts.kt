@@ -324,7 +324,7 @@ fun GameLayout(
                     val size by GamesLayout.gridSize.collectAsState()
                     // As many rows as the setting asks, or as fit (searching leaves less room).
                     val padTop = if (compact) 14.dp else 62.dp
-                    val padBottom = if (compact) 44.dp else 64.dp
+                    val padBottom = if (compact) 54.dp else 64.dp
                     val fit = ((h - padTop - padBottom + 18.dp) / (96.dp + 18.dp)).toInt().coerceIn(1, 4)
                     GamesLayout.fitRows = fit
                     val rows = remember(size, fit) { GamesLayout.gridRows() }
