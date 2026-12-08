@@ -116,6 +116,8 @@ object BubbleLayout {
  */
 @Composable
 fun BubbleCloud(
+    /** Which screen this is ("games" or "apps"), for the Lit background's light. */
+    spotKey: String = "games",
     count: Int,
     selected: Int,
     onSelect: (Int) -> Unit,
@@ -389,6 +391,8 @@ fun BubbleCloud(
                         scaleX = s.coerceAtLeast(0.01f); scaleY = s.coerceAtLeast(0.01f)
                         alpha = alphaAt(sd) * fade * edgeFade
                     }
+                    .litShadow()
+                    .litSpot(spotKey, isSel && launching == null)
                     .pointerInput(i) {
                         detectTapGestures(
                             onTap = { if (i == latestSelected) onActivate(i) else onSelect(i) },

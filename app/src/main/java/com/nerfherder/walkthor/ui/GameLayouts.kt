@@ -174,7 +174,7 @@ internal fun SystemFrame(
     val font = androidx.compose.runtime.remember { com.nerfherder.walkthor.WalkThorFont.get(context.applicationContext, 700) }
     val inset = if (color != null) stroke + 3.5.dp else 0.dp
     Box(
-        modifier.drawWithContent {
+        modifier.litShadow().drawWithContent {
             drawContent()
             val w = stroke.toPx()
             if (color != null) {
@@ -243,6 +243,8 @@ internal fun SystemFrame(
 @Composable
 fun GameLayout(
     layout: GamesLayout,
+    /** Which screen this is ("games" or "apps"), for the Lit background's light. */
+    spotKey: String = "games",
     count: Int,
     selected: Int,
     facts: GameFacts,
@@ -258,7 +260,7 @@ fun GameLayout(
 ) {
     fun ramp(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
     val fadeOut = launching?.let { ramp(it, 0f, 0.176f) } ?: 0f
-    fun Modifier.tap(i: Int) = combinedClickable(
+    fun Modifier.tap(i: Int) = litSpot(spotKey, i == selected && launching == null).combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
         onLongClick = { onLongPress(i) },
     ) { if (i == selected) onActivate(i) else onSelect(i) }

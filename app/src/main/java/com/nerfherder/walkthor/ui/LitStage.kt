@@ -1,0 +1,133 @@
+package com.nerfherder.walkthor.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateOffsetAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import kotlin.math.max
+
+/**
+ * The "Lit" background: games and apps set out like objects on a deep charcoal surface with a
+ * fine grain, each glossy with a soft shadow beneath it, and a soft light from above on the one
+ * you're on while the rest sit in gentle shadow. Works with every layout: each reports where its
+ * chosen piece is ([litSpot]) and the light follows it.
+ */
+object Lit {
+    /** Where each screen's chosen piece is, on the screen (games and apps each have one). */
+    internal val spots = mutableStateMapOf<String, Rect>()
+}
+
+/** True while the Lit background is on: pieces get their gloss and shadow. */
+val LocalLit = compositionLocalOf { false }
+
+/** Reports this as the piece you're on (when [chosen]), for the light to fall on. */
+fun Modifier.litSpot(key: String, chosen: Boolean): Modifier =
+    if (!chosen) this else onGloballyPositioned { Lit.spots[key] = it.boundsInRoot() }
+
+/** A soft shadow on the surface just under a piece (Lit only). */
+@Composable
+fun Modifier.litShadow(): Modifier = if (!LocalLit.current) this else drawBehind {
+    val w = size.width * 0.84f
+    val h = size.height * 0.16f
+    val c = Offset(size.width / 2f, size.height * 0.97f)
+    scale(1f, h / w, pivot = c) {
+        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.75f), 1f to Color.Transparent, center = c, radius = w / 2f), radius = w / 2f, center = c)
+    }
+}
+
+/** The fine grain: a small tile of noise, made once. */
+private val grain: ImageBitmap by lazy {
+    val n = 96
+    val bmp = android.graphics.Bitmap.createBitmap(n, n, android.graphics.Bitmap.Config.ARGB_8888)
+    val rnd = java.util.Random(7)
+    val px = IntArray(n * n) { (rnd.nextInt(16) shl 24) or 0xFFFFFF }
+    bmp.setPixels(px, 0, n, 0, 0, n, n)
+    bmp.asImageBitmap()
+}
+
+/** Where the light should fall, in this box: the chosen piece that's on screen here. */
+@Composable
+private fun rememberSpot(origin: Offset, size: Size): Pair<Offset, Float>? {
+    val r = Lit.spots.values.map { it.translate(-origin) }
+        .filter { it.center.x in 0f..size.width && it.center.y in 0f..size.height }
+        .minByOrNull { (it.center - Offset(size.width / 2, size.height / 2)).getDistance() }
+        ?: return null
+    return r.center to max(r.width, r.height)
+}
+
+/** The surface and the light from above, behind everything. */
+@Composable
+fun LitBackdrop(modifier: Modifier = Modifier) {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var size by remember { mutableStateOf(Size.Zero) }
+    val spot = rememberSpot(origin, size)
+    val at by animateOffsetAsState(spot?.first ?: Offset(size.width / 2, size.height * 0.45f), spring(0.85f, 220f), label = "light")
+    val piece by animateFloatAsState(spot?.second ?: 0f, spring(0.85f, 220f), label = "lightSize")
+    val shader = remember { ShaderBrush(ImageShader(grain, TileMode.Repeated, TileMode.Repeated)) }
+    Box(
+        modifier.fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInRoot(); size = Size(it.size.width.toFloat(), it.size.height.toFloat()) }
+            .drawBehind {
+                // Deep charcoal, a touch lighter in the middle.
+                drawRect(Brush.radialGradient(0f to Color(0xFF17151B), 1f to Color(0xFF050406), center = Offset(this.size.width / 2, this.size.height * 0.35f), radius = this.size.maxDimension * 0.75f))
+                drawRect(shader)
+                // The light from above: a soft, warm oval falling on the one you're on.
+                if (piece > 0f) {
+                    val rx = piece * 1.25f
+                    val c = Offset(at.x, at.y - piece * 0.35f)
+                    scale(1f, 1.45f, pivot = c) {
+                        drawCircle(Brush.radialGradient(0f to Color(0x29FFF0DC), 1f to Color.Transparent, center = c, radius = rx), radius = rx, center = c)
+                    }
+                }
+            },
+    )
+}
+
+/** The gentle shadow over everything but the one you're on, in front of the pieces. */
+@Composable
+fun LitShade(modifier: Modifier = Modifier) {
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var size by remember { mutableStateOf(Size.Zero) }
+    val spot = rememberSpot(origin, size)
+    val at by animateOffsetAsState(spot?.first ?: Offset(size.width / 2, size.height / 2), spring(0.85f, 220f), label = "shade")
+    val piece by animateFloatAsState(spot?.second ?: 0f, spring(0.85f, 220f), label = "shadeSize")
+    Box(
+        modifier.fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInRoot(); size = Size(it.size.width.toFloat(), it.size.height.toFloat()) }
+            .drawBehind {
+                if (piece <= 0f) return@drawBehind
+                val clear = piece * 0.75f
+                val far = max(clear * 2.6f, this.size.maxDimension * 0.6f)
+                drawRect(
+                    Brush.radialGradient(
+                        0f to Color.Transparent, clear / far to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f),
+                        center = at, radius = far,
+                    ),
+                )
+            },
+    )
+}

@@ -982,6 +982,8 @@ fun FrontendScreen(
                             onArrange = { nextArrange() },
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
+                        // Lit: the rest sit in gentle shadow around the one you're on.
+                        if (LocalLit.current) LitShade()
                         dropped?.let { dr ->
                             val m = mediaFor(dr.system)
                             if (m != null) DroppedPiece(

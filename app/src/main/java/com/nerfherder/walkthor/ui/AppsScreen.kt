@@ -355,6 +355,7 @@ fun AppsScreen(
                 }
                 if (layout != GamesLayout.BUBBLES) GameLayout(
                     layout = layout,
+                    spotKey = "apps",
                     count = list.size,
                     selected = selected,
                     facts = GameFacts(
@@ -378,6 +379,7 @@ fun AppsScreen(
                     modifier = Modifier.fillMaxSize(),
                     item = appPiece,
                 ) else BubbleCloud(
+                    spotKey = "apps",
                     step = 84.dp * bubbleScale,
                     baseSize = 72.dp * bubbleScale,
                     plate = if (plateApp != null && plateAlpha > 0f && whereFor == null) {
@@ -396,6 +398,7 @@ fun AppsScreen(
                     ringColor = { SystemColors.ANDROID },
                     item = appPiece,
                 )
+                if (LocalLit.current) LitShade()
                 // Everything else, in one quiet line along the top (not while moving between islands).
                 if (onSwitch != null && onSettings != null && !CloudSwap.moving.value) QuietLine(
                     onApps = true, onSwitch = onSwitch, onSettings = onSettings,

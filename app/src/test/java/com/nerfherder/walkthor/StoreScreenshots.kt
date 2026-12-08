@@ -1196,6 +1196,106 @@ class StoreScreenshots {
     }
 
     @Test
+    fun litBubbles() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                com.nerfherder.walkthor.ui.LitBackdrop()
+                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
+                    com.nerfherder.walkthor.ui.FrontendScreen(
+                        roms = frontendRoms(), books = shelf, coverFile = { null },
+                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                    )
+                }
+            }
+        }
+        settle()
+        shot("check-lit-bubbles")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun litGrid() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                com.nerfherder.walkthor.ui.LitBackdrop()
+                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
+                    com.nerfherder.walkthor.ui.FrontendScreen(
+                        roms = frontendRoms(), books = shelf, coverFile = { null },
+                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                    )
+                }
+            }
+        }
+        settle()
+        shot("check-lit-grid")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun litShelf() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.SHELF)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                com.nerfherder.walkthor.ui.LitBackdrop()
+                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
+                    com.nerfherder.walkthor.ui.FrontendScreen(
+                        roms = frontendRoms(), books = shelf, coverFile = { null },
+                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                    )
+                }
+            }
+        }
+        settle()
+        shot("check-lit-shelf")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun litWheel() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.WHEEL)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                com.nerfherder.walkthor.ui.LitBackdrop()
+                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
+                    com.nerfherder.walkthor.ui.FrontendScreen(
+                        roms = frontendRoms(), books = shelf, coverFile = { null },
+                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                    )
+                }
+            }
+        }
+        settle()
+        shot("check-lit-wheel")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
+    fun litList() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.LIST)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                com.nerfherder.walkthor.ui.LitBackdrop()
+                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
+                    com.nerfherder.walkthor.ui.FrontendScreen(
+                        roms = frontendRoms(), books = shelf, coverFile = { null },
+                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                    )
+                }
+            }
+        }
+        settle()
+        shot("check-lit-list")
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
     fun gameMenu() {
         content {
             com.nerfherder.walkthor.ui.GameMenuPage(

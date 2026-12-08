@@ -1118,7 +1118,9 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         else -> null
                     }
                     com.nerfherder.walkthor.ui.BackdropPicture(backdrop)
-                    if (backdrop == null) Box(
+                    val lit = backdropMode == com.nerfherder.walkthor.ui.Backdrop.LIT
+                    if (lit) com.nerfherder.walkthor.ui.LitBackdrop()
+                    else if (backdrop == null) Box(
                         Modifier.fillMaxSize().drawBehind {
                             val g = 17.dp.toPx() * zoom
                             val dot = 0.8.dp.toPx() * (0.6f + 0.4f * zoom)
@@ -1133,6 +1135,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                             }
                         },
                     )
+                    androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides lit) {
                     Box(Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }) {
                         if (at < 0.999f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = -at * gap }) {
                             com.nerfherder.walkthor.ui.FrontendScreen(
@@ -1164,6 +1167,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         }
                         com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, onSwitch = { swapHome() }, onSettings = { openSettings() }, active = activeIsland == com.nerfherder.walkthor.ui.MainTab.Apps)
                                             }
+                    }
                     }
                 }
                 else -> com.nerfherder.walkthor.ui.SettingsRail(

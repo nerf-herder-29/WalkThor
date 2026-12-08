@@ -26,9 +26,11 @@ object Backdrop {
     const val DOTS = 0
     const val GAME = 1
     const val PICTURE = 2
-    val LABELS = listOf("Dots", "Game art", "Your picture")
+    /** A deep charcoal surface, glossy pieces with shadows, and a light from above on the one you're on. */
+    const val LIT = 3
+    val LABELS = listOf("Dots", "Game art", "Your picture", "Lit")
 
-    val mode = MutableStateFlow(DOTS)
+    val mode = MutableStateFlow(LIT)
     /** Bumped when your picture changes (so it's loaded again). */
     val version = MutableStateFlow(0)
     private var loaded = false
@@ -37,7 +39,13 @@ object Backdrop {
     fun load(c: Context) {
         if (loaded) return
         loaded = true
-        mode.value = prefs(c).getInt("mode", DOTS).let { if (it == PICTURE && !file(c).exists()) DOTS else it }
+        val p = prefs(c)
+        // Lit arrived as the new look: the dots move over to it, once (other choices stay).
+        if (!p.getBoolean("lit_v1", false)) {
+            if (p.getInt("mode", DOTS) == DOTS) p.edit().putInt("mode", LIT).apply()
+            p.edit().putBoolean("lit_v1", true).apply()
+        }
+        mode.value = p.getInt("mode", LIT).let { if (it == PICTURE && !file(c).exists()) LIT else it }
     }
     fun setMode(c: Context, m: Int) { prefs(c).edit().putInt("mode", m).apply(); mode.value = m }
     /** Your picture (a new name each time it changes, so it's never shown from an old copy). */
