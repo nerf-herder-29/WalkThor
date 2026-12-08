@@ -24,6 +24,11 @@ object BrowserPad {
     @Volatile private var opened = false
     private var browsers: Set<String>? = null
 
+    private var keyboards: Set<String>? = null
+    private fun isKeyboard(c: Context, pkg: String): Boolean = pkg in (keyboards ?: runCatching {
+        c.getSystemService(android.view.inputmethod.InputMethodManager::class.java)!!.inputMethodList.map { it.packageName }.toSet()
+    }.getOrDefault(emptySet()).also { keyboards = it })
+
     /** Apps that open web links (asked once). */
     private fun browsers(c: Context): Set<String> = browsers ?: runCatching {
         val pm = c.packageManager
@@ -37,8 +42,12 @@ object BrowserPad {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || android.os.Build.VERSION.SDK_INT < 30) return
         if (!enabled(service)) return
         val pkg = event.packageName?.toString() ?: return
-        // WalkThor's own windows (the trackpad and its pointer among them) and keyboards don't count.
-        if (pkg == service.packageName || !EmulatorWatch.isApp(service, pkg)) return
+        // WalkThor's own little windows (the pointer, the trackpad), keyboards and the system bar
+        // don't count; anything else that takes the top screen does, WalkThor and launchers
+        // included (closing the browser usually goes back to one of those).
+        val cls = event.className?.toString().orEmpty()
+        if (pkg == service.packageName && (cls.startsWith("android.widget.") || cls.startsWith("android.view.") || "Trackpad" in cls)) return
+        if (pkg == "com.android.systemui" || isKeyboard(service, pkg)) return
         val bottom = runCatching { DisplayHelper.bottomDisplay(service)?.displayId }.getOrNull() ?: return
         if (event.displayId == bottom) return
         if (pkg == lastTop) return
