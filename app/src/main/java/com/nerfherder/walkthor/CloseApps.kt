@@ -51,6 +51,8 @@ object CloseApps {
     /** [onDone] gets what happened in a few words, and the detail behind it. */
     fun closeAll(context: Context, onDone: (String, String?) -> Unit) {
         val app = context.applicationContext
+        // A trackpad opened for the browser goes with it.
+        runCatching { BrowserPad.appsClosed() }
         worker.execute {
             val pm = app.packageManager
             val keep = buildSet {

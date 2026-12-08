@@ -59,4 +59,15 @@ object BrowserPad {
             if (Trackpad.on) Trackpad.stop()
         }
     }
+
+    /**
+     * Apps are being closed (Close all apps): the browser goes without another app being reported
+     * in front, so a trackpad opened for it goes now.
+     */
+    fun appsClosed() {
+        lastTop = null
+        if (!opened) return
+        opened = false
+        android.os.Handler(android.os.Looper.getMainLooper()).post { if (Trackpad.on) Trackpad.stop() }
+    }
 }
