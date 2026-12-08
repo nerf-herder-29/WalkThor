@@ -1198,6 +1198,7 @@ class StoreScreenshots {
     @Test
     fun litBubbles() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1212,12 +1213,14 @@ class StoreScreenshots {
         }
         settle()
         shot("check-lit-bubbles")
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
     }
 
     @Test
     fun litGrid() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1232,12 +1235,14 @@ class StoreScreenshots {
         }
         settle()
         shot("check-lit-grid")
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
     }
 
     @Test
     fun litShelf() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.SHELF)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1252,12 +1257,14 @@ class StoreScreenshots {
         }
         settle()
         shot("check-lit-shelf")
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
     }
 
     @Test
     fun litWheel() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.WHEEL)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1272,12 +1279,14 @@ class StoreScreenshots {
         }
         settle()
         shot("check-lit-wheel")
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
     }
 
     @Test
     fun litList() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.LIST)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1292,6 +1301,7 @@ class StoreScreenshots {
         }
         settle()
         shot("check-lit-list")
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
     }
 
