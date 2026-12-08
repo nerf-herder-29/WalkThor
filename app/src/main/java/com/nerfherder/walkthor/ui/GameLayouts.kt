@@ -440,8 +440,9 @@ fun GameLayout(
                                 val r = size.minDimension / 2f
                                 drawCircle(
                                     Brush.radialGradient(
-                                        0f to Color(0xFF111015).copy(alpha = 0.92f), 0.6f to Color(0xFF17151B).copy(alpha = 0.9f),
-                                        0.78f to Color(0xFF1C1A21).copy(alpha = 0.75f), 0.9f to Color(0xFF1A181F).copy(alpha = 0.3f),
+                                        // A touch lighter than the surface (even the Lit one), so it still reads as a dial.
+                                        0f to Color(0xFF1A181F).copy(alpha = 0.95f), 0.6f to Color(0xFF222028).copy(alpha = 0.92f),
+                                        0.78f to Color(0xFF28262E).copy(alpha = 0.8f), 0.9f to Color(0xFF25232B).copy(alpha = 0.35f),
                                         1f to Color.Transparent, center = center, radius = r,
                                     ),
                                     radius = r,
