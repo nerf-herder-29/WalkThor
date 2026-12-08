@@ -49,7 +49,12 @@ private val ROWS = listOf(
  * and A types; X deletes, Y is a space, and B or Select closes it. Keys can be tapped too.
  */
 @Composable
-fun MiniKeyboard(onType: (String) -> Unit, onBack: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun MiniKeyboard(
+    onType: (String) -> Unit, onBack: () -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier,
+    /** How tall each key is (bigger where there's room, as in Settings' Search). */
+    keyHeight: androidx.compose.ui.unit.Dp = 30.dp,
+) {
+    val big = keyHeight > 34.dp
     val accent = frontAccent()
     var row by remember { mutableIntStateOf(1) }
     var col by remember { mutableIntStateOf(0) }
@@ -98,15 +103,15 @@ fun MiniKeyboard(onType: (String) -> Unit, onBack: () -> Unit, onDone: () -> Uni
                 }
             }
             .focusable(),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(if (big) 7.dp else 5.dp),
     ) {
         ROWS.forEachIndexed { r, keys ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (big) 7.dp else 5.dp)) {
                 keys.forEachIndexed { c, key ->
                     val on = r == row && c == col
                     val wide = key == SPACE
                     Box(
-                        Modifier.weight(if (wide) 3f else 1f).height(30.dp).clip(RoundedCornerShape(7.dp))
+                        Modifier.weight(if (wide) 3f else 1f).height(keyHeight).clip(RoundedCornerShape(7.dp))
                             .background(if (on) accent.copy(alpha = 0.22f) else Color(0xFF1A181E))
                             .border(1.dp, if (on) accent else Color(0xFF26232A), RoundedCornerShape(7.dp))
                             .pointerInput(key) { detectTapGestures { row = r; col = c; press(key) } },
@@ -114,7 +119,7 @@ fun MiniKeyboard(onType: (String) -> Unit, onBack: () -> Unit, onDone: () -> Uni
                     ) {
                         Text(
                             key, color = if (on) Color.White else Color(0xFFCFC8BC),
-                            fontSize = if (key.length > 1) 12.sp else 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = if (key.length > 1) (if (big) 15.sp else 12.sp) else (if (big) 18.sp else 14.sp), fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
                         )
                     }
                 }

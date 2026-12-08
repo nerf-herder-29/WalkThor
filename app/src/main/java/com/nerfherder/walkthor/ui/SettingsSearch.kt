@@ -81,7 +81,8 @@ fun ColumnScope.SettingsSearchPanel() {
         onType = { q += it },
         onBack = { if (q.isNotEmpty()) q = q.dropLast(1) },
         onDone = { typing = false },
-        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().height(272.dp),
+        modifier = Modifier.padding(top = 10.dp).fillMaxWidth(),
+        keyHeight = 44.dp,
     )
     val found = remember(q) { SettingsSearch.find(q) }
     Text(
