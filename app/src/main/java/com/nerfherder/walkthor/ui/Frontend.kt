@@ -967,7 +967,7 @@ fun FrontendScreen(
                             }
                         }
                         // Everything else, in one quiet line along the top (not while moving between islands).
-                        if (query.isBlank() && !CloudSwap.moving.value && holding == null && launchAnim.value == 0f) QuietLine(
+                        if (!searching && query.isBlank() && !CloudSwap.moving.value && holding == null && launchAnim.value == 0f) QuietLine(
                             onApps = false,
                             onSwitch = onOpenApps,
                             onSettings = onOpenLibrary,
