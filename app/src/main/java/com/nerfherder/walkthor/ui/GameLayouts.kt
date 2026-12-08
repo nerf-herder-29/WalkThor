@@ -579,20 +579,20 @@ fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Colo
     var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     Lit.moved.intValue
     val target = Lit.rect(key)?.translate(-origin)
-    val anim = remember { androidx.compose.animation.core.Animatable(androidx.compose.ui.geometry.Rect.Zero, androidx.compose.ui.geometry.Rect.VectorConverter) }
-    var placed by remember { mutableStateOf(false) }
-    LaunchedEffect(target) {
-        val t = target ?: return@LaunchedEffect
-        if (!placed) { anim.snapTo(t); placed = true }
-        else anim.animateTo(t, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 420f))
+    // Rides along with the piece while it scrolls; only the step to a new piece glides.
+    val id = Lit.chosen[key]
+    val (c, rw, rh) = androidx.compose.runtime.key(Lit.swaps.intValue) {
+        val (c, rw) = glide(target?.center, target?.width ?: 0f, id)
+        Triple(c, rw, glide(target?.center, target?.height ?: 0f, id).second)
     }
+    val placed = target != null
     val shown by animateFloatAsState(if (visible && target != null) 1f else 0f, androidx.compose.animation.core.tween(160), label = "ring")
     Box(
         modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInRoot() }
             .drawBehind {
                 if (shown <= 0f || !placed) return@drawBehind
-                val r = anim.value
+                val r = androidx.compose.ui.geometry.Rect(c.x - rw / 2f, c.y - rh / 2f, c.x + rw / 2f, c.y + rh / 2f)
                 val w = 2.5.dp.toPx()
                 when (shape) {
                     RingShape.Circle -> drawCircle(

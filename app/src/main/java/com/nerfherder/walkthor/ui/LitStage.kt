@@ -44,6 +44,13 @@ object Lit {
     val chosen = mutableStateMapOf<String, Int>()
     /** Bumped when the chosen piece moves, so the light follows it. */
     internal val moved = androidx.compose.runtime.mutableIntStateOf(0)
+    /**
+     * Counts arrivals on an island (games or apps): the light and ring start afresh where they
+     * land rather than sweeping over from the island you left.
+     */
+    val swaps = androidx.compose.runtime.mutableIntStateOf(0)
+    /** After the islands settle: catch up with where everything ended up. */
+    fun settled() { swaps.intValue++; moved.intValue++ }
     /** Forgets every screen (for the screenshots). */
     fun clear() { rects.clear(); chosen.clear() }
 
@@ -63,7 +70,9 @@ fun Modifier.litSpot(key: String, i: Int): Modifier = onGloballyPositioned {
     val k = "$key#$i"
     if (Lit.rects[k] != r) {
         Lit.rects[k] = r
-        if (Lit.chosen[key] == i) Lit.moved.intValue++
+        // (Not while the islands zoom between games and apps: everything moves every frame then,
+        // and the light and ring are hidden anyway. They catch up once it settles.)
+        if (Lit.chosen[key] == i && !CloudSwap.moving.value) Lit.moved.intValue++
     }
 }
 
@@ -133,35 +142,46 @@ private val grain: ImageBitmap by lazy {
 }
 
 /**
- * [target], gliding there from where it was; straight there the first time (no sweep in from
- * nowhere when the screen opens).
+ * [target], gliding there from where it was when the one you're on changes ([id]); straight there
+ * the first time. Between changes it rides along with the piece exactly (a grid scrolling, the
+ * islands zooming), so it never chases a moving target: only the leftover gap to the new piece
+ * eases away.
  */
 @Composable
-private fun glide(target: Offset?, size: Float): Pair<Offset, Float> {
-    val pos = remember { androidx.compose.animation.core.Animatable(Offset.Zero, Offset.VectorConverter) }
-    val big = remember { androidx.compose.animation.core.Animatable(0f) }
-    var first by remember { mutableStateOf(true) }
-    androidx.compose.runtime.LaunchedEffect(target, size) {
-        if (target == null) return@LaunchedEffect
-        if (first) { pos.snapTo(target); big.snapTo(size); first = false; return@LaunchedEffect }
-        kotlinx.coroutines.coroutineScope {
-            launch { pos.animateTo(target, spring(0.85f, 220f)) }
-            launch { big.animateTo(size, spring(0.85f, 220f)) }
-        }
+internal fun glide(target: Offset?, size: Float, id: Any?): Pair<Offset, Float> {
+    val p = remember { androidx.compose.animation.core.Animatable(1f) }
+    // [0..1] the gap left when it changed, [2] the size then, [3..5] what was last drawn (x, y, size).
+    val g = remember { floatArrayOf(0f, 0f, 0f, Float.NaN, 0f, 0f) }
+    val last = remember { arrayOfNulls<Any>(1) }
+    val pending = remember { BooleanArray(1) }
+    if (target == null) return Offset.Zero to 0f
+    if (id != last[0]) {
+        last[0] = id
+        if (g[3].isNaN()) { g[0] = 0f; g[1] = 0f; g[2] = size }
+        else { g[0] = g[3] - target.x; g[1] = g[4] - target.y; g[2] = g[5] }
+        pending[0] = true
     }
-    return pos.value to (if (target == null) 0f else big.value)
+    androidx.compose.runtime.LaunchedEffect(id) {
+        p.snapTo(0f); pending[0] = false
+        p.animateTo(1f, spring(0.9f, 260f))
+    }
+    val k = 1f - (if (pending[0]) 0f else p.value)
+    val at = Offset(target.x + g[0] * k, target.y + g[1] * k)
+    val sz = size + (g[2] - size) * k
+    g[3] = at.x; g[4] = at.y; g[5] = sz
+    return at to sz
 }
 
-/** Where the light should fall, in this box: the chosen piece that's on screen here. */
+/** Where the light should fall, in this box: the chosen piece that's on screen here (and which). */
 @Composable
-private fun rememberSpot(origin: Offset, size: Size): Pair<Offset, Float>? {
+private fun rememberSpot(origin: Offset, size: Size): Triple<Offset, Float, String>? {
     Lit.moved.intValue // (follows it as it moves)
-    val r = Lit.chosen.keys.mapNotNull { Lit.rect(it) }.map { it.translate(-origin) }
-        .filter { it.center.x in 0f..size.width && it.center.y in 0f..size.height }
-        .minByOrNull { (it.center - Offset(size.width / 2, size.height / 2)).getDistance() }
+    val (k, r) = Lit.chosen.keys.mapNotNull { k -> Lit.rect(k)?.let { k to it.translate(-origin) } }
+        .filter { (_, it) -> it.center.x in 0f..size.width && it.center.y in 0f..size.height }
+        .minByOrNull { (_, it) -> (it.center - Offset(size.width / 2, size.height / 2)).getDistance() }
         ?: return null
     // Its size across (the shorter way, so a long list row gets a light its height, not its width).
-    return r.center to minOf(r.width, r.height)
+    return Triple(r.center, minOf(r.width, r.height), "$k#${Lit.chosen[k]}")
 }
 
 /** The surface and the light from above, behind everything. */
@@ -170,7 +190,7 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
-    val (at, piece) = glide(spot?.first, spot?.second ?: 0f)
+    val (at, piece) = androidx.compose.runtime.key(Lit.swaps.intValue) { glide(spot?.first, spot?.second ?: 0f, spot?.third) }
     // Between games and apps (the islands zoom and slide), the light and shade step aside and
     // come back on the other side: they're for a screen at rest.
     val rest by androidx.compose.animation.core.animateFloatAsState(if (CloudSwap.moving.value) 0f else 1f, androidx.compose.animation.core.tween(220), label = "rest")
@@ -200,7 +220,7 @@ fun LitShade(modifier: Modifier = Modifier) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
-    val (at, piece) = glide(spot?.first, spot?.second ?: 0f)
+    val (at, piece) = androidx.compose.runtime.key(Lit.swaps.intValue) { glide(spot?.first, spot?.second ?: 0f, spot?.third) }
     // Between games and apps (the islands zoom and slide), the light and shade step aside and
     // come back on the other side: they're for a screen at rest.
     val rest by androidx.compose.animation.core.animateFloatAsState(if (CloudSwap.moving.value) 0f else 1f, androidx.compose.animation.core.tween(220), label = "rest")

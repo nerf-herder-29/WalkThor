@@ -1103,6 +1103,8 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     worldGapRef[0] = gap
                     val at = world.value
                     val zoom = 1f - 0.55f * kotlin.math.sin(Math.PI.toFloat() * at.coerceIn(0f, 1f))
+                    val swapMoving = com.nerfherder.walkthor.ui.CloudSwap.moving.value
+                    LaunchedEffect(swapMoving) { if (!swapMoving) com.nerfherder.walkthor.ui.Lit.settled() }
                     DisposableEffect(Unit) {
                         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
                         onDispose { com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false }
