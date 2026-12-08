@@ -1,7 +1,7 @@
 package com.nerfherder.walkthor.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateOffsetAsState
+import androidx.compose.animation.core.VectorConverter
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,6 +69,26 @@ private val grain: ImageBitmap by lazy {
     bmp.asImageBitmap()
 }
 
+/**
+ * [target], gliding there from where it was; straight there the first time (no sweep in from
+ * nowhere when the screen opens).
+ */
+@Composable
+private fun glide(target: Offset?, size: Float): Pair<Offset, Float> {
+    val pos = remember { androidx.compose.animation.core.Animatable(Offset.Zero, Offset.VectorConverter) }
+    val big = remember { androidx.compose.animation.core.Animatable(0f) }
+    var first by remember { mutableStateOf(true) }
+    androidx.compose.runtime.LaunchedEffect(target, size) {
+        if (target == null) return@LaunchedEffect
+        if (first) { pos.snapTo(target); big.snapTo(size); first = false; return@LaunchedEffect }
+        kotlinx.coroutines.coroutineScope {
+            launch { pos.animateTo(target, spring(0.85f, 220f)) }
+            launch { big.animateTo(size, spring(0.85f, 220f)) }
+        }
+    }
+    return pos.value to (if (target == null) 0f else big.value)
+}
+
 /** Where the light should fall, in this box: the chosen piece that's on screen here. */
 @Composable
 private fun rememberSpot(origin: Offset, size: Size): Pair<Offset, Float>? {
@@ -85,8 +105,7 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
-    val at by animateOffsetAsState(spot?.first ?: Offset(size.width / 2, size.height * 0.45f), spring(0.85f, 220f), label = "light")
-    val piece by animateFloatAsState(spot?.second ?: 0f, spring(0.85f, 220f), label = "lightSize")
+    val (at, piece) = glide(spot?.first, spot?.second ?: 0f)
     val shader = remember { ShaderBrush(ImageShader(grain, TileMode.Repeated, TileMode.Repeated)) }
     Box(
         modifier.fillMaxSize()
@@ -100,7 +119,7 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
                     val rx = piece * 1.25f
                     val c = Offset(at.x, at.y - piece * 0.35f)
                     scale(1f, 1.45f, pivot = c) {
-                        drawCircle(Brush.radialGradient(0f to Color(0x29FFF0DC), 1f to Color.Transparent, center = c, radius = rx), radius = rx, center = c)
+                        drawCircle(Brush.radialGradient(0f to Color(0x3DFFF0DC), 1f to Color.Transparent, center = c, radius = rx), radius = rx, center = c)
                     }
                 }
             },
@@ -113,8 +132,7 @@ fun LitShade(modifier: Modifier = Modifier) {
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
-    val at by animateOffsetAsState(spot?.first ?: Offset(size.width / 2, size.height / 2), spring(0.85f, 220f), label = "shade")
-    val piece by animateFloatAsState(spot?.second ?: 0f, spring(0.85f, 220f), label = "shadeSize")
+    val (at, piece) = glide(spot?.first, spot?.second ?: 0f)
     Box(
         modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInRoot(); size = Size(it.size.width.toFloat(), it.size.height.toFloat()) }
@@ -124,7 +142,7 @@ fun LitShade(modifier: Modifier = Modifier) {
                 val far = max(clear * 2.6f, this.size.maxDimension * 0.6f)
                 drawRect(
                     Brush.radialGradient(
-                        0f to Color.Transparent, clear / far to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f),
+                        0f to Color.Transparent, clear / far to Color.Transparent, 1f to Color.Black.copy(alpha = 0.5f),
                         center = at, radius = far,
                     ),
                 )
