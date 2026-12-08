@@ -431,7 +431,8 @@ fun GameLayout(
                     val radius = (h * 0.40f).coerceAtMost(w * 0.40f)
                     val cx = w * 0.06f
                     val cy = (h + 24.dp) / 2f
-                    val step = 24f // degrees between pictures round the rim
+                    val step = if (compact) 30f else 24f // degrees between pictures round the rim
+                    val extra = if (compact) 14f else 9f
                     // The dial itself: a dark disc, a little lighter towards its edge, sitting on the surface.
                     Box(
                         Modifier.offset(cx - radius - 46.dp, cy - radius - 46.dp).size((radius + 46.dp) * 2f)
@@ -451,8 +452,10 @@ fun GameLayout(
                     val hi = (pos + 8).roundToInt().coerceAtMost(count - 1)
                     for (i in lo..hi) {
                         val d = i - pos
-                        val angle = Math.toRadians((d * step).toDouble())
-                        if (abs(d * step) > 100f) continue
+                        // Extra room either side of the one at the pointer, so its neighbours don't crowd it.
+                        val deg = d * step + kotlin.math.sign(d) * extra * abs(d).coerceAtMost(1f)
+                        val angle = Math.toRadians(deg.toDouble())
+                        if (abs(deg) > 100f) continue
                         val near = (1f - abs(d)).coerceIn(0f, 1f)
                         val scale = (small + (big - small) * near) / big
                         val x = cx + radius * cos(angle).toFloat()
