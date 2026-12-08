@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import com.nerfherder.walkthor.ui.SettingsSearchPanel
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -1066,7 +1067,7 @@ class StoreScreenshots {
     /** Settings' Search finds every setting: run tools/settings_index.py after adding or renaming one. */
     @Test
     fun settingsIndexIsComplete() {
-        val ui = listOf("src/main/java/com/nerfherder/walkthor/ui", "app/src/main/java/com/nerfherder/walkthor/ui").map(::java.io.File).first { it.isDirectory }
+        val ui = listOf("src/main/java/com/nerfherder/walkthor/ui", "app/src/main/java/com/nerfherder/walkthor/ui").map { java.io.File(it) }.first { it.isDirectory }
         val titles = listOf("LibraryScreen.kt", "ControllersPanel.kt").flatMap { f ->
             Regex("""\bSetting(?:Row|Switch)\(\s*"((?:[^"\\]|\\.)*)"""").findAll(java.io.File(ui, f).readText()).map { it.groupValues[1] }.toList()
         }.filter { it != "No controllers found" }
@@ -1080,7 +1081,7 @@ class StoreScreenshots {
         content {
             com.nerfherder.walkthor.ui.SettingsRail(com.nerfherder.walkthor.ui.MainTab.Settings(com.nerfherder.walkthor.ui.SettingsSection.SEARCH), {}, {}) {
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(com.nerfherder.walkthor.ui.BookColors.Ink).padding(20.dp)) {
-                    com.nerfherder.walkthor.ui.SettingsSearchPanel()
+                    SettingsSearchPanel()
                 }
             }
         }
