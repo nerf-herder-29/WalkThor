@@ -447,6 +447,16 @@ fun GameLayout(
                                     ),
                                     radius = r,
                                 )
+                                // A faint rim just outside the pictures, brightest by the pointer and fading
+                                // away round the dial, so its shape reads without a hard edge.
+                                val rim = (radius + big / 2f + 16.dp).toPx()
+                                drawCircle(
+                                    Brush.radialGradient(
+                                        0f to Color.White.copy(alpha = 0.16f), 1f to Color.Transparent,
+                                        center = center + androidx.compose.ui.geometry.Offset(rim, 0f), radius = rim * 1.1f,
+                                    ),
+                                    radius = rim, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
+                                )
                             },
                     )
                     // Where the light and the brackets stay: the pointer. The dial turns beneath it, so the
