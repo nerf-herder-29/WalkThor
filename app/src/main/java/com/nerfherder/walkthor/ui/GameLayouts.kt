@@ -433,20 +433,25 @@ fun GameLayout(
                     val cy = (h + 24.dp) / 2f
                     val step = if (compact) 30f else 24f // degrees between pictures round the rim
                     val extra = if (compact) 14f else 9f
-                    // The dial itself: a dark disc, a little lighter towards its edge, sitting on the surface.
+                    // The dial itself: a dark disc that fades softly into the surface at its edge (no hard rim).
                     Box(
-                        Modifier.offset(cx - radius - 46.dp, cy - radius - 46.dp).size((radius + 46.dp) * 2f)
+                        Modifier.offset(cx - radius - 70.dp, cy - radius - 70.dp).size((radius + 70.dp) * 2f)
                             .drawBehind {
                                 val r = size.minDimension / 2f
-                                val c = center
-                                drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent, center = c + androidx.compose.ui.geometry.Offset(0f, 22.dp.toPx()), radius = r * 1.08f), radius = r * 1.08f, center = c + androidx.compose.ui.geometry.Offset(0f, 22.dp.toPx()))
-                                drawCircle(Brush.radialGradient(0f to Color(0xFF121016), 0.62f to Color(0xFF16141A), 0.9f to Color(0xFF1D1B22), 1f to Color(0xFF141217), center = c, radius = r), radius = r)
-                                // A fine light edge along the top, like the lip of a dial.
-                                drawArc(
-                                    Brush.verticalGradient(0f to Color.White.copy(alpha = 0.10f), 0.5f to Color.Transparent),
-                                    -170f, 160f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
+                                drawCircle(
+                                    Brush.radialGradient(
+                                        0f to Color(0xFF111015).copy(alpha = 0.92f), 0.6f to Color(0xFF17151B).copy(alpha = 0.9f),
+                                        0.78f to Color(0xFF1C1A21).copy(alpha = 0.75f), 0.9f to Color(0xFF1A181F).copy(alpha = 0.3f),
+                                        1f to Color.Transparent, center = center, radius = r,
+                                    ),
+                                    radius = r,
                                 )
                             },
+                    )
+                    // Where the light and the brackets stay: the pointer. The dial turns beneath it, so the
+                    // light doesn't travel round with the pictures; the next one turns into it.
+                    if (selected in 0 until count) Box(
+                        Modifier.offset(cx + radius - big / 2f, cy - big / 2f).size(big).litSpot(spotKey, selected),
                     )
                     val lo = (pos - 8).roundToInt().coerceAtLeast(0)
                     val hi = (pos + 8).roundToInt().coerceAtMost(count - 1)
@@ -466,7 +471,7 @@ fun GameLayout(
                             facts.color(i), null, big / 2f - inset, false, ring,
                             Modifier.offset(x - big / 2f, y - big / 2f).size(big)
                                 .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
-                                .tap(i, round = true),
+                                .tap(i, light = false, gloss = true, round = true),
                             lifted = i == selected,
                         ) { item(i) }
                     }
@@ -475,11 +480,19 @@ fun GameLayout(
                         val tip = cx + radius + big / 2f + 14.dp
                         Box(Modifier.offset(tip, cy - 1.5.dp).size(26.dp, 3.dp).background(ring, RoundedCornerShape(2.dp)))
                         Column(
-                            Modifier.offset(tip + 40.dp, cy - 30.dp).width(w - tip - 40.dp - 18.dp),
+                            // The first line's middle level with the pointer, whether or not there's a line below.
+                            Modifier.offset(tip + 40.dp, cy - 14.dp).width(w - tip - 40.dp - 18.dp),
                         ) {
                             Text(
                                 facts.title(selected), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                                        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                                        androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+                                    ),
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                                ),
                             )
                             Text(
                                 (listOfNotNull(facts.system(selected).takeIf { facts.named && it.isNotBlank() }, facts.played(selected)?.let { "$it played" }).joinToString(" · ")).uppercase(),
