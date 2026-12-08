@@ -199,6 +199,7 @@ fun BubbleCloud(
         )
     }
     LitChosen(spotKey, selected)
+    val lit = LocalLit.current
     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
 
     /** How far from the middle a bubble shows, how big and how bright, from its real distance. */
@@ -392,8 +393,16 @@ fun BubbleCloud(
                         scaleX = s.coerceAtLeast(0.01f); scaleY = s.coerceAtLeast(0.01f)
                         alpha = alphaAt(sd) * fade * edgeFade
                     }
-                    .litShadow()
+                    .litShadow(lifted = isSel)
                     .litSpot(spotKey, i)
+                    // Its thickness: a darker edge just below, so it reads as a disc, not a sticker.
+                    .drawBehind {
+                        val rr = size.minDimension / 2f
+                        drawCircle(
+                            androidx.compose.ui.graphics.lerp(sysColor ?: Color(0xFF3A3640), Color.Black, 0.62f),
+                            radius = rr, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f + (if (isSel) 4.dp else 3.dp).toPx()),
+                        )
+                    }
                     .pointerInput(i) {
                         detectTapGestures(
                             onTap = { if (i == latestSelected) onActivate(i) else onSelect(i) },
@@ -407,11 +416,13 @@ fun BubbleCloud(
                         .fillMaxSize()
                         .padding(if (sysColor != null) 6.dp else 0.dp)
                         .graphicsLayer { alpha = 1f - swap }
-                        .clip(CircleShape),
+                        .clip(CircleShape)
+                        .litGloss(lit, spotKey, i, round = true),
                 ) {
                     item(i)
-                    // Depth: a soft light at the top, shade underneath, so it reads as an object.
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    // Depth: a soft light at the top, shade underneath, so it reads as an object
+                    // (with Lit, the gloss turns toward the light instead).
+                    if (!lit) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         val r = size.minDimension / 2f
                         drawCircle(
                             androidx.compose.ui.graphics.Brush.radialGradient(
@@ -438,8 +449,14 @@ fun BubbleCloud(
                             val rr = r - w / 2f
                             val box = androidx.compose.ui.geometry.Rect(center.x - rr, center.y - rr, center.x + rr, center.y + rr)
                             val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            // A bevel on the ring: light along the top, darker along the bottom.
+                            val bevel = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = 0.5f), 0.4f to Color.Transparent, 0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f),
+                                startY = center.y - rr, endY = center.y + rr,
+                            )
                             if (label == null) {
                                 drawCircle(sysColor, radius = rr, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                                drawCircle(bevel, radius = rr, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.55f))
                             } else {
                                 // An open arc, like a gauge: a gap at the bottom where the system's name sits.
                                 val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
@@ -456,6 +473,10 @@ fun BubbleCloud(
                                     sysColor, startAngle = 90f + gap / 2f, sweepAngle = 360f - gap, useCenter = false,
                                     topLeft = box.topLeft, size = box.size, style = stroke,
                                 )
+                                drawArc(
+                                    bevel, startAngle = 90f + gap / 2f, sweepAngle = 360f - gap, useCenter = false,
+                                    topLeft = box.topLeft, size = box.size, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.55f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                                )
                                 drawIntoCanvas { canvas ->
                                     // Along the bottom of the ring, reading upright.
                                     val path = android.graphics.Path().apply {
@@ -467,8 +488,7 @@ fun BubbleCloud(
                                 }
                             }
                         }
-                        // The chosen one: your accent, just outside.
-                        if (isSel) drawCircle(ring, radius = r + 5.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
+                        // (The chosen one's ring, in your accent, glides from bubble to bubble: SelectionRing.)
                     }
                 }
             }

@@ -333,7 +333,7 @@ fun NamePlate(title: String, system: String?, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
-        system?.let { Text(it, color = Color(0xFF8A847A), fontSize = 11.sp, maxLines = 1) }
+        system?.let { Text(it.uppercase(), style = SystemNameStyle, maxLines = 1) }
     }
 }
 
@@ -984,6 +984,11 @@ fun FrontendScreen(
                         )
                         // Lit: the rest sit in gentle shadow around the one you're on.
                         if (LocalLit.current) LitShade()
+                        // The ring round the one you're on, gliding from game to game.
+                        SelectionRing(
+                            "games", layout, ring = frontAccent(),
+                            visible = holding == null && dropped == null && launchAnim.value == 0f && !CloudSwap.moving.value,
+                        )
                         dropped?.let { dr ->
                             val m = mediaFor(dr.system)
                             if (m != null) DroppedPiece(

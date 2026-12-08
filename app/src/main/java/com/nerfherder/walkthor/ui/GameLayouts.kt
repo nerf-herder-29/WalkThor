@@ -39,6 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -168,13 +172,23 @@ internal fun SystemFrame(
     modifier: Modifier = Modifier,
     labelSize: androidx.compose.ui.unit.Dp? = null,
     stroke: androidx.compose.ui.unit.Dp = 2.5.dp,
+    /** Raised off the surface (the one you're on): a deeper edge and a softer, wider shadow. */
+    lifted: Boolean = selected,
     content: @Composable () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val font = androidx.compose.runtime.remember { com.nerfherder.walkthor.WalkThorFont.get(context.applicationContext, 700) }
     val inset = if (color != null) stroke + 3.5.dp else 0.dp
     Box(
-        modifier.litShadow().drawWithContent {
+        modifier.litShadow(lifted).drawWithContent {
+            // Its thickness: a darker edge showing just below, like a tile seen from a little above.
+            val edge = (if (lifted) 4.dp else 3.dp).toPx()
+            drawRoundRect(
+                androidx.compose.ui.graphics.lerp(color ?: Color(0xFF3A3640), Color.Black, 0.62f),
+                topLeft = androidx.compose.ui.geometry.Offset(0f, edge),
+                size = size,
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx() + inset.toPx()),
+            )
             drawContent()
             val w = stroke.toPx()
             if (color != null) {
@@ -208,14 +222,22 @@ internal fun SystemFrame(
                     this.color = color.toArgb(); style = android.graphics.Paint.Style.STROKE
                     strokeWidth = w; strokeCap = android.graphics.Paint.Cap.ROUND
                 }
+                // A bevel on the ring: catching the light along the top, darker along the bottom.
+                val bevel = android.graphics.Paint(line).apply {
+                    strokeWidth = w * 0.55f
+                    shader = android.graphics.LinearGradient(
+                        0f, 0f, 0f, size.height,
+                        intArrayOf(0x80FFFFFF.toInt(), 0x00FFFFFF, 0x00000000, 0x73000000),
+                        floatArrayOf(0f, 0.4f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP,
+                    )
+                }
                 drawIntoCanvas { canvas ->
-                    if (gap <= 0f) canvas.nativeCanvas.drawPath(path, line) else {
-                        val measure = android.graphics.PathMeasure(path, true)
-                        val part = android.graphics.Path()
-                        measure.getSegment(gap / 2f, measure.length - gap / 2f, part, true)
-                        canvas.nativeCanvas.drawPath(part, line)
-                        canvas.nativeCanvas.drawText(text!!, (l + r) / 2f, b + paint.textSize * 0.36f, paint)
+                    val drawn = if (gap <= 0f) path else android.graphics.Path().also { part ->
+                        android.graphics.PathMeasure(path, true).let { it.getSegment(gap / 2f, it.length - gap / 2f, part, true) }
                     }
+                    canvas.nativeCanvas.drawPath(drawn, line)
+                    canvas.nativeCanvas.drawPath(drawn, bevel)
+                    if (gap > 0f) canvas.nativeCanvas.drawText(text!!, (l + r) / 2f, b + paint.textSize * 0.36f, paint)
                 }
             }
             if (selected) {
@@ -261,7 +283,10 @@ fun GameLayout(
     fun ramp(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
     val fadeOut = launching?.let { ramp(it, 0f, 0.176f) } ?: 0f
     LitChosen(spotKey, selected)
-    fun Modifier.tap(i: Int, light: Boolean = true) = (if (light) litSpot(spotKey, i) else this).combinedClickable(
+    val lit = LocalLit.current
+    fun Modifier.tap(i: Int, light: Boolean = true, gloss: Boolean = light) = (if (light) litSpot(spotKey, i) else this)
+        .litGloss(lit && gloss, spotKey, i)
+        .combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
         onLongClick = { onLongPress(i) },
     ) { if (i == selected) onActivate(i) else onSelect(i) }
@@ -314,8 +339,8 @@ fun GameLayout(
                                 },
                         ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize()) { item(i) } }
                         SystemFrame(
-                            facts.color(i), facts.system(i).takeIf { facts.named }, 10.dp, isSel, ring,
-                            Modifier.place(false).tap(i), labelSize = 9.dp, stroke = 3.dp,
+                            facts.color(i), facts.system(i).takeIf { facts.named }, 10.dp, false, ring,
+                            Modifier.place(false).tap(i), labelSize = 9.dp, stroke = 3.dp, lifted = isSel,
                         ) { item(i) }
                     }
                     if (selected in 0 until count) NamePlate(
@@ -349,9 +374,9 @@ fun GameLayout(
                             val lift by animateFloatAsState(if (isSel) 1.05f else 1f, label = "lift")
                             // Squares with gently rounded corners, in the bubbles' outline.
                             SystemFrame(
-                                facts.color(i), facts.system(i).takeIf { facts.named }, 8.dp, isSel, ring,
+                                facts.color(i), facts.system(i).takeIf { facts.named }, 8.dp, false, ring,
                                 Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = lift; scaleY = lift }.tap(i),
-                                labelSize = if (rows >= 4) 6.5.dp else 7.5.dp,
+                                labelSize = if (rows >= 4) 6.5.dp else 7.5.dp, lifted = isSel,
                             ) { item(i) }
                         }
                     }
@@ -387,7 +412,7 @@ fun GameLayout(
                                         drawContent()
                                         if (isSel) drawRect(ring, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height))
                                     }
-                                    .tap(i).padding(horizontal = 14.dp),
+                                    .tap(i, gloss = false).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp), stroke = 2.dp) { item(i) }
@@ -398,7 +423,7 @@ fun GameLayout(
                                         fontSize = 17.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     )
-                                    Text(facts.system(i), color = Color(0xFF8A847A), fontSize = 12.sp, maxLines = 1)
+                                    Text(facts.system(i).uppercase(), style = SystemNameStyle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                                 }
                                 facts.played(i)?.let { Text(it, color = Color(0xFF6D665E), fontSize = 12.sp, maxLines = 1) }
                             }
@@ -525,4 +550,67 @@ fun SizeNote(modifier: Modifier = Modifier) {
             .border(1.dp, Color(0xFF333333), RoundedCornerShape(50))
             .padding(horizontal = 18.dp, vertical = 8.dp),
     ) { Text(last, color = Color.White, fontSize = 15.sp, maxLines = 1) }
+}
+
+/** The shape of the ring round the one you're on, for [SelectionRing]: a circle, or a rounded box. */
+sealed class RingShape {
+    object Circle : RingShape()
+    /** A frame's corner and its outline's width, as in [SystemFrame]. */
+    class Frame(val corner: androidx.compose.ui.unit.Dp, val stroke: androidx.compose.ui.unit.Dp) : RingShape()
+
+    companion object {
+        /** The ring for [layout] (none for the List and Wheel, which show the one you're on their own way). */
+        fun of(layout: GamesLayout): RingShape? = when (layout) {
+            GamesLayout.BUBBLES -> Circle
+            GamesLayout.GRID -> Frame(8.dp, 2.5.dp)
+            GamesLayout.SHELF -> Frame(10.dp, 3.dp)
+            else -> null
+        }
+    }
+}
+
+/**
+ * The ring in your accent round the game (or app) you're on, as one ring that glides from piece
+ * to piece with a soft spring, instead of each piece drawing its own (which jumped).
+ */
+@Composable
+fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Color, modifier: Modifier = Modifier) {
+    val shape = RingShape.of(layout) ?: return
+    var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    Lit.moved.intValue
+    val target = Lit.rect(key)?.translate(-origin)
+    val anim = remember { androidx.compose.animation.core.Animatable(androidx.compose.ui.geometry.Rect.Zero, androidx.compose.ui.geometry.Rect.VectorConverter) }
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(target) {
+        val t = target ?: return@LaunchedEffect
+        if (!placed) { anim.snapTo(t); placed = true }
+        else anim.animateTo(t, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 420f))
+    }
+    val shown by animateFloatAsState(if (visible && target != null) 1f else 0f, androidx.compose.animation.core.tween(160), label = "ring")
+    Box(
+        modifier.fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .drawBehind {
+                if (shown <= 0f || !placed) return@drawBehind
+                val r = anim.value
+                val w = 2.5.dp.toPx()
+                when (shape) {
+                    RingShape.Circle -> drawCircle(
+                        ring.copy(alpha = shown), radius = minOf(r.width, r.height) / 2f + 5.dp.toPx(), center = r.center,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(w),
+                    )
+                    is RingShape.Frame -> {
+                        val o = 5.dp.toPx() + shape.stroke.toPx() / 2f
+                        val inset = shape.stroke + 3.5.dp
+                        drawRoundRect(
+                            ring.copy(alpha = shown),
+                            topLeft = androidx.compose.ui.geometry.Offset(r.left - o, r.top - o),
+                            size = androidx.compose.ui.geometry.Size(r.width + 2 * o, r.height + 2 * o),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(shape.corner.toPx() + inset.toPx() + o),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(w),
+                        )
+                    }
+                }
+            },
+    )
 }

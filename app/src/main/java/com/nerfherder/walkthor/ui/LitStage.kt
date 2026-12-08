@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -80,15 +81,45 @@ fun LitChosen(key: String, i: Int) {
     }
 }
 
-/** A soft shadow on the surface just under a piece (Lit only). */
+/**
+ * A soft shadow on the surface just under a piece (Lit only). [lifted]: the piece floats a little
+ * higher, so the shadow is wider, softer and further below.
+ */
 @Composable
-fun Modifier.litShadow(): Modifier = if (!LocalLit.current) this else drawBehind {
-    val w = size.width * 0.84f
-    val h = size.height * 0.16f
-    val c = Offset(size.width / 2f, size.height * 0.97f)
+fun Modifier.litShadow(lifted: Boolean = false): Modifier = if (!LocalLit.current) this else drawBehind {
+    val w = size.width * (if (lifted) 0.96f else 0.84f)
+    val h = size.height * (if (lifted) 0.22f else 0.16f)
+    val c = Offset(size.width / 2f, size.height * (if (lifted) 1.06f else 0.98f))
     scale(1f, h / w, pivot = c) {
-        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.75f), 1f to Color.Transparent, center = c, radius = w / 2f), radius = w / 2f, center = c)
+        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = if (lifted) 0.62f else 0.75f), 1f to Color.Transparent, center = c, radius = w / 2f), radius = w / 2f, center = c)
     }
+}
+
+/**
+ * The gloss on piece [i] of screen [key], turned toward the light: the shine sits on the side
+ * facing the game you're on, brightest near it and fainter further away, so it slides across the
+ * pieces as you move (Lit only; drawn over the piece).
+ */
+fun Modifier.litGloss(on: Boolean, key: String, i: Int, round: Boolean = false): Modifier = if (!on) this else drawWithContent {
+    drawContent()
+    Lit.moved.intValue
+    val me = Lit.rects["$key#$i"]
+    val lamp = Lit.rect(key)
+    val r = minOf(size.width, size.height) / 2f
+    val c = Offset(size.width / 2f, size.height / 2f)
+    // Toward the light (which hangs above the one you're on); straight up for that one itself.
+    var dir = Offset(0f, -1f)
+    var near = 1f
+    if (me != null && lamp != null && me != lamp) {
+        val d = Offset(lamp.center.x, lamp.center.y - minOf(lamp.width, lamp.height) * 0.6f) - me.center
+        val len = d.getDistance().coerceAtLeast(1f)
+        dir = Offset(d.x / len, d.y / len)
+        near = (1f - len / 900f).coerceIn(0.25f, 1f)
+    }
+    val at = c + Offset(dir.x * r * 0.42f, dir.y * r * 0.48f)
+    val glow = Brush.radialGradient(0f to Color.White.copy(alpha = 0.30f * near), 1f to Color.Transparent, center = at, radius = r * 0.85f)
+    if (round) drawCircle(glow, radius = r, center = c)
+    else drawRoundRect(glow, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * 0.2f))
 }
 
 /** The fine grain: a small tile of noise, made once. */

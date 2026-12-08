@@ -131,8 +131,22 @@ private val scheme = darkColorScheme(
 
 private val base = Typography()
 
-/** Every Material text style in [f], with semibold headings and titles. */
-private fun typographyFor(f: FontFamily) = Typography(
+/**
+ * Every Material text style in [f], with semibold headings and titles, and fixed-width digits
+ * everywhere (tabular figures), so clocks, play times and numbers that change don't jiggle.
+ */
+private fun typographyFor(f: FontFamily) = typographyOf(f).let { t ->
+    fun TextStyle.tnum() = copy(fontFeatureSettings = "tnum")
+    Typography(
+        t.displayLarge.tnum(), t.displayMedium.tnum(), t.displaySmall.tnum(),
+        t.headlineLarge.tnum(), t.headlineMedium.tnum(), t.headlineSmall.tnum(),
+        t.titleLarge.tnum(), t.titleMedium.tnum(), t.titleSmall.tnum(),
+        t.bodyLarge.tnum(), t.bodyMedium.tnum(), t.bodySmall.tnum(),
+        t.labelLarge.tnum(), t.labelMedium.tnum(), t.labelSmall.tnum(),
+    )
+}
+
+private fun typographyOf(f: FontFamily) = Typography(
     displayLarge = base.displayLarge.copy(fontFamily = f),
     displayMedium = base.displayMedium.copy(fontFamily = f),
     displaySmall = base.displaySmall.copy(fontFamily = f),
@@ -157,6 +171,18 @@ val EyebrowStyle: TextStyle get() = TextStyle(
     fontWeight = FontWeight.Medium,
     letterSpacing = 0.2.sp,
     color = BookColors.TextMuted,
+    fontFeatureSettings = "tnum",
+)
+
+/**
+ * A system's name beside a game (SWITCH, GAMECUBE): small, spaced capitals, the same everywhere.
+ */
+val SystemNameStyle: TextStyle get() = TextStyle(
+    fontFamily = AppFont.family,
+    fontSize = 10.sp,
+    fontWeight = FontWeight.SemiBold,
+    letterSpacing = 1.4.sp,
+    color = Color(0xFF8A847A),
 )
 
 @Composable
