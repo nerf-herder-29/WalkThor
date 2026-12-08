@@ -541,8 +541,17 @@ object Updates {
 
     private fun install(c: Context, e: Entry, file: File) {
         setProgress(e.pkg, 1f)
+        // With the system helper: installed straight away, no "Update" to tap in Android's installer.
+        if (installQuietly(c, file)) {
+            installed(c, e.pkg, e.name)
+            return
+        }
         val installer = c.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(e.pkg) }
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(e.pkg)
+            // Android 12 and later skip the question when WalkThor installed the app in the first place.
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
         val id = installer.createSession(params)
         installer.openSession(id).use { s ->
             s.openWrite("update.apk", 0, file.length()).use { out -> file.inputStream().use { it.copyTo(out) }; s.fsync(out) }
@@ -550,6 +559,32 @@ object Updates {
             val pi = PendingIntent.getBroadcast(c, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0))
             s.commit(pi.intentSender)
         }
+    }
+
+    /**
+     * Installs [file] as the system (pm, through AYN's helper), which needs no confirming. Short
+     * paths, since the helper cuts long commands off. False if the helper isn't there or it failed.
+     */
+    private fun installQuietly(c: Context, file: File): Boolean = runCatching {
+        if (!com.nerfherder.walkthor.AynSystem.available()) return false
+        val here = File(c.cacheDir, "u.apk")
+        file.copyTo(here, overwrite = true)
+        here.setReadable(true, false)
+        val tmp = "/data/local/tmp/wt.apk"
+        com.nerfherder.walkthor.AynSystem.shell("cp ${here.path} $tmp") ?: return false
+        com.nerfherder.walkthor.AynSystem.shell("chmod 644 $tmp")
+        val out = listOfNotNull(com.nerfherder.walkthor.AynSystem.shell("pm install -r $tmp"))
+        com.nerfherder.walkthor.AynSystem.shell("rm $tmp")
+        here.delete()
+        out.any { it.trim() == "Success" }
+    }.getOrDefault(false)
+
+    /** An update went in: tidy up and say so. */
+    internal fun installed(c: Context, pkg: String, name: String) {
+        clearProgress(pkg)
+        File(File(c.cacheDir, "updates"), "$pkg.apk").delete()
+        com.nerfherder.walkthor.ScreenMessage.show("$name updated", 2_500)
+        load(c)
     }
 
     private fun fail(c: Context, e: Entry, why: String) {
@@ -572,12 +607,7 @@ object Updates {
                     else intent.getParcelableExtra(Intent.EXTRA_INTENT)) ?: return
                     runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 }
-                PackageInstaller.STATUS_SUCCESS -> {
-                    clearProgress(pkg)
-                    File(File(context.cacheDir, "updates"), "$pkg.apk").delete()
-                    com.nerfherder.walkthor.ScreenMessage.show("$name updated", 2_500)
-                    load(context)
-                }
+                PackageInstaller.STATUS_SUCCESS -> installed(context, pkg, name)
                 else -> {
                     clearProgress(pkg)
                     File(File(context.cacheDir, "updates"), "$pkg.apk").delete()

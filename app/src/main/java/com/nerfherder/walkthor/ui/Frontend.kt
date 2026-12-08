@@ -498,7 +498,13 @@ fun FrontendScreen(
         // Each game once (the same title can be in two folders of a system).
         base.filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) }
     }
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    // The game you were on, kept for next time WalkThor opens (it opens right where you left it).
+    val lastPrefs = remember { context.getSharedPreferences("frontend", android.content.Context.MODE_PRIVATE) }
+    var selectedId by remember { mutableStateOf(lastPrefs.getString("selected", null)) }
+    LaunchedEffect(selectedId) {
+        kotlinx.coroutines.delay(600)
+        selectedId?.let { lastPrefs.edit().putString("selected", it).apply() }
+    }
     val selected = shown.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 } ?: 0
     val grid = rememberLazyGridState()
     /** Rows of icons; the games run left to right in columns of this many. */

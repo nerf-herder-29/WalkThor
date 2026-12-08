@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -122,6 +123,34 @@ object AppCatalog {
         pinnedOnly.value = pinnedOnly.value + loaded.associateBy { it.packageName }
     }
 
+    /**
+     * The apps as they were last time, from WalkThor's own storage: shown at once when it opens,
+     * while the real list is read (which takes a moment). Not on the main thread.
+     */
+    suspend fun restore(context: Context) = withContext(Dispatchers.IO) {
+        if (apps.value != null) return@withContext
+        val dir = java.io.File(context.cacheDir, "apps")
+        val list = runCatching {
+            java.io.File(dir, "index.tsv").readLines().mapNotNull { line ->
+                val p = line.split('\t')
+                if (p.size != 2) return@mapNotNull null
+                val icon = runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(dir, p[0] + ".png").path)?.asImageBitmap() }.getOrNull()
+                InstalledApp(p[0], p[1], icon)
+            }
+        }.getOrNull()
+        if (!list.isNullOrEmpty() && apps.value == null) apps.value = list
+    }
+
+    /** Keeps the list (and any icons not kept yet) for [restore]. */
+    private fun keep(context: Context, list: List<InstalledApp>) = runCatching {
+        val dir = java.io.File(context.cacheDir, "apps").apply { mkdirs() }
+        list.forEach { a ->
+            val f = java.io.File(dir, a.packageName + ".png")
+            if (!f.exists()) a.icon?.let { bmp -> f.outputStream().use { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        }
+        java.io.File(dir, "index.tsv").writeText(list.joinToString("\n") { it.packageName + "\t" + it.label.replace('\t', ' ').replace('\n', ' ') })
+    }
+
     suspend fun refresh(context: Context) {
         val list = withContext(Dispatchers.IO) {
             val pm = context.packageManager
@@ -141,6 +170,7 @@ object AppCatalog {
                 .sortedBy { it.label.lowercase() }
         }
         apps.value = list
+        withContext(Dispatchers.IO) { keep(context, list) }
     }
 
     /**
@@ -206,6 +236,7 @@ fun AppsScreen(
     LaunchedEffect(Unit) {
         if (preview == null) {
             AppCatalog.loadPins(context)
+            AppCatalog.restore(context)
             AppCatalog.refresh(context)
         }
     }

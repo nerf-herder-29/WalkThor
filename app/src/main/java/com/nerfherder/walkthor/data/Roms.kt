@@ -42,23 +42,27 @@ class RomLibrary private constructor(private val context: Context) {
 
     private val _folder = MutableStateFlow(prefs.getString(KEY_TREE, null)?.let(Uri::parse))
     val folder: StateFlow<Uri?> = _folder.asStateFlow()
-    private val _roms = MutableStateFlow<List<Rom>>(emptyList())
+    // Read straight away (a small file), so the games are there for WalkThor's very first frame
+    // instead of appearing a moment later.
+    private val _roms = MutableStateFlow(readIndex())
     val roms: StateFlow<List<Rom>> = _roms.asStateFlow()
     private val _scanning = MutableStateFlow<String?>(null)
     /** "Reading gba…" while the folder is being read. */
     val scanning: StateFlow<String?> = _scanning.asStateFlow()
     private var loaded = false
 
+    private fun readIndex(): List<Rom> = runCatching {
+        indexFile.readLines().mapNotNull { line ->
+            val p = line.split('\t')
+            if (p.size == 3) Rom(p[0], p[1], p[2]) else null
+        }
+    }.getOrDefault(emptyList())
+
     /** The list from the last scan (read from disk the first time). */
     suspend fun load() = withContext(Background.dispatcher) {
         if (loaded) return@withContext
         loaded = true
-        _roms.value = runCatching {
-            indexFile.readLines().mapNotNull { line ->
-                val p = line.split('\t')
-                if (p.size == 3) Rom(p[0], p[1], p[2]) else null
-            }
-        }.getOrDefault(emptyList())
+        if (_roms.value.isEmpty()) _roms.value = readIndex()
         // WalkThor knows more systems than when the folder was last read: read it again.
         if (_folder.value != null && prefs.getInt(KEY_SYSTEMS, 0) != SYSTEMS.size) {
             prefs.edit().putInt(KEY_SYSTEMS, SYSTEMS.size).apply()
