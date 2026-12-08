@@ -198,7 +198,7 @@ fun BubbleCloud(
             spring(dampingRatio = 0.88f, stiffness = 260f),
         )
     }
-    LitChosen(spotKey, selected)
+    LitChosen(spotKey, selected, if (count > 0) ringColor(selected.coerceIn(0, count - 1)) else null)
     val lit = LocalLit.current
     val cascade = LocalCascade.current
     val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }

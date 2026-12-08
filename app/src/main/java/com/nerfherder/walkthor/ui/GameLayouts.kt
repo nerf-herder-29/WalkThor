@@ -283,7 +283,7 @@ fun GameLayout(
 ) {
     fun ramp(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
     val fadeOut = launching?.let { ramp(it, 0f, 0.176f) } ?: 0f
-    LitChosen(spotKey, selected)
+    LitChosen(spotKey, selected, if (count > 0) facts.color(selected.coerceIn(0, count - 1)) else null)
     val lit = LocalLit.current
     val cascade = LocalCascade.current
     val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }

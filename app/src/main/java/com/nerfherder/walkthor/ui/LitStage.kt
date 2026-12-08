@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -43,6 +44,8 @@ object Lit {
     internal val rects = HashMap<String, Rect>()
     /** The piece you're on, for each screen ("games", "apps"). */
     val chosen = mutableStateMapOf<String, Int>()
+    /** Each screen's chosen one's system colour (its outline's), which tints the light. */
+    val tints = mutableStateMapOf<String, Color>()
     /** Bumped when the chosen piece moves, so the light follows it. */
     internal val moved = androidx.compose.runtime.mutableIntStateOf(0)
     /**
@@ -79,13 +82,17 @@ fun Modifier.litSpot(key: String, i: Int): Modifier = onGloballyPositioned {
 
 /** Says which piece of screen [key] you're on (call from the layout). */
 @Composable
-fun LitChosen(key: String, i: Int) {
-    androidx.compose.runtime.SideEffect { if (Lit.chosen[key] != i) Lit.chosen[key] = i }
+fun LitChosen(key: String, i: Int, tint: Color? = null) {
+    androidx.compose.runtime.SideEffect {
+        if (Lit.chosen[key] != i) Lit.chosen[key] = i
+        if (tint == null) Lit.tints.remove(key) else if (Lit.tints[key] != tint) Lit.tints[key] = tint
+    }
     // When this screen goes (games and apps each leave once you've moved to the other), its pieces
     // are forgotten: their last places would otherwise pull the light to where they no longer are.
     androidx.compose.runtime.DisposableEffect(key) {
         onDispose {
             Lit.chosen.remove(key)
+            Lit.tints.remove(key)
             Lit.rects.keys.removeAll { it.startsWith("$key#") }
         }
     }
@@ -177,7 +184,7 @@ internal fun glide(target: Offset?, size: Float, id: Any?): Pair<Offset, Float> 
 }
 
 /** Where the light falls: on [center], for a piece [size] across; [wide] for a list row. */
-private class Spot(val center: Offset, val size: Float, val id: String, val wide: Boolean)
+private class Spot(val center: Offset, val size: Float, val id: String, val wide: Boolean, val tint: Color?)
 
 /** Where the light should fall, in this box: the chosen piece that's on screen here (and which). */
 @Composable
@@ -188,7 +195,7 @@ private fun rememberSpot(origin: Offset, size: Size): Spot? {
         .minByOrNull { (_, it) -> (it.center - Offset(size.width / 2, size.height / 2)).getDistance() }
         ?: return null
     // Its size across (the shorter way, so a long list row gets a light its height, not its width).
-    return Spot(r.center, minOf(r.width, r.height), "$k#${Lit.chosen[k]}", r.width > r.height * 3f)
+    return Spot(r.center, minOf(r.width, r.height), "$k#${Lit.chosen[k]}", r.width > r.height * 3f, Lit.tints[k])
 }
 
 /** The surface and the light from above, behind everything. */
@@ -201,32 +208,41 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
     // Between games and apps (the islands zoom and slide), the light and shade step aside and
     // come back on the other side: they're for a screen at rest.
     val rest by androidx.compose.animation.core.animateFloatAsState(if (CloudSwap.moving.value) 0f else 1f, androidx.compose.animation.core.tween(220), label = "rest")
-    val shader = remember { ShaderBrush(ImageShader(grain, TileMode.Repeated, TileMode.Repeated)) }
+    // The light takes the colour of the chosen one's system (its outline), easing between them.
+    val tint by androidx.compose.animation.animateColorAsState(
+        (spot?.tint ?: Color(0xFFFFF0DC)).let { lerp(it, Color.White, 0.15f) },
+        androidx.compose.animation.core.tween(320), label = "tint",
+    )
     Box(
         modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInRoot(); size = Size(it.size.width.toFloat(), it.size.height.toFloat()) }
             .drawBehind {
-                // Deep charcoal, a touch lighter in the middle.
-                drawRect(Brush.radialGradient(0f to Color(0xFF17151B), 1f to Color(0xFF050406), center = Offset(this.size.width / 2, this.size.height * 0.35f), radius = this.size.maxDimension * 0.75f))
-                drawRect(shader)
-                // The light from above: a soft, warm oval falling on the one you're on.
+                // True black: on the Thor's OLED, everything the light doesn't reach is off.
+                drawRect(Color.Black)
                 if (piece > 0f && rest > 0f && spot?.wide == true) {
-                    // A list row: a soft band of light right across the screen at the row.
-                    val half = piece * 1.6f
+                    // A list row: a soft band of the light right across the screen at the row.
+                    val half = piece * 1.7f
                     val top = at.y - half
                     drawRect(
                         Brush.verticalGradient(
-                            0f to Color.Transparent, 0.38f to Color(0xFFFFF0DC).copy(alpha = 0.13f * rest),
-                            0.62f to Color(0xFFFFF0DC).copy(alpha = 0.13f * rest), 1f to Color.Transparent,
+                            0f to Color.Transparent, 0.4f to tint.copy(alpha = 0.085f * rest),
+                            0.6f to tint.copy(alpha = 0.085f * rest), 1f to Color.Transparent,
                             startY = top, endY = top + half * 2f,
                         ),
                         topLeft = Offset(0f, top), size = Size(this.size.width, half * 2f),
                     )
                 } else if (piece > 0f && rest > 0f) {
-                    val rx = piece * 1.25f
-                    val c = Offset(at.x, at.y - piece * 0.35f)
-                    scale(1f, 1.45f, pivot = c) {
-                        drawCircle(Brush.radialGradient(0f to Color(0xFFFFF0DC).copy(alpha = 0.24f * rest), 1f to Color.Transparent, center = c, radius = rx), radius = rx, center = c)
+                    // A quiet, wide pool on the surface round the one you're on: no tall glow.
+                    val rx = piece * 2.6f
+                    val c = Offset(at.x, at.y + piece * 0.12f)
+                    scale(1f, 0.82f, pivot = c) {
+                        drawCircle(
+                            Brush.radialGradient(
+                                0f to tint.copy(alpha = 0.11f * rest), 0.55f to tint.copy(alpha = 0.04f * rest), 1f to Color.Transparent,
+                                center = c, radius = rx,
+                            ),
+                            radius = rx, center = c,
+                        )
                     }
                 }
             },
@@ -253,15 +269,15 @@ fun LitShade(modifier: Modifier = Modifier) {
                     val h = this.size.height
                     val a0 = ((at.y - piece * 1.3f) / h).coerceIn(0.001f, 0.998f)
                     val a1 = ((at.y + piece * 1.3f) / h).coerceIn(a0 + 0.001f, 0.999f)
-                    val dark = Color.Black.copy(alpha = 0.5f * rest)
+                    val dark = Color.Black.copy(alpha = 0.3f * rest)
                     drawRect(Brush.verticalGradient(0f to dark, a0 to Color.Transparent, a1 to Color.Transparent, 1f to dark))
                     return@drawBehind
                 }
-                val clear = piece * 0.75f
-                val far = max(clear * 2.6f, this.size.maxDimension * 0.6f)
+                val clear = piece * 0.9f
+                val far = max(clear * 3.2f, this.size.maxDimension * 0.75f)
                 drawRect(
                     Brush.radialGradient(
-                        0f to Color.Transparent, clear / far to Color.Transparent, 1f to Color.Black.copy(alpha = 0.5f * rest),
+                        0f to Color.Transparent, clear / far to Color.Transparent, 1f to Color.Black.copy(alpha = 0.28f * rest),
                         center = at, radius = far,
                     ),
                 )

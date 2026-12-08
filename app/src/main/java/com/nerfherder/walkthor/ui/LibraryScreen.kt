@@ -791,7 +791,7 @@ private fun SettingsScreen(
                         }
                         SettingRow(
                             "Behind your games",
-                            "On the bottom screen: the dots, the art of the game you’re on (changing as you move), a picture you choose that stays the same, or Lit: a deep charcoal surface with a light from above on the one you’re on",
+                            "On the bottom screen: the dots, the art of the game you’re on (changing as you move), a picture you choose that stays the same, or Lit: true black, with a soft light round the one you’re on in its system’s colour",
                             value = com.nerfherder.walkthor.ui.Backdrop.LABELS[backdrop],
                             buttons = {
                                 com.nerfherder.walkthor.ui.Backdrop.LABELS.forEachIndexed { i, label ->

@@ -26,7 +26,7 @@ object Backdrop {
     const val DOTS = 0
     const val GAME = 1
     const val PICTURE = 2
-    /** A deep charcoal surface, glossy pieces with shadows, and a light from above on the one you're on. */
+    /** True black, glossy pieces with shadows, and a soft light round the one you're on in its system's colour. */
     const val LIT = 3
     val LABELS = listOf("Dots", "Game art", "Your picture", "Lit")
 
