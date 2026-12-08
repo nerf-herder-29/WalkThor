@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
 /**
- * What's behind the bubbles on the bottom screen: the dots, the chosen game's art (changing as
+ * What's behind the bubbles on the bottom screen: Lit, the chosen game's art (changing as
  * you move between games), or a picture of yours (the same for every game).
  */
 object Backdrop {
@@ -45,6 +45,8 @@ object Backdrop {
             if (p.getInt("mode", DOTS) == DOTS) p.edit().putInt("mode", LIT).apply()
             p.edit().putBoolean("lit_v1", true).apply()
         }
+        // The dots are no longer offered: anyone still on them moves to Lit.
+        if (p.getInt("mode", LIT) == DOTS) p.edit().putInt("mode", LIT).apply()
         mode.value = p.getInt("mode", LIT).let { if (it == PICTURE && !file(c).exists()) LIT else it }
     }
     fun setMode(c: Context, m: Int) { prefs(c).edit().putInt("mode", m).apply(); mode.value = m }

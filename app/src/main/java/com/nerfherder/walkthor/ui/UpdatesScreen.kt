@@ -446,7 +446,8 @@ fun UpdatesExplainer() {
     val offline by Updates.offline.collectAsState()
     val waiting = Updates.waiting(entries)
     val accent = accentColor()
-    Box(Modifier.fillMaxSize().background(Color(0xFF0C0B0E))) {
+    // True black, with a halo in your accent behind the page's title.
+    Box(Modifier.fillMaxSize().background(Color.Black).topHalo(accentColor(), 165.dp, 125.dp, 310.dp, 180.dp, 0.16f)) {
         Column(Modifier.fillMaxSize().padding(start = 55.dp, end = 55.dp, top = 40.dp, bottom = 40.dp)) {
             Text(
                 when {

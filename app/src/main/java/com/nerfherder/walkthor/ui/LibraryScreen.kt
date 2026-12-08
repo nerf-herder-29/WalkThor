@@ -791,10 +791,12 @@ private fun SettingsScreen(
                         }
                         SettingRow(
                             "Behind your games",
-                            "On the bottom screen: the dots, the art of the game you’re on (changing as you move), a picture you choose that stays the same, or Lit: true black, with a soft light round the one you’re on in its system’s colour",
+                            "On the bottom screen: the art of the game you’re on (changing as you move), a picture you choose that stays the same, or Lit: true black, with a halo round the one you’re on in its system’s colour",
                             value = com.nerfherder.walkthor.ui.Backdrop.LABELS[backdrop],
                             buttons = {
                                 com.nerfherder.walkthor.ui.Backdrop.LABELS.forEachIndexed { i, label ->
+                                    // (The dots are no longer offered.)
+                                    if (i == com.nerfherder.walkthor.ui.Backdrop.DOTS) return@forEachIndexed
                                     PillButton(label, quiet = backdrop != i) {
                                         if (i == com.nerfherder.walkthor.ui.Backdrop.PICTURE && !com.nerfherder.walkthor.ui.Backdrop.hasPicture(context)) {
                                             runCatching { pickPicture.launch(arrayOf("image/*")) }

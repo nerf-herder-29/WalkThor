@@ -62,7 +62,7 @@ object LibraryTop {
 fun LibrarySpotlight(spot: LibrarySpot?) {
     val context = LocalContext.current
     val accent = frontAccent()
-    Box(Modifier.fillMaxSize().background(Color(0xFF0C0B0E))) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (spot == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Library", color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 40.sp)
@@ -178,7 +178,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
     val context = LocalContext.current
     val pinnedIds by AppCatalog.pinned.collectAsState()
     Box(
-        Modifier.fillMaxSize().background(Color(0xFF0C0B0E)),
+        Modifier.fillMaxSize().background(Color.Black),
     ) {
         // Moving to another app: the new one slides in from the right to the middle as the old
         // one slides away to the left.
@@ -211,8 +211,12 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
             if (app != null) {
                 val icon = app.icon
-                if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.size(120.dp))
-                else Box(Modifier.size(120.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.dp)))
+                // A halo behind the icon in the icon's own colour.
+                val tint = remember(app.packageName) { iconTint(icon) }
+                Box(Modifier.size(120.dp).topHalo(tint, 60.dp, 60.dp, 210.dp, 200.dp, 0.55f)) {
+                    if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.size(120.dp))
+                    else Box(Modifier.size(120.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.dp)))
+                }
                 Text(
                     app.label, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
                     fontSize = if (app.label.length > 24) 40.sp else 56.sp, lineHeight = if (app.label.length > 24) 44.sp else 60.sp,
