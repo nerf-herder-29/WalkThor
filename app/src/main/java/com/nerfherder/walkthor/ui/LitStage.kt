@@ -70,6 +70,14 @@ fun Modifier.litSpot(key: String, i: Int): Modifier = onGloballyPositioned {
 @Composable
 fun LitChosen(key: String, i: Int) {
     androidx.compose.runtime.SideEffect { if (Lit.chosen[key] != i) Lit.chosen[key] = i }
+    // When this screen goes (games and apps each leave once you've moved to the other), its pieces
+    // are forgotten: their last places would otherwise pull the light to where they no longer are.
+    androidx.compose.runtime.DisposableEffect(key) {
+        onDispose {
+            Lit.chosen.remove(key)
+            Lit.rects.keys.removeAll { it.startsWith("$key#") }
+        }
+    }
 }
 
 /** A soft shadow on the surface just under a piece (Lit only). */
