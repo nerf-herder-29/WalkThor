@@ -599,17 +599,16 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.cornerBrackets(
     }
     val l = r.left - out - w / 2f; val t = r.top - out - w / 2f
     val rr = r.right + out + w / 2f; val b = r.bottom + out + w / 2f
-    val cr = (corner + out).coerceAtMost(minOf(rr - l, b - t) / 2f)
+    val cr = (corner + out + w / 2f).coerceAtMost(minOf(rr - l, b - t) / 2f)
     val arm = (minOf(rr - l, b - t) * 0.26f).coerceIn(cr + 6.dp.toPx(), cr + 26.dp.toPx())
     val path = androidx.compose.ui.graphics.Path()
-    fun corner(cx: Float, cy: Float, sx: Float, sy: Float) {
-        // From along one side, round the corner, along the other.
-        path.moveTo(cx, cy + sy * arm)
-        path.lineTo(cx, cy + sy * cr)
-        path.quadraticBezierTo(cx, cy, cx + sx * cr, cy)
-        path.lineTo(cx + sx * arm, cy)
-    }
-    corner(l, t, 1f, 1f); corner(rr, t, -1f, 1f); corner(l, b, 1f, -1f); corner(rr, b, -1f, -1f)
+    val d = cr * 2f
+    fun box(x: Float, y: Float) = androidx.compose.ui.geometry.Rect(x, y, x + d, y + d)
+    // Each corner a true quarter circle, the same curve as the frame inside it.
+    path.moveTo(l, t + arm); path.lineTo(l, t + cr); path.arcTo(box(l, t), 180f, 90f, false); path.lineTo(l + arm, t)
+    path.moveTo(rr - arm, t); path.lineTo(rr - cr, t); path.arcTo(box(rr - d, t), 270f, 90f, false); path.lineTo(rr, t + arm)
+    path.moveTo(rr, b - arm); path.lineTo(rr, b - cr); path.arcTo(box(rr - d, b - d), 0f, 90f, false); path.lineTo(rr - arm, b)
+    path.moveTo(l + arm, b); path.lineTo(l + cr, b); path.arcTo(box(l, b - d), 90f, 90f, false); path.lineTo(l, b - arm)
     drawPath(path, color, style = st)
 }
 
@@ -638,11 +637,12 @@ fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Colo
                 val r = target ?: return@drawBehind
                 if (shown <= 0f) return@drawBehind
                 val p = pinch.value
-                val out = 6.dp.toPx() + 12.dp.toPx() * p
+                val out = 5.dp.toPx() + 12.dp.toPx() * p
                 val c = ring.copy(alpha = shown * (1f - 0.55f * p.coerceIn(0f, 1f)))
                 when (shape) {
                     RingShape.Circle -> cornerBrackets(r, c, out, 0f, round = true)
-                    is RingShape.Frame -> cornerBrackets(r, c, out, shape.corner.toPx())
+                    // Round the frame's outside corner (its corner plus the outline and the black inside it).
+                    is RingShape.Frame -> cornerBrackets(r, c, out, (shape.corner + shape.stroke + (if (shape.stroke > 0.dp) 3.5.dp else 0.dp)).toPx())
                 }
             },
     )
