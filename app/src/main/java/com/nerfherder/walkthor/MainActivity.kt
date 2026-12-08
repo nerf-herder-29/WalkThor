@@ -1018,6 +1018,21 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
             glideTo(if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 0f else 1f)
         }
         // (Dragging past a cloud's edge no longer carries you to the other island: the buttons do.)
+        // Into and out of Settings: a quick fade through black rather than a cut.
+        val dip = remember { androidx.compose.animation.core.Animatable(0f) }
+        var dipping by remember { mutableStateOf(false) }
+        fun throughBlack(change: () -> Unit) {
+            if (dipping) return
+            dipping = true
+            swapScope.launch {
+                try {
+                    dip.animateTo(1f, androidx.compose.animation.core.tween(150, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+                    change()
+                    kotlinx.coroutines.delay(32)
+                    dip.animateTo(0f, androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                } finally { dip.snapTo(0f); dipping = false }
+            }
+        }
         fun openSettings() {
             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
             throughBlack { mainTab = lastSettings }
