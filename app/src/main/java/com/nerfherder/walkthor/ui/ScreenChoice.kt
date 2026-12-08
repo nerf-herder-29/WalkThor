@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -191,15 +192,23 @@ fun ScreenChoice(
                 val inside: @Composable () -> Unit = {
                     Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) { picture() }
                 }
+                // Your accent as corner brackets just outside, as on your games and apps.
+                fun Modifier.marked(corner: androidx.compose.ui.unit.Dp, round: Boolean = false) = drawWithContent {
+                    drawContent()
+                    cornerBrackets(
+                        androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), accent, if (round) 0f else 5.dp.toPx(),
+                        (corner + 6.dp).toPx(), round = round,
+                    )
+                }
                 when (layout) {
                     GamesLayout.BUBBLES -> Box(
-                        Modifier.size(122.dp).border(2.5.dp, accent, CircleShape).padding(5.dp)
+                        Modifier.size(122.dp).marked(0.dp, round = true).padding(5.dp)
                             .border(2.5.dp, ringColor, CircleShape).padding(6.dp).clip(CircleShape),
                     ) { inside() }
-                    GamesLayout.SHELF -> SystemFrame(ringColor, null, 10.dp, true, accent, Modifier.width(100.dp).aspectRatio(0.71f)) { inside() }
-                    GamesLayout.WHEEL -> SystemFrame(ringColor, null, 18.dp, true, accent, Modifier.width(104.dp).aspectRatio(0.75f)) { inside() }
-                    GamesLayout.LIST -> SystemFrame(ringColor, null, 18.dp, true, accent, Modifier.size(112.dp)) { inside() }
-                    GamesLayout.GRID -> SystemFrame(ringColor, null, 8.dp, true, accent, Modifier.size(112.dp)) { inside() }
+                    GamesLayout.SHELF -> SystemFrame(ringColor, null, 10.dp, false, accent, Modifier.width(100.dp).aspectRatio(0.71f).marked(10.dp)) { inside() }
+                    GamesLayout.WHEEL -> SystemFrame(ringColor, null, 18.dp, false, accent, Modifier.width(104.dp).aspectRatio(0.75f).marked(18.dp)) { inside() }
+                    GamesLayout.LIST -> SystemFrame(ringColor, null, 18.dp, false, accent, Modifier.size(112.dp).marked(18.dp)) { inside() }
+                    GamesLayout.GRID -> SystemFrame(ringColor, null, 8.dp, false, accent, Modifier.size(112.dp).marked(8.dp)) { inside() }
                 }
                 Text(
                     title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp,
