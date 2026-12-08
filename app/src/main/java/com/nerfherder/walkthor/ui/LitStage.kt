@@ -37,16 +37,40 @@ import kotlin.math.max
  * chosen piece is ([litSpot]) and the light follows it.
  */
 object Lit {
-    /** Where each screen's chosen piece is, on the screen (games and apps each have one). */
-    val spots = mutableStateMapOf<String, Rect>()
+    /** Where every piece is on the screen, by screen and number (kept as they move; not state). */
+    internal val rects = HashMap<String, Rect>()
+    /** The piece you're on, for each screen ("games", "apps"). */
+    val chosen = mutableStateMapOf<String, Int>()
+    /** Bumped when the chosen piece moves, so the light follows it. */
+    internal val moved = androidx.compose.runtime.mutableIntStateOf(0)
+    /** For the screenshots: forget every screen. */
+    val spots get() = object { fun clear() { rects.clear(); chosen.clear() } }
+
+    internal fun rect(key: String): Rect? = chosen[key]?.let { rects["$key#$it"] }
 }
 
 /** True while the Lit background is on: pieces get their gloss and shadow. */
 val LocalLit = compositionLocalOf { false }
 
-/** Reports this as the piece you're on (when [chosen]), for the light to fall on. */
-fun Modifier.litSpot(key: String, chosen: Boolean): Modifier =
-    if (!chosen) this else onGloballyPositioned { Lit.spots[key] = it.boundsInRoot() }
+/**
+ * Keeps where piece [i] of screen [key] is, so the light can go straight to whichever you move
+ * to (every piece reports, not just the chosen one: a piece that hasn't moved wouldn't report
+ * again when it's chosen).
+ */
+fun Modifier.litSpot(key: String, i: Int): Modifier = onGloballyPositioned {
+    val r = it.boundsInRoot()
+    val k = "$key#$i"
+    if (Lit.rects[k] != r) {
+        Lit.rects[k] = r
+        if (Lit.chosen[key] == i) Lit.moved.intValue++
+    }
+}
+
+/** Says which piece of screen [key] you're on (call from the layout). */
+@Composable
+fun LitChosen(key: String, i: Int) {
+    androidx.compose.runtime.SideEffect { if (Lit.chosen[key] != i) Lit.chosen[key] = i }
+}
 
 /** A soft shadow on the surface just under a piece (Lit only). */
 @Composable
@@ -92,7 +116,8 @@ private fun glide(target: Offset?, size: Float): Pair<Offset, Float> {
 /** Where the light should fall, in this box: the chosen piece that's on screen here. */
 @Composable
 private fun rememberSpot(origin: Offset, size: Size): Pair<Offset, Float>? {
-    val r = Lit.spots.values.map { it.translate(-origin) }
+    Lit.moved.intValue // (follows it as it moves)
+    val r = Lit.chosen.keys.mapNotNull { Lit.rect(it) }.map { it.translate(-origin) }
         .filter { it.center.x in 0f..size.width && it.center.y in 0f..size.height }
         .minByOrNull { (it.center - Offset(size.width / 2, size.height / 2)).getDistance() }
         ?: return null

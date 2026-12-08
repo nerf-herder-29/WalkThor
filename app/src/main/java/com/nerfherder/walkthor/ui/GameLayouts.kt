@@ -260,7 +260,8 @@ fun GameLayout(
 ) {
     fun ramp(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
     val fadeOut = launching?.let { ramp(it, 0f, 0.176f) } ?: 0f
-    fun Modifier.tap(i: Int) = litSpot(spotKey, i == selected && launching == null).combinedClickable(
+    LitChosen(spotKey, selected)
+    fun Modifier.tap(i: Int, light: Boolean = true) = (if (light) litSpot(spotKey, i) else this).combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
         onLongClick = { onLongPress(i) },
     ) { if (i == selected) onActivate(i) else onSelect(i) }
@@ -438,7 +439,7 @@ fun GameLayout(
                         if (alpha <= 0f) continue
                         Box(
                             Modifier.offset(cx - w * 0.22f + bend, y).size(w * 0.44f, 60.dp)
-                                .graphicsLayer { this.alpha = alpha }.tap(i),
+                                .graphicsLayer { this.alpha = alpha }.tap(i, light = false),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(

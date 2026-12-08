@@ -198,6 +198,7 @@ fun BubbleCloud(
             spring(dampingRatio = 0.88f, stiffness = 260f),
         )
     }
+    LitChosen(spotKey, selected)
     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
 
     /** How far from the middle a bubble shows, how big and how bright, from its real distance. */
@@ -392,7 +393,7 @@ fun BubbleCloud(
                         alpha = alphaAt(sd) * fade * edgeFade
                     }
                     .litShadow()
-                    .litSpot(spotKey, isSel && launching == null)
+                    .litSpot(spotKey, i)
                     .pointerInput(i) {
                         detectTapGestures(
                             onTap = { if (i == latestSelected) onActivate(i) else onSelect(i) },
