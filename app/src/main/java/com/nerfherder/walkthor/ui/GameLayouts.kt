@@ -39,6 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -82,6 +86,19 @@ enum class GamesLayout(val label: String, val detail: String) {
         val bubbleSize = MutableStateFlow(LayoutSize.MEDIUM)
         fun setGridSize(c: Context, v: LayoutSize) { gridSize.value = v; prefs(c).edit().putString("grid_size", v.name).apply() }
         fun setBubbleSize(c: Context, v: LayoutSize) { bubbleSize.value = v; prefs(c).edit().putString("bubble_size", v.name).apply() }
+
+        /** One size bigger or smaller for this layout's bubbles or squares (a pinch). */
+        fun stepSize(c: Context, layout: GamesLayout, bigger: Boolean) {
+            val sizes = LayoutSize.entries
+            val now = if (layout == GRID) gridSize.value else bubbleSize.value
+            val next = sizes.getOrNull(now.ordinal + if (bigger) 1 else -1) ?: return
+            if (layout == GRID) setGridSize(c, next) else setBubbleSize(c, next)
+            com.nerfherder.walkthor.data.Haptics.play(c, com.nerfherder.walkthor.data.Haptics.Kind.PICK)
+            val text = if (layout == GRID) "Grid size: ${next.label} · " + when (next) {
+                LayoutSize.SMALL -> "four rows"; LayoutSize.MEDIUM -> "three rows"; LayoutSize.LARGE -> "two rows"
+            } else "Bubble size: ${next.label}"
+            sizeNote.value = text to android.os.SystemClock.uptimeMillis()
+        }
 
         /** The grid's rows: fewer, bigger squares the larger it's set. */
         fun gridRows(): Int = when (gridSize.value) { LayoutSize.SMALL -> 4; LayoutSize.MEDIUM -> 3; LayoutSize.LARGE -> 2 }
@@ -442,3 +459,56 @@ fun GameLayout(
     }
 }
 
+
+/** The note that shows for a moment at the top after a pinch changes the size. */
+internal val sizeNote = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Long>?>(null)
+
+/**
+ * Two fingers pinched apart or together on the games or apps screen: Bubbles or Grid one size
+ * bigger or smaller (saved, as in Settings). One finger is left alone, for scrolling and tapping.
+ */
+fun Modifier.pinchToResize(layout: GamesLayout, context: Context): Modifier =
+    if (layout != GamesLayout.BUBBLES && layout != GamesLayout.GRID) this
+    else pointerInput(layout) {
+        awaitEachGesture {
+            var base = 0f
+            while (true) {
+                val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                val down = ev.changes.filter { it.pressed }
+                if (down.isEmpty()) break
+                if (down.size < 2) continue
+                val d = (down[0].position - down[1].position).getDistance()
+                if (base == 0f) base = d
+                else {
+                    val ratio = d / base
+                    if (ratio > 1.3f || ratio < 0.77f) {
+                        GamesLayout.stepSize(context, layout, bigger = ratio > 1f)
+                        base = d
+                    }
+                }
+                ev.changes.forEach { it.consume() }
+            }
+        }
+    }
+
+/** The pinch note: the new size, for a moment, at the top. */
+@Composable
+fun SizeNote(modifier: Modifier = Modifier) {
+    val note by sizeNote.collectAsState()
+    var shown by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(note) {
+        val n = note ?: return@LaunchedEffect
+        shown = n.first
+        kotlinx.coroutines.delay(1_400)
+        shown = null
+    }
+    val a by animateFloatAsState(if (shown != null) 1f else 0f, label = "note")
+    var last by remember { mutableStateOf("") }
+    shown?.let { last = it }
+    if (a > 0f) Box(
+        modifier.graphicsLayer { alpha = a }
+            .background(Color.Black, RoundedCornerShape(50))
+            .border(1.dp, Color(0xFF333333), RoundedCornerShape(50))
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+    ) { Text(last, color = Color.White, fontSize = 15.sp, maxLines = 1) }
+}

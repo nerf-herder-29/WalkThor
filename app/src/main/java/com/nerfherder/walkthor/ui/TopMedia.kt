@@ -74,7 +74,9 @@ fun mediaFor(system: String): Media? = when (system) {
 internal fun CoverArt(cover: Uri?, title: String, modifier: Modifier) {
     if (cover != null) {
         AsyncImage(
-            model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).crossfade(150).build(),
+            // A soft dark stand-in until it's loaded, then it fades in (no pop).
+            model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).crossfade(260).build(),
+            placeholder = androidx.compose.ui.graphics.painter.ColorPainter(Color(0xFF1E1C22)),
             contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier,
         )
     } else {
@@ -357,7 +359,7 @@ fun ScrollingDescription(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun RealMedia(picture: Uri, modifier: Modifier) {
     AsyncImage(
-        model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).build(),
+        model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(260).build(),
         contentDescription = null, contentScale = ContentScale.Fit, modifier = modifier,
     )
 }

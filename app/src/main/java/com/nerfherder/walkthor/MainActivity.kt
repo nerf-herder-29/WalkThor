@@ -976,6 +976,16 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
         val home = mainTab == com.nerfherder.walkthor.ui.MainTab.Games || mainTab == com.nerfherder.walkthor.ui.MainTab.Apps
         var lastHome by remember { mutableStateOf<com.nerfherder.walkthor.ui.MainTab>(com.nerfherder.walkthor.ui.MainTab.Games) }
         var lastSettings by remember { mutableStateOf<com.nerfherder.walkthor.ui.MainTab>(com.nerfherder.walkthor.ui.MainTab.Updates) }
+        // A setting picked in Settings' Search: its section's tab opens.
+        val searchOpen by com.nerfherder.walkthor.ui.SettingsSearch.open.collectAsState()
+        LaunchedEffect(searchOpen) {
+            val sec = searchOpen ?: return@LaunchedEffect
+            if (mainTab is com.nerfherder.walkthor.ui.MainTab.Settings || mainTab == com.nerfherder.walkthor.ui.MainTab.Updates) {
+                val t = com.nerfherder.walkthor.ui.MainTab.Settings(sec)
+                mainTab = t; lastSettings = t
+                com.nerfherder.walkthor.ui.SettingsSearch.open.value = null
+            }
+        }
         // Games and Apps are two islands: [world] is where you are between them (0 Games, 1 Apps).
         val world = remember { androidx.compose.animation.core.Animatable(if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 1f else 0f) }
         val worldGapRef = remember { floatArrayOf(1f) }

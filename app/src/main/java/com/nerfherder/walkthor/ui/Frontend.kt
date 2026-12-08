@@ -92,6 +92,8 @@ import com.nerfherder.walkthor.data.RomLibrary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.withContext
 
 /** The highlight colour (the ring around the chosen cover): your stick lights' colour, or white when they're off. */
@@ -888,7 +890,7 @@ fun FrontendScreen(
                     }
                 } else {
                     // Your games as a cloud of round bubbles: the chosen one big in the middle.
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(Modifier.weight(1f).fillMaxWidth().pinchToResize(layout, context)) {
                         val ring = frontAccent()
                         val here = shown.getOrNull(selected)
                         val launchRom = shown.getOrNull(selected)
@@ -981,8 +983,12 @@ fun FrontendScreen(
                                 cover = remember(dr.id, artVersion) { art.picture(dr, GameArt.Kind.COVER) },
                                 picture = remember(dr.id, artVersion) { art.picture(dr, GameArt.Kind.MEDIA) },
                                 drop = { dropAnim.value }, launch = { launchAnim.value }, down = launchDown,
+                                // Flicked: up to the top screen, or down to start here.
+                                canFlick = { holding != null && !dropAnim.isRunning },
+                                onFlick = { up -> holding?.let { if (up) sendUp(it) else sendDown(it) } },
                             )
                         }
+                        SizeNote(Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
                         // A game held as its disc or cartridge: where each way goes (tap one too).
                         if (holding != null) {
                             val accent = frontAccent()
@@ -1231,7 +1237,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
         val picture = spot.hero ?: spot.cover
         if (picture != null) {
             AsyncImage(
-                model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(180).build(),
+                model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(320).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt) },
@@ -1337,7 +1343,13 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
         if (spot.description == null) {
             // No description: say so plainly, in the same style, and show what WalkThor knows instead.
             ScrollingDescription("No description available.", Modifier.padding(top = 14.dp).fillMaxWidth())
-            spot.details?.let { GameDetailRows(it, Modifier.padding(top = 18.dp)) }
+            // Until they're looked up, soft bars hold their place (nothing below jumps when they come).
+            val details = spot.details
+            val shown by androidx.compose.animation.core.animateFloatAsState(if (details != null) 1f else 0f, androidx.compose.animation.core.tween(260), label = "details")
+            Box(Modifier.padding(top = 18.dp)) {
+                if (shown < 1f) DetailPlaceholder(Modifier.graphicsLayer { alpha = 1f - shown })
+                if (details != null) GameDetailRows(details, Modifier.graphicsLayer { alpha = shown })
+            }
         }
         val info = spot.info
         val chips = listOfNotNull(info?.year, info?.developer, info?.genre, info?.players)
@@ -1553,7 +1565,14 @@ object GamesWhere {
  * then lifts off the top edge for the top screen, or falls off the bottom for this one.
  */
 @Composable
-private fun DroppedPiece(rom: Rom, media: Media, cover: android.net.Uri?, picture: android.net.Uri?, drop: () -> Float, launch: () -> Float, down: Boolean) {
+private fun DroppedPiece(
+    rom: Rom, media: Media, cover: android.net.Uri?, picture: android.net.Uri?, drop: () -> Float, launch: () -> Float, down: Boolean,
+    canFlick: () -> Boolean = { false }, onFlick: (up: Boolean) -> Unit = {},
+) {
+    // Where your finger has pulled it (it follows, then springs back unless it was flicked away).
+    val pull = remember { androidx.compose.animation.core.Animatable(0f) }
+    var flicked by remember { mutableStateOf(false) }
+    val flickScope = rememberCoroutineScope()
     val float = androidx.compose.animation.core.rememberInfiniteTransition(label = "wait").animateFloat(
         0f, (2 * Math.PI).toFloat(),
         androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1600, easing = androidx.compose.animation.core.LinearEasing)),
@@ -1567,7 +1586,32 @@ private fun DroppedPiece(rom: Rom, media: Media, cover: android.net.Uri?, pictur
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.6f * dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }.background(Color.Black))
         MediaPiece(
             media, cover, rom.title, picture, size, rom.system,
-            Modifier.align(Alignment.Center).graphicsLayer {
+            Modifier.align(Alignment.Center)
+                .pointerInput(Unit) {
+                    val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+                    detectVerticalDragGestures(
+                        onDragStart = { tracker.resetTracking() },
+                        onVerticalDrag = { change, dy ->
+                            if (!canFlick() || flicked) return@detectVerticalDragGestures
+                            change.consume()
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                            flickScope.launch { pull.snapTo(pull.value + dy) }
+                        },
+                        onDragEnd = {
+                            if (flicked || !canFlick()) return@detectVerticalDragGestures
+                            val v = tracker.calculateVelocity().y
+                            val far = 70.dp.toPx()
+                            // Fast enough, or pulled far enough: it goes that way.
+                            when {
+                                v < -900f || pull.value < -far -> { flicked = true; onFlick(true) }
+                                v > 900f || pull.value > far -> { flicked = true; onFlick(false) }
+                                else -> flickScope.launch { pull.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.6f)) }
+                            }
+                        },
+                        onDragCancel = { flickScope.launch { pull.animateTo(0f) } },
+                    )
+                }
+                .graphicsLayer {
                 val s = drop() * DROP_MS / 1000f
                 val l = launch()
                 val enter = dropRamp(s, DROP_OFF_TOP, DROP_IN)
@@ -1579,7 +1623,7 @@ private fun DroppedPiece(rom: Rom, media: Media, cover: android.net.Uri?, pictur
                 val waiting = land >= 1f && l == 0f
                 if (waiting) y += 5.dp.toPx() * kotlin.math.sin(float.value)
                 if (rise > 0f) y += if (down) away * rise else -away * rise
-                translationY = y
+                translationY = y + pull.value
                 val sc = 0.9f + 0.1f * dropOut(land)
                 scaleX = sc; scaleY = sc
                 rotationZ = if (media == Media.DISC) {
@@ -1672,6 +1716,16 @@ private fun GameDetailRows(rows: List<Pair<String, String>>, modifier: Modifier 
                     overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 340.dp),
                 )
             }
+        }
+    }
+}
+
+/** Where a game's details will be, while they're looked up: four soft bars the size of their lines. */
+@Composable
+private fun DetailPlaceholder(modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        listOf(0.62f, 0.5f, 0.74f, 0.42f).forEach { w ->
+            Box(Modifier.width(380.dp * w).height(20.dp).padding(vertical = 4.dp).background(Color(0x1FFFFFFF), RoundedCornerShape(6.dp)))
         }
     }
 }

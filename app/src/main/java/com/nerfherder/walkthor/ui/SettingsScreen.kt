@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -57,6 +58,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 
 /** The sections of the settings screen, in the order of the list on its left. */
 enum class SettingsSection(val label: String) {
+    /** Find any setting by name. */
+    SEARCH("Search"),
     /** Joy-Cons as the Thor's controller, pairing, what's connected. */
     CONTROLLERS("Controllers"),
     GENERAL("General"),
@@ -211,15 +214,33 @@ fun SettingRow(
     }
     var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
     val ring = frontAccent()
+    // Found with Search: scrolled to, the controller put on it, and its ring shown for a moment.
+    val wanted by SettingsSearch.target.collectAsState()
+    var flash by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val here = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(wanted) {
+        val w = wanted ?: return@LaunchedEffect
+        if (w.title != title || w.section.label != section) return@LaunchedEffect
+        kotlinx.coroutines.delay(200)
+        runCatching { bring.bringIntoView() }
+        runCatching { here.requestFocus() }
+        SettingsSearch.target.value = null
+        flash = true
+        kotlinx.coroutines.delay(1_600)
+        flash = false
+    }
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
+            .bringIntoViewRequester(bring)
+            .focusRequester(here)
             .onFocusChanged {
                 focused = it.hasFocus
                 if (it.hasFocus) SettingsTop.pick(latest.value)
             }
             // Where the controller is.
-            .border(2.dp, if (focused) ring else Color.Transparent, RoundedCornerShape(10.dp))
+            .border(2.dp, if (focused || flash) ring else Color.Transparent, RoundedCornerShape(10.dp))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)

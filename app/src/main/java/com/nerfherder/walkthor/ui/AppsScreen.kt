@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -305,8 +306,10 @@ fun AppsScreen(
                     .fillMaxWidth()
                     .focusRequester(focus)
                     .onPreviewKeyEvent { onKey(it.nativeKeyEvent) }
-                    .focusable(),
+                    .focusable()
+                    .pinchToResize(layout, context),
             ) {
+                SizeNote(Modifier.align(Alignment.TopCenter).padding(top = 14.dp).then(androidx.compose.ui.Modifier.zIndex(5f)))
                 // After resting on an app for a second, its name fades in under it, as for games.
                 var plateOn by remember { mutableStateOf(false) }
                 LaunchedEffect(selected, list.getOrNull(selected)?.packageName) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }

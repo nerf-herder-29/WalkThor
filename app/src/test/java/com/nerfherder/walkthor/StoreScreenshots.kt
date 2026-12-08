@@ -1063,6 +1063,33 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
     }
 
+    /** Settings' Search finds every setting: run tools/settings_index.py after adding or renaming one. */
+    @Test
+    fun settingsIndexIsComplete() {
+        val ui = listOf("src/main/java/com/nerfherder/walkthor/ui", "app/src/main/java/com/nerfherder/walkthor/ui").map(::java.io.File).first { it.isDirectory }
+        val titles = listOf("LibraryScreen.kt", "ControllersPanel.kt").flatMap { f ->
+            Regex("""\bSetting(?:Row|Switch)\(\s*"((?:[^"\\]|\\.)*)"""").findAll(java.io.File(ui, f).readText()).map { it.groupValues[1] }.toList()
+        }.filter { it != "No controllers found" }
+        val indexed = com.nerfherder.walkthor.ui.SettingsIndex.all.map { it.title }.toSet()
+        val missing = titles.filter { it !in indexed }.distinct()
+        org.junit.Assert.assertTrue("Not in Settings' Search (run tools/settings_index.py): $missing", missing.isEmpty())
+    }
+
+    @Test
+    fun settingsSearch() {
+        content {
+            com.nerfherder.walkthor.ui.SettingsRail(com.nerfherder.walkthor.ui.MainTab.Settings(com.nerfherder.walkthor.ui.SettingsSection.SEARCH), {}, {}) {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(com.nerfherder.walkthor.ui.BookColors.Ink).padding(20.dp)) {
+                    com.nerfherder.walkthor.ui.SettingsSearchPanel()
+                }
+            }
+        }
+        settle()
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("rum")
+        settle()
+        shot("check-settings-search")
+    }
+
     @Test
     fun gameMenu() {
         content {

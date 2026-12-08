@@ -418,6 +418,9 @@ private fun SettingsScreen(
     var pickDim by remember { mutableStateOf(false) }
     var showEmulators by remember { mutableStateOf(false) }
     var chosenSection by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startSection) }
+    // A setting picked in Search: its section opens (outside the main tabs; there, they switch).
+    val searchOpen by SettingsSearch.open.collectAsState()
+    LaunchedEffect(searchOpen) { searchOpen?.let { if (!inTabs) { chosenSection = it; SettingsSearch.open.value = null } } }
     // In the main tabs, the tab chosen there is the section.
     val section = if (inTabs) startSection else chosenSection
     val menuScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -441,6 +444,7 @@ private fun SettingsScreen(
         onClose = { onDismiss(); actions.onClose() },
     ) {
         when (section) {
+            SettingsSection.SEARCH -> SettingsSearchPanel()
             SettingsSection.GENERAL -> {
                 SettingsGroup("Access") {
                     SettingSwitch(

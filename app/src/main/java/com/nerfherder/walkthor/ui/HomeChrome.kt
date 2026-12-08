@@ -137,7 +137,9 @@ object RailFocus {
 /** Settings' sections, down the side rail: Updates, then each section. */
 val SettingsTabs: List<MainTab> by lazy {
     val first = listOf(SettingsSection.CONTROLLERS, SettingsSection.SHORTCUTS)
-    listOf<MainTab>(MainTab.Updates) + (first + SettingsSection.entries.filter { it !in first }).map { MainTab.Settings(it) }
+    // Search first, then Updates, then each section.
+    listOf<MainTab>(MainTab.Settings(SettingsSection.SEARCH), MainTab.Updates) +
+        (first + SettingsSection.entries.filter { it !in first && it != SettingsSection.SEARCH }).map { MainTab.Settings(it) }
 }
 
 /**

@@ -341,6 +341,11 @@ fun SectionIcon(section: SettingsSection, tint: Color, modifier: Modifier = Modi
         val s = size.width
         val stroke = Stroke(width = w, cap = StrokeCap.Round)
         when (section) {
+            SettingsSection.SEARCH -> {
+                // A magnifying glass.
+                drawCircle(tint, radius = s * 0.26f, center = Offset(s * 0.42f, s * 0.42f), style = stroke)
+                drawLine(tint, Offset(s * 0.61f, s * 0.61f), Offset(s * 0.86f, s * 0.86f), w, StrokeCap.Round)
+            }
             SettingsSection.GENERAL -> {
                 // A cog: a ring with teeth.
                 drawCircle(tint, radius = s * 0.22f, style = stroke)
