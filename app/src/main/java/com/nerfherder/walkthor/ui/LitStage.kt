@@ -225,23 +225,31 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
                     val top = at.y - half
                     drawRect(
                         Brush.verticalGradient(
-                            0f to Color.Transparent, 0.4f to tint.copy(alpha = 0.085f * rest),
-                            0.6f to tint.copy(alpha = 0.085f * rest), 1f to Color.Transparent,
+                            0f to Color.Transparent, 0.4f to tint.copy(alpha = 0.16f * rest),
+                            0.6f to tint.copy(alpha = 0.16f * rest), 1f to Color.Transparent,
                             startY = top, endY = top + half * 2f,
                         ),
                         topLeft = Offset(0f, top), size = Size(this.size.width, half * 2f),
                     )
                 } else if (piece > 0f && rest > 0f) {
-                    // A quiet, wide pool on the surface round the one you're on: no tall glow.
-                    val rx = piece * 2.6f
-                    val c = Offset(at.x, at.y + piece * 0.12f)
+                    // A halo: the system's colour shining out from behind the one you're on, close round
+                    // it, with a faint wider pool beyond.
+                    val c = Offset(at.x, at.y)
+                    val pool = piece * 2.85f
                     scale(1f, 0.82f, pivot = c) {
                         drawCircle(
+                            Brush.radialGradient(0f to tint.copy(alpha = 0.08f * rest), 1f to Color.Transparent, center = c, radius = pool),
+                            radius = pool, center = c,
+                        )
+                    }
+                    val halo = piece * 1.33f
+                    scale(1f, 1.15f, pivot = c) {
+                        drawCircle(
                             Brush.radialGradient(
-                                0f to tint.copy(alpha = 0.11f * rest), 0.55f to tint.copy(alpha = 0.04f * rest), 1f to Color.Transparent,
-                                center = c, radius = rx,
+                                0f to tint.copy(alpha = 0.55f * rest), 0.6f to tint.copy(alpha = 0.16f * rest), 1f to Color.Transparent,
+                                center = c, radius = halo,
                             ),
-                            radius = rx, center = c,
+                            radius = halo, center = c,
                         )
                     }
                 }
