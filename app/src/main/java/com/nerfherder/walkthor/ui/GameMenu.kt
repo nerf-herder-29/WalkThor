@@ -129,11 +129,10 @@ fun GameMenuPage(
                 // Shaped as the games screen shows it: a bubble, a cover, a square…
                 val layout by GamesLayout.current.collectAsState()
                 when (layout) {
-                    GamesLayout.BUBBLES -> Box(
+                    GamesLayout.BUBBLES, GamesLayout.WHEEL -> Box(
                         Modifier.size(170.dp).border(3.dp, systemColor, CircleShape).padding(8.dp).clip(CircleShape),
                     ) { picture() }
                     GamesLayout.SHELF -> SystemFrame(systemColor, null, 10.dp, false, accent, Modifier.width(150.dp).aspectRatio(0.71f), stroke = 3.dp) { picture() }
-                    GamesLayout.WHEEL -> SystemFrame(systemColor, null, 22.dp, false, accent, Modifier.width(160.dp).aspectRatio(0.75f), stroke = 3.dp) { picture() }
                     GamesLayout.LIST -> SystemFrame(systemColor, null, 22.dp, false, accent, Modifier.size(170.dp), stroke = 3.dp) { picture() }
                     GamesLayout.GRID -> SystemFrame(systemColor, null, 8.dp, false, accent, Modifier.size(170.dp), stroke = 3.dp) { picture() }
                 }

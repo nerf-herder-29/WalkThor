@@ -76,7 +76,7 @@ enum class GamesLayout(val label: String, val detail: String) {
     SHELF("Shelf", "A row of covers on a glossy shelf: left and right flick through"),
     GRID("Grid", "Rows of square covers that scroll sideways"),
     LIST("List", "A list with each game’s icon, name, system and time played: up and down"),
-    WHEEL("Wheel", "Names round a wheel, with the game’s picture beside it: up and down");
+    WHEEL("Wheel", "A dial of round pictures, the one at the pointer named beside it: up and down");
 
     companion object {
         val current = MutableStateFlow(BUBBLES)
@@ -287,9 +287,9 @@ fun GameLayout(
     val lit = LocalLit.current
     val cascade = LocalCascade.current
     val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
-    fun Modifier.tap(i: Int, light: Boolean = true, gloss: Boolean = light) = (if (light) litSpot(spotKey, i) else this)
+    fun Modifier.tap(i: Int, light: Boolean = true, gloss: Boolean = light, round: Boolean = false) = (if (light) litSpot(spotKey, i) else this)
         .cascadePiece(cascade, spotKey, i, liftPx)
-        .litGloss(lit && gloss, spotKey, i)
+        .litGloss(lit && gloss, spotKey, i, round)
         .combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
         onLongClick = { onLongPress(i) },
@@ -423,59 +423,64 @@ fun GameLayout(
                     }
                 }
                 GamesLayout.WHEEL -> {
-                    val pos by animateFloatAsState(selected.toFloat(), spring(0.86f, 300f), label = "wheel")
-                    // The game you're on, its picture on the left, fading into the wheel.
-                    if (selected in 0 until count) SystemFrame(
-                        facts.color(selected), facts.system(selected).takeIf { facts.named }, 22.dp, false, ring,
-                        Modifier.offset(x = 18.dp, y = 56.dp).size(w * 0.46f, h - 78.dp).tap(selected),
-                        labelSize = 11.dp, stroke = 3.dp,
-                    ) {
-                        item(selected)
-                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-                        Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-                            facts.played(selected)?.let { Text("$it played", color = Color(0xFF8A847A), fontSize = 12.sp) }
-                        }
-                    }
-                    val cx = w * 0.74f
-                    val cy = h * 0.52f
-                    val rowH = 50.dp
-                    val lo = (pos - 6).roundToInt().coerceAtLeast(0)
-                    val hi = (pos + 6).roundToInt().coerceAtMost(count - 1)
-                    // Corner brackets round the one you're on, pinching in as each new one arrives.
-                    val pinch = remember { androidx.compose.animation.core.Animatable(0f) }
-                    LaunchedEffect(selected) {
-                        pinch.snapTo(1f)
-                        pinch.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 520f))
-                    }
+                    // A dark dial half off the left edge, round pictures round its rim. Turning it
+                    // brings the next one to the pointer (three o'clock), named beside it.
+                    val pos by animateFloatAsState(selected.toFloat(), spring(0.86f, 260f), label = "wheel")
+                    val big = if (compact) 78.dp else 104.dp
+                    val small = if (compact) 46.dp else 62.dp
+                    val radius = (h * 0.40f).coerceAtMost(w * 0.40f)
+                    val cx = w * 0.06f
+                    val cy = (h + 24.dp) / 2f
+                    val step = 24f // degrees between pictures round the rim
+                    // The dial itself: a dark disc, a little lighter towards its edge, sitting on the surface.
                     Box(
-                        Modifier.offset(cx - w * 0.22f, cy - 30.dp).size(w * 0.44f, 60.dp)
+                        Modifier.offset(cx - radius - 46.dp, cy - radius - 46.dp).size((radius + 46.dp) * 2f)
                             .drawBehind {
-                                val p = pinch.value
-                                cornerBrackets(
-                                    androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height),
-                                    ring.copy(alpha = 1f - 0.55f * p.coerceIn(0f, 1f)),
-                                    out = 2.dp.toPx() + 12.dp.toPx() * p, corner = 26.dp.toPx(),
+                                val r = size.minDimension / 2f
+                                val c = center
+                                drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = 0.55f), 1f to Color.Transparent, center = c + androidx.compose.ui.geometry.Offset(0f, 22.dp.toPx()), radius = r * 1.08f), radius = r * 1.08f, center = c + androidx.compose.ui.geometry.Offset(0f, 22.dp.toPx()))
+                                drawCircle(Brush.radialGradient(0f to Color(0xFF121016), 0.62f to Color(0xFF16141A), 0.9f to Color(0xFF1D1B22), 1f to Color(0xFF141217), center = c, radius = r), radius = r)
+                                // A fine light edge along the top, like the lip of a dial.
+                                drawArc(
+                                    Brush.verticalGradient(0f to Color.White.copy(alpha = 0.10f), 0.5f to Color.Transparent),
+                                    -170f, 160f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
                                 )
                             },
                     )
+                    val lo = (pos - 8).roundToInt().coerceAtLeast(0)
+                    val hi = (pos + 8).roundToInt().coerceAtMost(count - 1)
                     for (i in lo..hi) {
                         val d = i - pos
-                        val angle = d * 0.2f
-                        val y = cy + rowH * d * 1.15f - 30.dp
-                        val bend = w * 0.12f * (1f - cos(angle.coerceIn(-1.4f, 1.4f)))
+                        val angle = Math.toRadians((d * step).toDouble())
+                        if (abs(d * step) > 100f) continue
                         val near = (1f - abs(d)).coerceIn(0f, 1f)
-                        val alpha = (1f - 0.17f * abs(d)).coerceIn(0f, 1f)
-                        if (alpha <= 0f) continue
-                        Box(
-                            Modifier.offset(cx - w * 0.22f + bend, y).size(w * 0.44f, 60.dp)
-                                .graphicsLayer { this.alpha = alpha }.tap(i, light = false),
-                            contentAlignment = Alignment.Center,
+                        val scale = (small + (big - small) * near) / big
+                        val x = cx + radius * cos(angle).toFloat()
+                        val y = cy + radius * kotlin.math.sin(angle).toFloat()
+                        val alpha = (1f - 0.14f * (abs(d) - 1f).coerceAtLeast(0f)).coerceIn(0.15f, 1f)
+                        val inset = 2.5.dp + 3.5.dp
+                        SystemFrame(
+                            facts.color(i), null, big / 2f - inset, false, ring,
+                            Modifier.offset(x - big / 2f, y - big / 2f).size(big)
+                                .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
+                                .tap(i, round = true),
+                            lifted = i == selected,
+                        ) { item(i) }
+                    }
+                    // The pointer, and the name of the one at it.
+                    if (selected in 0 until count) {
+                        val tip = cx + radius + big / 2f + 14.dp
+                        Box(Modifier.offset(tip, cy - 1.5.dp).size(26.dp, 3.dp).background(ring, RoundedCornerShape(2.dp)))
+                        Column(
+                            Modifier.offset(tip + 40.dp, cy - 30.dp).width(w - tip - 40.dp - 18.dp),
                         ) {
                             Text(
-                                facts.title(i).uppercase(), color = Color.White.copy(alpha = 0.6f + 0.4f * near),
-                                fontSize = (17 + 9 * near).sp, fontWeight = if (near > 0.5f) FontWeight.Bold else FontWeight.SemiBold,
-                                letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 18.dp),
+                                facts.title(selected), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp,
+                            )
+                            Text(
+                                (listOfNotNull(facts.system(selected).takeIf { facts.named && it.isNotBlank() }, facts.played(selected)?.let { "$it played" }).joinToString(" · ")).uppercase(),
+                                style = SystemNameStyle, maxLines = 1, modifier = Modifier.padding(top = 6.dp),
                             )
                         }
                     }
@@ -567,13 +572,13 @@ sealed class RingShape {
     class Frame(val corner: androidx.compose.ui.unit.Dp, val stroke: androidx.compose.ui.unit.Dp) : RingShape()
 
     companion object {
-        /** The brackets for [layout] (the Wheel draws its own round its middle row). */
+        /** The brackets for [layout]. */
         fun of(layout: GamesLayout): RingShape? = when (layout) {
             GamesLayout.BUBBLES -> Circle
             GamesLayout.GRID -> Frame(8.dp, 2.5.dp)
             GamesLayout.SHELF -> Frame(10.dp, 3.dp)
             GamesLayout.LIST -> Frame(14.dp, 0.dp)
-            else -> null
+            GamesLayout.WHEEL -> Circle
         }
     }
 }
