@@ -291,6 +291,8 @@ class SwipeGestureService : AccessibilityService() {
         // Never let a bad event take the service down: Android turns off an accessibility
         // service that keeps crashing, and WalkThor would lose its access.
         runCatching { EmulatorWatch.noteFront(this, event) }
+        // "Open the trackpad with a browser".
+        runCatching { BrowserPad.onFront(this, event) }
         // "Bottom screen off while a game plays": a game coming up or going.
         if (EmulatorWatch.frontKnown.value) runCatching { BottomOff.gameFront(this) }
         val started = try { EmulatorWatch.onEvent(this, event) } catch (_: Throwable) { null } ?: return

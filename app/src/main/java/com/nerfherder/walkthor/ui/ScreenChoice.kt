@@ -8,6 +8,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -193,7 +194,22 @@ fun ScreenChoice(
                     Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) { picture() }
                 }
                 // Your accent as corner brackets just outside, as on your games and apps.
+                val lit = LocalLit.current
                 fun Modifier.marked(corner: androidx.compose.ui.unit.Dp, round: Boolean = false) = drawWithContent {
+                    // With Lit: the same halo as on your games, in its system's colour, behind it.
+                    if (lit) {
+                        val r = size.minDimension * 1.33f
+                        val c = center
+                        scale(1f, 1.15f, pivot = c) {
+                            drawCircle(
+                                androidx.compose.ui.graphics.Brush.radialGradient(
+                                    0f to ringColor.copy(alpha = 0.55f), 0.6f to ringColor.copy(alpha = 0.16f), 1f to Color.Transparent,
+                                    center = c, radius = r,
+                                ),
+                                radius = r, center = c,
+                            )
+                        }
+                    }
                     drawContent()
                     cornerBrackets(
                         androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), accent, if (round) 0f else 5.dp.toPx(),

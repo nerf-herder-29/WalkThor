@@ -49,6 +49,12 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- Web browsers: only to know one when it comes up, for "Open the trackpad with a browser". -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
         <!-- Captions: Android only lets WalkThor see the device's speech recognizer if it says so here. -->
         <intent>
             <action android:name="android.speech.RecognitionService" />

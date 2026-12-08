@@ -495,6 +495,15 @@ private fun SettingsScreen(
                         ) { if (swipeToOpen && usable) pickFor = t }
                     }
                 }
+                SettingsGroup("Trackpad") {
+                    var withBrowser by remember { mutableStateOf(com.nerfherder.walkthor.BrowserPad.enabled(context)) }
+                    SettingSwitch(
+                        "Open the trackpad with a browser",
+                        "When a web browser comes up on the top screen, the bottom screen becomes its trackpad, and goes back when you leave the browser",
+                        checked = withBrowser,
+                        divider = false,
+                    ) { withBrowser = it; com.nerfherder.walkthor.BrowserPad.setEnabled(context, it) }
+                }
                 SettingsGroup("Feedback") {
                     var rumble by remember { mutableStateOf(com.nerfherder.walkthor.Shortcuts.rumbleOn(context)) }
                     SettingSwitch(
