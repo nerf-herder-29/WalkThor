@@ -107,6 +107,9 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
     val (at, piece) = glide(spot?.first, spot?.second ?: 0f)
+    // Between games and apps (the islands zoom and slide), the light and shade step aside and
+    // come back on the other side: they're for a screen at rest.
+    val rest by androidx.compose.animation.core.animateFloatAsState(if (CloudSwap.moving.value) 0f else 1f, androidx.compose.animation.core.tween(220), label = "rest")
     val shader = remember { ShaderBrush(ImageShader(grain, TileMode.Repeated, TileMode.Repeated)) }
     Box(
         modifier.fillMaxSize()
@@ -116,11 +119,11 @@ fun LitBackdrop(modifier: Modifier = Modifier) {
                 drawRect(Brush.radialGradient(0f to Color(0xFF17151B), 1f to Color(0xFF050406), center = Offset(this.size.width / 2, this.size.height * 0.35f), radius = this.size.maxDimension * 0.75f))
                 drawRect(shader)
                 // The light from above: a soft, warm oval falling on the one you're on.
-                if (piece > 0f) {
+                if (piece > 0f && rest > 0f) {
                     val rx = piece * 1.25f
                     val c = Offset(at.x, at.y - piece * 0.35f)
                     scale(1f, 1.45f, pivot = c) {
-                        drawCircle(Brush.radialGradient(0f to Color(0x3DFFF0DC), 1f to Color.Transparent, center = c, radius = rx), radius = rx, center = c)
+                        drawCircle(Brush.radialGradient(0f to Color(0xFFFFF0DC).copy(alpha = 0.24f * rest), 1f to Color.Transparent, center = c, radius = rx), radius = rx, center = c)
                     }
                 }
             },
@@ -134,16 +137,19 @@ fun LitShade(modifier: Modifier = Modifier) {
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
     val (at, piece) = glide(spot?.first, spot?.second ?: 0f)
+    // Between games and apps (the islands zoom and slide), the light and shade step aside and
+    // come back on the other side: they're for a screen at rest.
+    val rest by androidx.compose.animation.core.animateFloatAsState(if (CloudSwap.moving.value) 0f else 1f, androidx.compose.animation.core.tween(220), label = "rest")
     Box(
         modifier.fillMaxSize()
             .onGloballyPositioned { origin = it.positionInRoot(); size = Size(it.size.width.toFloat(), it.size.height.toFloat()) }
             .drawBehind {
-                if (piece <= 0f) return@drawBehind
+                if (piece <= 0f || rest <= 0f) return@drawBehind
                 val clear = piece * 0.75f
                 val far = max(clear * 2.6f, this.size.maxDimension * 0.6f)
                 drawRect(
                     Brush.radialGradient(
-                        0f to Color.Transparent, clear / far to Color.Transparent, 1f to Color.Black.copy(alpha = 0.5f),
+                        0f to Color.Transparent, clear / far to Color.Transparent, 1f to Color.Black.copy(alpha = 0.5f * rest),
                         center = at, radius = far,
                     ),
                 )
