@@ -43,8 +43,8 @@ object Lit {
     val chosen = mutableStateMapOf<String, Int>()
     /** Bumped when the chosen piece moves, so the light follows it. */
     internal val moved = androidx.compose.runtime.mutableIntStateOf(0)
-    /** For the screenshots: forget every screen. */
-    val spots get() = object { fun clear() { rects.clear(); chosen.clear() } }
+    /** Forgets every screen (for the screenshots). */
+    fun clear() { rects.clear(); chosen.clear() }
 
     internal fun rect(key: String): Rect? = chosen[key]?.let { rects["$key#$it"] }
 }
