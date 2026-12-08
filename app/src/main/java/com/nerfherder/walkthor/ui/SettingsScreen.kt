@@ -187,6 +187,7 @@ fun SettingsNote(text: String) {
  * One row: a title, an optional line under it, and whatever goes on the right. Buttons that
  * don't fit beside the title (on the small screen) drop below it.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SettingRow(
     title: String,
