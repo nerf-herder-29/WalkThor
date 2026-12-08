@@ -309,9 +309,8 @@ fun AppsScreen(
                 ) + (if (onSettings != null) setOf(android.view.KeyEvent.KEYCODE_BUTTON_START) else emptySet())
                 if (k.action != android.view.KeyEvent.ACTION_DOWN) return k.keyCode in keys
                 when (k.keyCode) {
-                    // Off the left edge of your apps: back over to your games.
+                    // (Off the left edge stays put: L1 / R1 go between games and apps.)
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT -> move(-1, 0)?.let(::select)
-                        ?: run { if (k.repeatCount == 0) onSwitch?.invoke() }
                     android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> move(1, 0)?.let(::select)
                     android.view.KeyEvent.KEYCODE_DPAD_UP -> move(0, -1)?.let(::select)
                     android.view.KeyEvent.KEYCODE_DPAD_DOWN -> move(0, 1)?.let(::select)

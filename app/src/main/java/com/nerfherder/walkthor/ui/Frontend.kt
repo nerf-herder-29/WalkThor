@@ -781,8 +781,8 @@ fun FrontendScreen(
                 val dy = when (k.keyCode) { KeyEvent.KEYCODE_DPAD_UP -> -1; KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }
                 val to = if (layout == GamesLayout.BUBBLES) BubbleLayout.neighbor(selected, shown.size, dx, dy)
                 else GamesLayout.step(layout, selected, shown.size, dx, dy)
-                // Off the right edge of your games: over to your apps.
-                if (to != null) select(to) else if (dx == 1 && k.repeatCount == 0) onOpenApps()
+                // (Off the edge stays put: L1 / R1 go between games and apps.)
+                if (to != null) select(to)
             }
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (k.repeatCount == 0) {
                 when {

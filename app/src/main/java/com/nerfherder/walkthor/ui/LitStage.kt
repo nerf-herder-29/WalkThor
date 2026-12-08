@@ -275,14 +275,18 @@ fun LitShade(modifier: Modifier = Modifier) {
  * its shadow. [progress]: 0 at rest on the surface, 1 all lifted away; [arriving] while it's the
  * island coming in. [height]: the screen's, to tell the rows apart.
  */
-class Cascade(val progress: () -> Float, val arriving: () -> Boolean, val height: () -> Float) {
+class Cascade(val progress: () -> Float, val arriving: () -> Boolean, val height: () -> Float, val width: () -> Float = { 0f }) {
     /** How far piece [key]#[i] is off the surface just now (0 on it, 1 gone), eased. */
     fun of(key: String, i: Int): Float {
         val p = progress()
         if (p <= 0f) return 0f
         if (p >= 1f) return 1f
-        val y = Lit.rects["$key#$i"]?.center?.y ?: (height() / 2f)
-        val t = (y / height().coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val c = Lit.rects["$key#$i"]?.center
+        val y = ((c?.y ?: (height() / 2f)) / height().coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val x = ((c?.x ?: (width() / 2f)) / width().coerceAtLeast(1f)).coerceIn(0f, 1f)
+        // Mostly top to bottom, a little left to right: a gentle diagonal sweep, so a single row
+        // (the Shelf) still goes one after another rather than all at once.
+        val t = 0.65f * y + 0.35f * x
         // Leaving: the top rows lift first. Arriving: the top rows land first.
         val lag = if (arriving()) 1f - t else t
         val k = ((p - lag * 0.45f) / 0.55f).coerceIn(0f, 1f)
