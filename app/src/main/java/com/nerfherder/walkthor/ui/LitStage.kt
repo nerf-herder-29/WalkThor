@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -95,14 +96,17 @@ fun LitChosen(key: String, i: Int) {
  * higher, so the shadow is wider, softer and further below.
  */
 @Composable
-fun Modifier.litShadow(lifted: Boolean = false): Modifier = if (!LocalLit.current) this else drawBehind {
+fun Modifier.litShadow(lifted: Boolean = false): Modifier = if (!LocalLit.current) this else LocalCascade.current.let { cascade -> drawBehind {
+    // Lifting away between games and apps: the shadow fades as the pieces leave the surface.
+    val away = cascade?.island() ?: 0f
+    if (away >= 1f) return@drawBehind
     val w = size.width * (if (lifted) 0.96f else 0.84f)
     val h = size.height * (if (lifted) 0.22f else 0.16f)
     val c = Offset(size.width / 2f, size.height * (if (lifted) 1.06f else 0.98f))
     scale(1f, h / w, pivot = c) {
-        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = if (lifted) 0.62f else 0.75f), 1f to Color.Transparent, center = c, radius = w / 2f), radius = w / 2f, center = c)
+        drawCircle(Brush.radialGradient(0f to Color.Black.copy(alpha = (if (lifted) 0.62f else 0.75f) * (1f - away)), 1f to Color.Transparent, center = c, radius = w / 2f), radius = w / 2f, center = c)
     }
-}
+} }
 
 /**
  * The gloss on piece [i] of screen [key], turned toward the light: the shine sits on the side
@@ -264,3 +268,40 @@ fun LitShade(modifier: Modifier = Modifier) {
             },
     )
 }
+
+/**
+ * Moving between games and apps, every layout: the island you leave lifts off the surface row by
+ * row from the top and fades, then the other drops in from above row by row, each landing with
+ * its shadow. [progress]: 0 at rest on the surface, 1 all lifted away; [arriving] while it's the
+ * island coming in. [height]: the screen's, to tell the rows apart.
+ */
+class Cascade(val progress: () -> Float, val arriving: () -> Boolean, val height: () -> Float) {
+    /** How far piece [key]#[i] is off the surface just now (0 on it, 1 gone), eased. */
+    fun of(key: String, i: Int): Float {
+        val p = progress()
+        if (p <= 0f) return 0f
+        if (p >= 1f) return 1f
+        val y = Lit.rects["$key#$i"]?.center?.y ?: (height() / 2f)
+        val t = (y / height().coerceAtLeast(1f)).coerceIn(0f, 1f)
+        // Leaving: the top rows lift first. Arriving: the top rows land first.
+        val lag = if (arriving()) 1f - t else t
+        val k = ((p - lag * 0.45f) / 0.55f).coerceIn(0f, 1f)
+        return k * k * (3f - 2f * k)
+    }
+
+    /** The whole island's share (for its shadows, names and the rest). */
+    fun island(): Float = progress().coerceIn(0f, 1f)
+}
+
+val LocalCascade = compositionLocalOf<Cascade?> { null }
+
+/** Piece [key]#[i] lifting off or dropping in with [c] (inside its place, so the light's spot stays put). */
+fun Modifier.cascadePiece(c: Cascade?, key: String, i: Int, liftPx: Float): Modifier = if (c == null) this else
+    this.then(androidx.compose.ui.Modifier.graphicsLayer {
+        val k = c.of(key, i)
+        if (k <= 0f) return@graphicsLayer
+        translationY = -liftPx * k
+        val s = 1f + 0.08f * k
+        scaleX = s; scaleY = s
+        alpha = 1f - k
+    })

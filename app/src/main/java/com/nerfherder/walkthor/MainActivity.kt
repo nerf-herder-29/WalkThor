@@ -50,6 +50,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import com.nerfherder.walkthor.ui.BootScreen
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.draw.drawWithContent
 import com.nerfherder.walkthor.ui.ImportDialogs
 import com.nerfherder.walkthor.ui.LibraryActions
 import com.nerfherder.walkthor.ui.LibraryScreen
@@ -1042,13 +1043,28 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                 com.nerfherder.walkthor.ui.CloudSwap.moving.value = false
             }
         }
+        // Into and out of Settings: a quick fade through black rather than a cut.
+        val dip = remember { androidx.compose.animation.core.Animatable(0f) }
+        var dipping by remember { mutableStateOf(false) }
+        fun throughBlack(change: () -> Unit) {
+            if (dipping) return
+            dipping = true
+            swapScope.launch {
+                try {
+                    dip.animateTo(1f, androidx.compose.animation.core.tween(150, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+                    change()
+                    kotlinx.coroutines.delay(32)
+                    dip.animateTo(0f, androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                } finally { dip.snapTo(0f); dipping = false }
+            }
+        }
         fun openSettings() {
             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
-            mainTab = lastSettings
+            throughBlack { mainTab = lastSettings }
         }
         fun closeSettings() {
             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
-            mainTab = lastHome
+            throughBlack { mainTab = lastHome }
         }
         // L1 / R1: Games and Apps. Start: Settings, and back.
         androidx.compose.runtime.SideEffect {
@@ -1093,7 +1109,13 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                 com.nerfherder.walkthor.data.MenuMusic.showing(context, false)
             }
         }
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+        Box(
+            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).drawWithContent {
+                drawContent()
+                val d = dip.value
+                if (d > 0f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = d))
+            },
+        ) {
             when (val tab = mainTab) {
                 com.nerfherder.walkthor.ui.MainTab.Games, com.nerfherder.walkthor.ui.MainTab.Apps -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     // Games and Apps: two islands of bubbles in one dotted space. Moving between them
@@ -1102,7 +1124,12 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     val gap = w * 1.3f
                     worldGapRef[0] = gap
                     val at = world.value
-                    val zoom = 1f - 0.55f * kotlin.math.sin(Math.PI.toFloat() * at.coerceIn(0f, 1f))
+                    // (Games and apps no longer zoom and slide between them: one lifts off, the other drops in.)
+                    val zoom = 1f
+                    val screenH = constraints.maxHeight.toFloat()
+                    val gamesAway = remember { com.nerfherder.walkthor.ui.Cascade({ (world.value * 2f).coerceIn(0f, 1f) }, { mainTab == com.nerfherder.walkthor.ui.MainTab.Apps }, { screenH }) }
+                    val appsAway = remember { com.nerfherder.walkthor.ui.Cascade({ ((1f - world.value) * 2f).coerceIn(0f, 1f) }, { mainTab != com.nerfherder.walkthor.ui.MainTab.Apps }, { screenH }) }
+                    fun fadeFor(p: Float): Float { val k = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f); return 1f - k * k * (3f - 2f * k) }
                     val swapMoving = com.nerfherder.walkthor.ui.CloudSwap.moving.value
                     LaunchedEffect(swapMoving) { if (!swapMoving) com.nerfherder.walkthor.ui.Lit.settled() }
                     DisposableEffect(Unit) {
@@ -1126,7 +1153,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         Modifier.fillMaxSize().drawBehind {
                             val g = 17.dp.toPx() * zoom
                             val dot = 0.8.dp.toPx() * (0.6f + 0.4f * zoom)
-                            val ox = ((size.width / 2 - at * gap * zoom * 0.6f) % g + g) % g
+                            val ox = ((size.width / 2) % g + g) % g
                             val oy = ((size.height / 2) % g + g) % g
                             val color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f)
                             var y = oy - g
@@ -1138,8 +1165,9 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         },
                     )
                     androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides lit) {
-                    Box(Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom }) {
-                        if (at < 0.999f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = -at * gap }) {
+                    Box(Modifier.fillMaxSize()) {
+                        if (at < 0.999f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = fadeFor(gamesAway.island()) }) {
+                            androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalCascade provides gamesAway) {
                             com.nerfherder.walkthor.ui.FrontendScreen(
                         roms = gamesAndShortcuts,
                         books = books,
@@ -1152,8 +1180,10 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         searchRequests = searchRequests,
                             active = activeIsland == com.nerfherder.walkthor.ui.MainTab.Games,
                         )
+                            }
                         }
-                        if (at > 0.001f) Box(Modifier.fillMaxSize().graphicsLayer { translationX = (1f - at) * gap }) {
+                        if (at > 0.001f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = fadeFor(appsAway.island()) }) {
+                            androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalCascade provides appsAway) {
 
                         if (activeIsland == com.nerfherder.walkthor.ui.MainTab.Apps) BackHandler { swapHome() }
                         // The top screen shows the app you're on, the way Settings' does.
@@ -1168,6 +1198,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                             }
                         }
                         com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, onSwitch = { swapHome() }, onSettings = { openSettings() }, active = activeIsland == com.nerfherder.walkthor.ui.MainTab.Apps)
+                            }
                                             }
                     }
                     }

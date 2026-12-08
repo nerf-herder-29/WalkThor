@@ -200,6 +200,8 @@ fun BubbleCloud(
     }
     LitChosen(spotKey, selected)
     val lit = LocalLit.current
+    val cascade = LocalCascade.current
+    val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
 
     /** How far from the middle a bubble shows, how big and how bright, from its real distance. */
@@ -270,7 +272,14 @@ fun BubbleCloud(
                             }
                         }
                     },
-                    onDragCancel = { dragging = false },
+                    onDragCancel = {
+                        // Cut short (a second finger came down to pinch): settle back where you were.
+                        dragging = false
+                        if (over != 0f) { over = 0f; CloudSwap.onOverscrollEnd?.invoke(0f) }
+                        scope.launch {
+                            camera.animateTo(BubbleLayout.position(latestSelected.coerceIn(0, (latestCount - 1).coerceAtLeast(0)), latestCount), spring(0.8f, 110f))
+                        }
+                    },
                 ) { change, drag ->
                     change.consume()
                     tracker.addPosition(change.uptimeMillis, change.position)
@@ -395,6 +404,7 @@ fun BubbleCloud(
                     }
                     .litShadow(lifted = isSel)
                     .litSpot(spotKey, i)
+                    .cascadePiece(cascade, spotKey, i, liftPx)
                     // Its thickness: a darker edge just below, so it reads as a disc, not a sticker.
                     .drawBehind {
                         val rr = size.minDimension / 2f

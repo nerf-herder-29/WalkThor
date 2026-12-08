@@ -10,6 +10,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -284,7 +285,10 @@ fun GameLayout(
     val fadeOut = launching?.let { ramp(it, 0f, 0.176f) } ?: 0f
     LitChosen(spotKey, selected)
     val lit = LocalLit.current
+    val cascade = LocalCascade.current
+    val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
     fun Modifier.tap(i: Int, light: Boolean = true, gloss: Boolean = light) = (if (light) litSpot(spotKey, i) else this)
+        .cascadePiece(cascade, spotKey, i, liftPx)
         .litGloss(lit && gloss, spotKey, i)
         .combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
@@ -343,10 +347,8 @@ fun GameLayout(
                             Modifier.place(false).tap(i), labelSize = 9.dp, stroke = 3.dp, lifted = isSel,
                         ) { item(i) }
                     }
-                    if (selected in 0 until count) NamePlate(
-                        facts.title(selected), facts.system(selected),
-                        Modifier.align(Alignment.TopCenter).offset(y = floorY + if (compact) 10.dp else coverH * 0.36f),
-                    )
+                    // The one you're on: its name (and time played) along the bottom, as in the Grid.
+                    if (selected in 0 until count) BottomTitle(facts.title(selected), facts.played(selected), Modifier.align(Alignment.BottomCenter))
                 }
                 GamesLayout.GRID -> {
                     val size by GamesLayout.gridSize.collectAsState()
@@ -381,18 +383,7 @@ fun GameLayout(
                         }
                     }
                     // The one you're on: its name (and time played) along the bottom.
-                    if (selected in 0 until count) Row(
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp, start = 28.dp, end = 28.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            facts.title(selected), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-                        )
-                        facts.played(selected)?.let {
-                            Text(" · $it played", color = Color(0xFF8A847A), fontSize = 14.sp, maxLines = 1, softWrap = false)
-                        }
-                    }
+                    if (selected in 0 until count) BottomTitle(facts.title(selected), facts.played(selected), Modifier.align(Alignment.BottomCenter))
                 }
                 GamesLayout.LIST -> {
                     val state = rememberLazyListState()
@@ -521,20 +512,24 @@ fun Modifier.pinchToResize(layout: GamesLayout, context: Context): Modifier =
     if (layout != GamesLayout.BUBBLES && layout != GamesLayout.GRID) this
     else pointerInput(layout) {
         awaitEachGesture {
-            var base = 0f
+            // How far the fingers have spread (or closed) since the last step, from every finger
+            // on the screen (so it doesn't matter which touched first, or if a third joins).
+            var zoom = 1f
+            var pinching = false
             while (true) {
                 val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                val down = ev.changes.filter { it.pressed }
-                if (down.isEmpty()) break
-                if (down.size < 2) continue
-                val d = (down[0].position - down[1].position).getDistance()
-                if (base == 0f) base = d
-                else {
-                    val ratio = d / base
-                    if (ratio > 1.3f || ratio < 0.77f) {
-                        GamesLayout.stepSize(context, layout, bigger = ratio > 1f)
-                        base = d
-                    }
+                val down = ev.changes.count { it.pressed }
+                if (down == 0) break
+                if (down < 2) {
+                    // Back to one finger after a pinch: that finger stays the pinch's (no scroll or tap).
+                    if (pinching) ev.changes.forEach { it.consume() }
+                    continue
+                }
+                pinching = true
+                zoom *= ev.calculateZoom().takeIf { it.isFinite() && it > 0f } ?: 1f
+                if (zoom > 1.18f || zoom < 0.85f) {
+                    GamesLayout.stepSize(context, layout, bigger = zoom > 1f)
+                    zoom = 1f
                 }
                 ev.changes.forEach { it.consume() }
             }
@@ -646,4 +641,19 @@ fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Colo
                 }
             },
     )
+}
+
+/** The name of the one you're on (and how long you've played it) along the bottom: Grid and Shelf. */
+@Composable
+private fun BottomTitle(title: String, played: String?, modifier: Modifier = Modifier) {
+    Row(
+        modifier.padding(bottom = 18.dp, start = 28.dp, end = 28.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+        )
+        played?.let { Text(" · $it played", color = Color(0xFF8A847A), fontSize = 14.sp, maxLines = 1, softWrap = false) }
+    }
 }
