@@ -38,7 +38,7 @@ import kotlin.math.max
  */
 object Lit {
     /** Where each screen's chosen piece is, on the screen (games and apps each have one). */
-    internal val spots = mutableStateMapOf<String, Rect>()
+    val spots = mutableStateMapOf<String, Rect>()
 }
 
 /** True while the Lit background is on: pieces get their gloss and shadow. */
@@ -96,7 +96,8 @@ private fun rememberSpot(origin: Offset, size: Size): Pair<Offset, Float>? {
         .filter { it.center.x in 0f..size.width && it.center.y in 0f..size.height }
         .minByOrNull { (it.center - Offset(size.width / 2, size.height / 2)).getDistance() }
         ?: return null
-    return r.center to max(r.width, r.height)
+    // Its size across (the shorter way, so a long list row gets a light its height, not its width).
+    return r.center to minOf(r.width, r.height)
 }
 
 /** The surface and the light from above, behind everything. */

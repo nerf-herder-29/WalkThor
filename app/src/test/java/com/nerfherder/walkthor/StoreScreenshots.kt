@@ -1199,6 +1199,7 @@ class StoreScreenshots {
     fun litBubbles() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        com.nerfherder.walkthor.ui.Lit.spots.clear()
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1221,6 +1222,7 @@ class StoreScreenshots {
     fun litGrid() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        com.nerfherder.walkthor.ui.Lit.spots.clear()
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1243,6 +1245,7 @@ class StoreScreenshots {
     fun litShelf() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        com.nerfherder.walkthor.ui.Lit.spots.clear()
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.SHELF)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1265,6 +1268,7 @@ class StoreScreenshots {
     fun litWheel() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        com.nerfherder.walkthor.ui.Lit.spots.clear()
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.WHEEL)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -1287,6 +1291,7 @@ class StoreScreenshots {
     fun litList() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        com.nerfherder.walkthor.ui.Lit.spots.clear()
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.LIST)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
