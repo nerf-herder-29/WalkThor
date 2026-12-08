@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.pointer.pointerInput
@@ -101,7 +102,10 @@ enum class GamesLayout(val label: String, val detail: String) {
         }
 
         /** The grid's rows: fewer, bigger squares the larger it's set. */
-        fun gridRows(): Int = when (gridSize.value) { LayoutSize.SMALL -> 4; LayoutSize.MEDIUM -> 3; LayoutSize.LARGE -> 2 }
+        fun gridRows(): Int = minOf(fitRows, when (gridSize.value) { LayoutSize.SMALL -> 4; LayoutSize.MEDIUM -> 3; LayoutSize.LARGE -> 2 })
+
+        /** How many rows fit just now (fewer while searching, with the keyboard up). */
+        @Volatile var fitRows = 4
         fun set(c: Context, l: GamesLayout) {
             current.value = l
             prefs(c).edit().putString("layout", l.name).apply()
@@ -259,16 +263,18 @@ fun GameLayout(
         onLongClick = { onLongPress(i) },
     ) { if (i == selected) onActivate(i) else onSelect(i) }
 
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
+        // Short (searching, with the keyboard below): tighter spacing, no reflections.
+        val compact = maxHeight < 360.dp
         val w = maxWidth
         val h = maxHeight
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fadeOut }) {
             when (layout) {
                 GamesLayout.SHELF -> {
                     val pos by animateFloatAsState(selected.toFloat(), spring(0.86f, 300f), label = "shelf")
-                    val coverW = h * 0.36f
+                    val coverW = h * (if (compact) 0.4f else 0.36f)
                     val coverH = coverW * 1.4f
-                    val floorY = 64.dp + coverH
+                    val floorY = (if (compact) 12.dp else 64.dp) + coverH
                     val lo = (pos - 5).roundToInt().coerceAtLeast(0)
                     val hi = (pos + 5).roundToInt().coerceAtMost(count - 1)
                     // The floor's line.
@@ -297,7 +303,7 @@ fun GameLayout(
                                 if (mirror) compositingStrategy = CompositingStrategy.Offscreen
                             }
                         // Its reflection in the floor, fading out.
-                        Box(
+                        if (!compact) Box(
                             Modifier.place(true)
                                 .drawWithContent {
                                     drawContent()
@@ -311,12 +317,17 @@ fun GameLayout(
                     }
                     if (selected in 0 until count) NamePlate(
                         facts.title(selected), facts.system(selected),
-                        Modifier.align(Alignment.TopCenter).offset(y = floorY + coverH * 0.36f),
+                        Modifier.align(Alignment.TopCenter).offset(y = floorY + if (compact) 10.dp else coverH * 0.36f),
                     )
                 }
                 GamesLayout.GRID -> {
                     val size by GamesLayout.gridSize.collectAsState()
-                    val rows = remember(size) { GamesLayout.gridRows() }
+                    // As many rows as the setting asks, or as fit (searching leaves less room).
+                    val padTop = if (compact) 14.dp else 62.dp
+                    val padBottom = if (compact) 44.dp else 64.dp
+                    val fit = ((h - padTop - padBottom + 18.dp) / (96.dp + 18.dp)).toInt().coerceIn(1, 4)
+                    GamesLayout.fitRows = fit
+                    val rows = remember(size, fit) { GamesLayout.gridRows() }
                     val state = rememberLazyGridState()
                     LaunchedEffect(selected, rows) {
                         // Keep a column of room to the left of the one you're on.
@@ -325,7 +336,7 @@ fun GameLayout(
                     }
                     LazyHorizontalGrid(
                         GridCells.Fixed(rows), state = state,
-                        contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 62.dp, bottom = 64.dp),
+                        contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = padTop, bottom = padBottom),
                         horizontalArrangement = Arrangement.spacedBy(if (rows >= 4) 14.dp else 18.dp),
                         verticalArrangement = Arrangement.spacedBy(if (rows >= 4) 14.dp else 18.dp),
                         modifier = Modifier.fillMaxSize(),
