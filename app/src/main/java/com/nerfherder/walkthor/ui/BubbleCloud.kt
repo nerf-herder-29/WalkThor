@@ -196,14 +196,6 @@ fun BubbleCloud(
             spring(dampingRatio = 0.88f, stiffness = 260f),
         )
     }
-    // Every bubble bobs a little, as if floating; not while the screen's off or asleep (see
-    // rememberScreenAwake), when they hold still.
-    val awake = rememberMotionAllowed()
-    val bob = if (!awake) 0f else androidx.compose.animation.core.rememberInfiniteTransition(label = "bob").animateFloat(
-        0f, (2 * Math.PI).toFloat(),
-        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween<Float>(7000, easing = androidx.compose.animation.core.LinearEasing)),
-        label = "bob",
-    ).value
     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
 
     /** How far from the middle a bubble shows, how big and how bright, from its real distance. */
@@ -377,7 +369,6 @@ fun BubbleCloud(
             val px = if (d > 0.001f) vx / d * push * stepPx else 0f
             val py = (if (d > 0.001f) vy / d * push * stepPx else -push * stepPx) - liftBy
             liftBy = 0f
-            val phase = i * 1.7f
             // Fading out towards the screen's edges, so nothing looks cut off.
             val half = basePx * s / 2f
             val bxPos = x + px
@@ -390,9 +381,8 @@ fun BubbleCloud(
             Box(
                 Modifier
                     .offset {
-                        val bx = 2.dp.toPx() * kotlin.math.cos(bob + phase)
-                        val by = 3.dp.toPx() * kotlin.math.sin(bob * 1.3f + phase)
-                        IntOffset((x + px + bx - basePx / 2).toInt(), (y + py + by - basePx / 2).toInt())
+                        // Still: they used to bob a little, which read as jitter.
+                        IntOffset((x + px - basePx / 2).toInt(), (y + py - basePx / 2).toInt())
                     }
                     .size(baseSize)
                     .graphicsLayer {
