@@ -383,7 +383,7 @@ fun GameLayout(
                         ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize()) { item(i) } }
                         SystemFrame(
                             facts.color(i), facts.system(i).takeIf { facts.named }, 10.dp, false, ring,
-                            Modifier.place(false).stackBehind(facts.stack(i), facts.color(i), 10.dp).tap(i), labelSize = 9.dp, stroke = 3.dp, lifted = isSel,
+                            Modifier.place(false).tap(i).stackBehind(facts.stack(i), facts.color(i), 10.dp), labelSize = 9.dp, stroke = 3.dp, lifted = isSel,
                         ) { item(i) }
                     }
                     // The one you're on: its name (and time played) along the bottom, as in the Grid.
@@ -419,7 +419,7 @@ fun GameLayout(
                             SystemFrame(
                                 facts.color(i), facts.system(i).takeIf { facts.named }, 8.dp, false, ring,
                                 Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = lift; scaleY = lift }
-                                    .stackBehind(facts.stack(i), facts.color(i), 8.dp).tap(i),
+                                    .tap(i).stackBehind(facts.stack(i), facts.color(i), 8.dp),
                                 labelSize = if (rows >= 4) 6.5.dp else 7.5.dp, lifted = isSel,
                             ) { item(i) }
                         }
@@ -522,8 +522,9 @@ fun GameLayout(
                             facts.color(i), null, big / 2f - inset, false, ring,
                             Modifier.offset(x - big / 2f, y - big / 2f).size(big)
                                 .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
-                                .stackBehind(facts.stack(i), facts.color(i), 0.dp, StackKind.ROUND)
-                                .tap(i, light = false, gloss = true, round = true),
+                                // (Inside its tap, so the stack's back layers lift and fade with it between games and apps.)
+                                .tap(i, light = false, gloss = true, round = true)
+                                .stackBehind(facts.stack(i), facts.color(i), 0.dp, StackKind.ROUND),
                             lifted = i == selected,
                         ) { item(i) }
                     }

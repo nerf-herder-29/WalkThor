@@ -22,6 +22,8 @@ import java.io.File
 class GameArt private constructor(private val context: Context) {
 
     enum class Kind(val words: List<String>) {
+        /** The game's box, front on (tall): for the Shelf and a folder's top screen. First, so box folders are taken as boxes. */
+        BOX(listOf("box2dfront", "boxart", "box-2d", "boxfront", "2dbox", "box", "boxes", "3dboxes", "box3d", "3dbox")),
         COVER(listOf("covers", "cover", "icons", "icon", "tiles", "tile", "box2dfront", "boxart", "box-2d", "boxfront", "2dbox", "box", "boxes", "front", "grid", "capsule", "poster", "3dboxes", "box3d", "3dbox", "miximages", "mixrbv2", "mix")),
         /** The big picture behind the top screen. */
         HERO(listOf("fanart", "hero", "heroes", "background", "backgrounds", "screenshots", "screenshot", "screen", "snap", "snaps", "titlescreens", "titlescreen", "titles", "title")),
@@ -239,8 +241,10 @@ class GameArt private constructor(private val context: Context) {
         val alt = rom.file.lowercase()
         val tidy = rom.title.lowercase()
         val kinds = when (kind) {
-            Kind.COVER -> listOf(Kind.COVER)
-            Kind.HERO -> listOf(Kind.HERO, Kind.COVER)
+            // No icon: its box stands in (and no box: its icon).
+            Kind.COVER -> listOf(Kind.COVER, Kind.BOX)
+            Kind.BOX -> listOf(Kind.BOX)
+            Kind.HERO -> listOf(Kind.HERO, Kind.COVER, Kind.BOX)
             Kind.LOGO -> listOf(Kind.LOGO)
             Kind.MEDIA -> listOf(Kind.MEDIA)
         }
@@ -305,6 +309,11 @@ class GameArt private constructor(private val context: Context) {
 
     /** Whether the game already has this kind of picture (so it isn't downloaded again). */
     fun has(rom: Rom, kind: Kind): Boolean {
+        // A box stands in for an icon (so an icon isn't fetched where a box is already there).
+        if (kind == Kind.COVER && hasOnly(rom, Kind.BOX)) return true
+        return hasOnly(rom, kind)
+    }
+    private fun hasOnly(rom: Rom, kind: Kind): Boolean {
         val files = index[rom.system]?.get(kind) ?: return false
         return files.containsKey(rom.file.substringBeforeLast('.').lowercase()) || files.containsKey(rom.file.lowercase()) ||
             loose[rom.system]?.get(kind)?.containsKey(rom.title.lowercase()) == true || closest(rom, kind) != null

@@ -103,6 +103,8 @@ object ArtAccounts {
             (first("grids/game/$id?dimensions=512x512,1024x1024&types=static") ?: first("icons/game/$id?types=static"))
                 ?.let { out[GameArt.Kind.COVER] = it }
         }
+        // Its box: SteamGridDB's tall grids.
+        if (GameArt.Kind.BOX in kinds) first("grids/game/$id?dimensions=600x900,342x482,660x930&types=static")?.let { out[GameArt.Kind.BOX] = it }
         if (GameArt.Kind.HERO in kinds) first("heroes/game/$id?types=static")?.let { out[GameArt.Kind.HERO] = it }
         if (GameArt.Kind.LOGO in kinds) first("logos/game/$id?types=static")?.let { out[GameArt.Kind.LOGO] = it }
         return out
@@ -145,6 +147,7 @@ object ArtAccounts {
             ?.firstNotNullOfOrNull { it.optString("url").takeIf { u -> u.startsWith("http") } }
         val out = HashMap<GameArt.Kind, String>()
         if (GameArt.Kind.COVER in kinds) best("box-2D")?.let { out[GameArt.Kind.COVER] = it }
+        if (GameArt.Kind.BOX in kinds) best("box-2D")?.let { out[GameArt.Kind.BOX] = it }
         if (GameArt.Kind.HERO in kinds) (best("fanart") ?: best("ss"))?.let { out[GameArt.Kind.HERO] = it }
         if (GameArt.Kind.LOGO in kinds) (best("wheel-hd") ?: best("wheel"))?.let { out[GameArt.Kind.LOGO] = it }
         // A scan of its disc, cartridge or card.

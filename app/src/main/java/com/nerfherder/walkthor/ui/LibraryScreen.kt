@@ -843,7 +843,7 @@ private fun SettingsScreen(
                         ) { com.nerfherder.walkthor.ui.Frontend.setTopMotion(context, it) }
                     }
                 }
-                SettingsNote("Pictures for your games (icons, heroes, logos) are on the Artwork tab.")
+                SettingsNote("Pictures for your games (icons, boxes, heroes, logos) are on the Artwork tab.")
             }
             SettingsSection.ARTWORK -> {
                 val artLib = remember { com.nerfherder.walkthor.data.GameArt.get(context) }
@@ -886,8 +886,8 @@ private fun SettingsScreen(
                     }
                     SettingRow(
                         "Art site accounts",
-                        accountsText?.let { "Using $it for icons, heroes and logos" }
-                            ?: "A free SteamGridDB key finds square icons, heroes and logos for every game, Switch and PC too",
+                        accountsText?.let { "Using $it for icons, boxes, heroes and logos" }
+                            ?: "A free SteamGridDB key finds square icons, boxes, heroes and logos for every game, Switch and PC too",
                         buttons = { PillButton(if (accountsText == null) "Add…" else "Change…") { editAccounts = true } },
                     )
                     if (editAccounts) {
@@ -936,7 +936,7 @@ private fun SettingsScreen(
                     }
                     SettingRow(
                         "Download missing pictures and descriptions",
-                        scraping ?: scraped ?: "Icons, heroes and logos for games that have none: from your art site accounts first, then the free libretro collection (and Steam for PC games). With ScreenScraper, each game’s description, year, developer, genre and players too, for the top screen. Kept on this device.",
+                        scraping ?: scraped ?: "Icons, boxes, heroes and logos for games that have none: from your art site accounts first, then the free libretro collection (and Steam for PC games). With ScreenScraper, each game’s description, year, developer, genre and players too, for the top screen. Kept on this device.",
                         buttons = {
                             if (scraping != null) {
                                 PillButton("Stop") { com.nerfherder.walkthor.data.ArtScraper.stop() }

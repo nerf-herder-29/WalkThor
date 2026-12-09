@@ -1024,8 +1024,10 @@ fun FrontendScreen(
                             launchPiece = launchPiece,
                         ) { i ->
                             val rom = shown[i]
-                            folderOf(rom)?.let { f -> FolderFace(gamesIn(f), Color(f.color), round = false, art = art, artVersion = artVersion, badgeTop = layout == GamesLayout.WHEEL); return@GameLayout }
-                            val picture = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
+                            // On the Shelf: its box (tall, like the shelf's covers), or its icon.
+                            val box = layout == GamesLayout.SHELF
+                            folderOf(rom)?.let { f -> FolderFace(gamesIn(f), Color(f.color), round = false, art = art, artVersion = artVersion, badgeTop = layout == GamesLayout.WHEEL, box = box); return@GameLayout }
+                            val picture = remember(rom.id, artVersion, box) { (if (box) art.picture(rom, GameArt.Kind.BOX) else null) ?: art.picture(rom, GameArt.Kind.COVER) }
                             if (picture != null) {
                                 AsyncImage(
                                     model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(180).build(),
@@ -1955,11 +1957,11 @@ private fun DetailPlaceholder(modifier: Modifier = Modifier) {
  * stack's top card), or, for a bubble, three little bubbles of its first games floating inside.
  */
 @Composable
-private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: GameArt, artVersion: Any?, badgeTop: Boolean = false) {
+private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: GameArt, artVersion: Any?, badgeTop: Boolean = false, box: Boolean = false) {
     val context = LocalContext.current
     @Composable
     fun Pic(rom: Rom?, modifier: Modifier) {
-        val picture = remember(rom?.id, artVersion) { rom?.let { art.picture(it, GameArt.Kind.COVER) } }
+        val picture = remember(rom?.id, artVersion, box) { rom?.let { (if (box) art.picture(it, GameArt.Kind.BOX) else null) ?: art.picture(it, GameArt.Kind.COVER) } }
         if (picture != null) AsyncImage(
             model = coil.request.ImageRequest.Builder(context).data(picture).crossfade(180).build(),
             contentDescription = null, contentScale = ContentScale.Crop,
@@ -2026,7 +2028,7 @@ private fun FolderTop(spot: Spotlight) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         // The slideshow: each game's big picture (or its cover), fading into the next.
         androidx.compose.animation.Crossfade(now, animationSpec = androidx.compose.animation.core.tween(900), label = "slides") { g ->
-            val pic = remember(g?.id, artVersion) { g?.let { art.picture(it, GameArt.Kind.HERO) ?: art.picture(it, GameArt.Kind.COVER) } }
+            val pic = remember(g?.id, artVersion) { g?.let { art.picture(it, GameArt.Kind.HERO) ?: art.picture(it, GameArt.Kind.BOX) ?: art.picture(it, GameArt.Kind.COVER) } }
             if (pic != null) AsyncImage(
                 model = coil.request.ImageRequest.Builder(context).data(pic).build(), contentDescription = null,
                 contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
@@ -2087,7 +2089,8 @@ private fun FolderTop(spot: Spotlight) {
                             row.forEach { g ->
                                 val on = g.id == now?.id
                                 val lift by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.tween(500), label = "lift")
-                                val cover = remember(g.id, artVersion) { art.picture(g, GameArt.Kind.COVER) }
+                                // Its box (tall), or its icon.
+                                val cover = remember(g.id, artVersion) { art.picture(g, GameArt.Kind.BOX) ?: art.picture(g, GameArt.Kind.COVER) }
                                 Box(
                                     Modifier.width(w).height(w * 1.35f)
                                         .graphicsLayer {

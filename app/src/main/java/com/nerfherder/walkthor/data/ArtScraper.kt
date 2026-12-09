@@ -156,6 +156,8 @@ object ArtScraper {
             // With an account, logos too (the free collections have none).
             val kinds = buildSet {
                 add(GameArt.Kind.COVER)
+                // Its box too (for the Shelf and folders' top screens).
+                add(GameArt.Kind.BOX)
                 if (heroes) add(GameArt.Kind.HERO)
                 if (accounts) add(GameArt.Kind.LOGO)
             }
@@ -195,7 +197,7 @@ object ArtScraper {
                                 if (rom.system in PC && !GameInfo.steamChecked(c, rom.id)) runCatching { steamInfo(c, rom) }
                                 if (!knewIt && GameInfo.get(c, rom.id)?.description != null) synchronized(this@ArtScraper) { descriptions++ }
                                 synchronized(this@ArtScraper) {
-                                    covers += got.first + (fromAccounts[GameArt.Kind.COVER] ?: 0)
+                                    covers += got.first + (fromAccounts[GameArt.Kind.COVER] ?: 0) + (fromAccounts[GameArt.Kind.BOX] ?: 0)
                                     shots += got.second + (fromAccounts[GameArt.Kind.HERO] ?: 0)
                                     logos += fromAccounts[GameArt.Kind.LOGO] ?: 0
                                     if (got.first == 0 && !art.has(rom, GameArt.Kind.COVER)) none++
@@ -274,12 +276,13 @@ object ArtScraper {
         var shots = 0
         if (rom.system in PC) {
             val id = steamId(c, rom) ?: steamSearch(rom) ?: return 0 to 0
-            if (!art.has(rom, GameArt.Kind.COVER)) {
-                val f = File(dir, "COVER/$safe.jpg")
+            // Steam's tall library picture is its box (and stands in as its icon).
+            if (!art.has(rom, GameArt.Kind.BOX)) {
+                val f = File(dir, "BOX/$safe.jpg")
                 if (download(listOf(
                         "https://cdn.cloudflare.steamstatic.com/steam/apps/$id/library_600x900.jpg",
                         "https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/$id/library_600x900.jpg",
-                    ), f)) { art.addScraped(rom, GameArt.Kind.COVER, f); covers++ }
+                    ), f)) { art.addScraped(rom, GameArt.Kind.BOX, f); covers++ }
             }
             if (heroes && !art.has(rom, GameArt.Kind.HERO)) {
                 val f = File(dir, "HERO/$safe.jpg")
@@ -308,7 +311,8 @@ object ArtScraper {
             }
             return false
         }
-        if (one(GameArt.Kind.COVER, "Named_Boxarts")) covers++
+        // The collection's box art is a box (and stands in as its icon).
+        if (one(GameArt.Kind.BOX, "Named_Boxarts")) covers++
         if (heroes && (one(GameArt.Kind.HERO, "Named_Snaps") || one(GameArt.Kind.HERO, "Named_Titles"))) shots++
         return covers to shots
     }
