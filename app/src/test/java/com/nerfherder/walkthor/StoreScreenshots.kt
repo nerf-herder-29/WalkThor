@@ -716,7 +716,7 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.AppCatalog.pinned.value = fakeApps().take(5).map { it.packageName }
         content { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             com.nerfherder.walkthor.ui.DrawerTab(
-                gameName = "Ember Hollow", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
+                gameName = "The Legend of the Ember Hollow: Lanterns of the Deep", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
                 opensOn = "Guide", guide = "Lanterns of Emberfall - Complete Walkthrough",
                 onOpensOn = {}, onGuide = {},
                 topBar = { tabBar(com.nerfherder.walkthor.ui.GameTab.DRAWER) },

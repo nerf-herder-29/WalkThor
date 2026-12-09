@@ -464,8 +464,8 @@ private fun GameSettingRow(label: String, value: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = Muted, fontSize = 14.sp, modifier = Modifier.width(96.dp))
-        Text(value, color = BookColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(label, color = Muted, fontSize = 14.sp, modifier = Modifier.width(84.dp))
+        Text(value, color = BookColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text("›", color = Dim, fontSize = 16.sp)
     }
 }
@@ -486,9 +486,9 @@ internal fun DrawerTab(
         topBar()
         // Room kept at the bottom for the swipe-up handle.
         Row(Modifier.weight(1f).fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 22.dp, bottom = 30.dp)) {
-            LevelSliders(Modifier.weight(0.5f).fillMaxHeight().padding(top = 8.dp), spacing = 44.dp)
-            Box(Modifier.padding(horizontal = 26.dp).width(1.dp).fillMaxHeight().background(Rule))
-            Column(Modifier.weight(0.5f).fillMaxHeight()) {
+            LevelSliders(Modifier.weight(0.45f).fillMaxHeight().padding(top = 8.dp), spacing = 44.dp)
+            Box(Modifier.padding(horizontal = 24.dp).width(1.dp).fillMaxHeight().background(Rule))
+            Column(Modifier.weight(0.55f).fillMaxHeight()) {
                 val tint = systemColor ?: frontAccent()
                 Column(
                     Modifier.drawBehind {
@@ -498,13 +498,18 @@ internal fun DrawerTab(
                         drawCircle(Brush.radialGradient(0f to tint.copy(alpha = 0.16f), 1f to Color.Transparent, center = c, radius = r), r, c)
                     },
                 ) {
-                    DrawerHeading("This game" + (gameName?.let { " · $it" } ?: ""), color = tint)
-                    Spacer(Modifier.height(8.dp))
+                    // The game's name on its own lines (up to two), so long names fit.
+                    DrawerHeading("This game", color = tint)
+                    if (gameName != null) Text(
+                        gameName, color = BookColors.Text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 23.sp,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
+                    )
+                    Spacer(Modifier.height(6.dp))
                     GameSettingRow("Opens on", opensOn, onOpensOn)
                     DrawerRule()
                     GameSettingRow("Guide", guide ?: "None yet", onGuide)
                 }
-                Spacer(Modifier.height(48.dp))
+                Spacer(Modifier.height(40.dp))
                 FanChoice()
             }
         }
