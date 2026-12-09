@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -86,10 +87,10 @@ private fun BigSlider(label: String, value: String, fraction: Float, fill: Color
         Row(verticalAlignment = Alignment.Bottom) {
             DrawerHeading(label, Modifier.padding(bottom = 4.dp))
             Spacer(Modifier.weight(1f))
-            extra()
-            Text(value, color = BookColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(value, color = BookColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         }
         ThinSlider(fraction, onDrag = onDrag, onChange = onChange, modifier = Modifier.fillMaxWidth(), fill = fill)
+        extra()
     }
 }
 
@@ -98,7 +99,7 @@ private fun BigSlider(label: String, value: String, fraction: Float, fill: Color
  * Kept up to date with changes made elsewhere (AYN's drawer, the volume buttons).
  */
 @Composable
-internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp) {
+internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp, compact: Boolean = false) {
     val context = LocalContext.current
     val lightsHere = remember { StickLights.available() }
     var target by remember { mutableStateOf(ScreenControls.target(context)) }
@@ -147,7 +148,7 @@ internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp) {
             },
             extra = {
                 // Which screen it changes: top, bottom or both.
-                Row(Modifier.padding(end = 12.dp, bottom = 2.dp)) {
+                Row(Modifier.offset(x = (-5).dp)) {
                     ScreenControls.Target.entries.forEach { tg ->
                         val on = tg == target
                         Text(
@@ -162,7 +163,7 @@ internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp) {
             },
         )
         BigSlider("Volume", "${(volume * 100).roundToInt()}", volume, BookColors.Text, { dragging = it }, onChange = { v -> volume = v; ScreenControls.setVolume(context, v) })
-        if (lightsHere) {
+        if (lightsHere && !compact) {
             val lightColor = if (color == 0) Color.White.copy(alpha = 0.3f) else Color(StickLights.swatch(color))
             if (color != 0 && !follow) BigSlider(
                 "Stick lights", "${(lights * 100).roundToInt()}", lights, lightColor, {},
@@ -189,18 +190,18 @@ internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp) {
 
 /** A heading and a row of words, the chosen one in corner brackets. */
 @Composable
-private fun WordChoice(label: String, options: List<String>, selected: Int, onPick: (Int) -> Unit, fontSize: Int = 17) {
+private fun WordChoice(label: String, options: List<String>, selected: Int, onPick: (Int) -> Unit, fontSize: Int = 15) {
     val accent = frontAccent()
     Column {
         DrawerHeading(label)
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEachIndexed { i, o ->
                 val on = i == selected
                 Text(
                     o, color = if (on) BookColors.Text else Dim, fontSize = fontSize.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
                     modifier = Modifier.bracketed(on, accent, 6.dp, 2.dp).clip(RoundedCornerShape(6.dp))
-                        .clickable { onPick(i) }.padding(horizontal = 8.dp, vertical = 5.dp),
+                        .clickable { onPick(i) }.padding(horizontal = 7.dp, vertical = 4.dp),
                 )
             }
         }
@@ -213,7 +214,7 @@ private fun WordChoice(label: String, options: List<String>, selected: Int, onPi
  * WalkThor's own performance settings look after that.)
  */
 @Composable
-internal fun ThorChoices(modifier: Modifier = Modifier, spacing: Dp = 16.dp) {
+internal fun ThorChoices(modifier: Modifier = Modifier, spacing: Dp = 16.dp, fontSize: Int = 15) {
     val context = LocalContext.current
     var helper by remember { mutableStateOf(DeviceModes.canChange().takeIf { it }) }
     var fan by remember { mutableStateOf(DeviceModes.fan(context)) }
@@ -226,10 +227,10 @@ internal fun ThorChoices(modifier: Modifier = Modifier, spacing: Dp = 16.dp) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
         WordChoice("Fan", DeviceModes.Fan.entries.map { it.label }, fan?.let { DeviceModes.Fan.entries.indexOf(it) } ?: -1, onPick = { i ->
             val f = DeviceModes.Fan.entries[i]; fan = f; DeviceModes.setFan(f)
-        })
+        }, fontSize = fontSize)
         WordChoice("Real buttons", listOf("A right", "A bottom"), if (layout == DeviceModes.Layout.XBOX) 1 else 0, onPick = { i ->
             val l = if (i == 1) DeviceModes.Layout.XBOX else DeviceModes.Layout.NINTENDO; layout = l; DeviceModes.setLayout(l)
-        })
+        }, fontSize = fontSize)
     }
 }
 
@@ -383,7 +384,10 @@ internal fun DrawerTab(
                 val tint = systemColor ?: frontAccent()
                 Column(
                     Modifier.drawBehind {
-                        drawRect(Brush.radialGradient(0f to tint.copy(alpha = 0.16f), 1f to Color.Transparent, center = center.copy(x = size.width * 0.3f), radius = size.width * 0.75f))
+                        // A soft round glow (drawn past the edges, so it has none of its own).
+                        val c = center.copy(x = size.width * 0.3f)
+                        val r = size.width * 0.75f
+                        drawCircle(Brush.radialGradient(0f to tint.copy(alpha = 0.16f), 1f to Color.Transparent, center = c, radius = r), r, c)
                     },
                 ) {
                     DrawerHeading("This game" + (gameName?.let { " · $it" } ?: ""), color = tint)

@@ -218,9 +218,9 @@ fun AllScreen(
                 // The drawer: the levels, the fan and the real buttons.
                 GameTab.DRAWER -> Panel("Drawer", compact, m) {
                     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 4.dp)) {
-                        LevelSliders(spacing = 8.dp)
-                        Spacer(Modifier.height(10.dp))
-                        ThorChoices(spacing = 8.dp)
+                        LevelSliders(spacing = 6.dp, compact = true)
+                        Spacer(Modifier.height(8.dp))
+                        ThorChoices(spacing = 6.dp, fontSize = 13)
                     }
                 }
                 GameTab.FACE -> Panel("Controls", compact, m) { FacePanel(game, preview != null) }
