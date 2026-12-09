@@ -1196,6 +1196,43 @@ class StoreScreenshots {
     }
 
     @Test
+    fun folders() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val roms = frontendRoms()
+        com.nerfherder.walkthor.data.GameFolders.load(c)
+        val a = com.nerfherder.walkthor.data.GameFolders.create(c, "Zelda", roms.take(5).map { it.id })
+        val b = com.nerfherder.walkthor.data.GameFolders.create(c, "Co-op", roms.drop(5).take(3).map { it.id })
+        c.getSharedPreferences("frontend", android.content.Context.MODE_PRIVATE).edit().clear().commit()
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        com.nerfherder.walkthor.ui.Lit.clear()
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                com.nerfherder.walkthor.ui.LitBackdrop()
+                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
+                    com.nerfherder.walkthor.ui.FrontendScreen(
+                        roms = roms, books = shelf, coverFile = { null },
+                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                    )
+                }
+            }
+        }
+        listOf(
+            com.nerfherder.walkthor.ui.GamesLayout.BUBBLES, com.nerfherder.walkthor.ui.GamesLayout.GRID,
+            com.nerfherder.walkthor.ui.GamesLayout.SHELF, com.nerfherder.walkthor.ui.GamesLayout.LIST,
+            com.nerfherder.walkthor.ui.GamesLayout.WHEEL,
+        ).forEach { layout ->
+            com.nerfherder.walkthor.ui.GamesLayout.set(c, layout)
+            settle()
+            shot("check-folders-" + layout.name.lowercase())
+        }
+        com.nerfherder.walkthor.data.GameFolders.delete(c, a.id)
+        com.nerfherder.walkthor.data.GameFolders.delete(c, b.id)
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
+        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
     fun litBubbles() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
