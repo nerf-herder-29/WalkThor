@@ -1508,6 +1508,13 @@ class StoreScreenshots {
                     rom = com.nerfherder.walkthor.data.GameFolders.asRom(f), system = "Folder · 7 games", hero = null, cover = null,
                     description = null, lastPlayed = "yesterday", playTime = "50 h", guide = null, favorite = false,
                     folder = f, folderGames = games,
+                    folderSpots = games.map { g ->
+                        com.nerfherder.walkthor.ui.Spotlight(
+                            rom = g, system = "Nintendo GameCube", hero = null, cover = null,
+                            description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out of the long, winding Emberfall Hollows.",
+                            lastPlayed = "yesterday", playTime = "12 h", guide = null, favorite = false,
+                        )
+                    },
                 ),
             )
         }
