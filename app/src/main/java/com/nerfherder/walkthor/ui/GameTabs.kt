@@ -58,6 +58,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 enum class GameTab(val label: String, val shortLabel: String = label) {
     /** The same Home as when no game is running: clock, levels, your apps. */
     HOME("Home"),
+    /** The drawer, in a game: levels, fan and real buttons, this game's settings, your pinned apps. */
+    DRAWER("Drawer"),
     /** Several tabs at a glance, in panels you choose (named Multi; ALL is kept so saved choices still match). */
     ALL("Multi"),
     GUIDE("Guide"),
@@ -72,6 +74,17 @@ enum class GameTab(val label: String, val shortLabel: String = label) {
     LEVELS("Light & Sound", "Levels"),
     /** Your apps, opened on the bottom (or top) screen. */
     APPS("Apps"),
+    ;
+
+    companion object {
+        /**
+         * The tabs along the top during a game. (Controls, Shots, Captions, Light & Sound and Apps
+         * are put away for now: the Drawer tab covers the levels, the fan and your apps.)
+         */
+        val SHOWN = listOf(HOME, DRAWER, ALL, GUIDE, MIRROR, STATS)
+        /** [t] if it's one of the tabs shown, else null (an older saved choice). */
+        fun shownOrNull(t: GameTab?) = t?.takeIf { it in SHOWN }
+    }
 }
 
 /**
@@ -130,6 +143,11 @@ fun tabBarRightSlots(): Int = 1
  * sideways instead (with a soft fade at an edge that has more). [actOnDown] makes a tab act on
  * touch down (the dimmed screen, where the same touch also wakes it).
  */
+/**
+ * The tabs: plain words, evenly across, with corner brackets in your accent round the open one and
+ * a small dot under the one this game opens on (long-press a tab to choose it). [actOnDown] makes
+ * a tab act on touch down (the dimmed screen, where the same touch also wakes it).
+ */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun GameTabsRow(
@@ -139,100 +157,17 @@ fun GameTabsRow(
     actOnDown: Boolean = false,
 ) {
     val narrow = LocalConfiguration.current.screenWidthDp < 480
-    // Which tab this game opens on (marked with a small dot); long-press a tab to choose it.
     val state by GameTabs.state.collectAsState()
     val pinned = state?.pinned
     val onPin = state?.onPin
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    // A short line under the open tab, gliding to whichever tab you pick.
-    val bounds = remember { androidx.compose.runtime.mutableStateMapOf<GameTab, Pair<Float, Float>>() }
-    // Starts where the last tab bar left it, so it glides across when you switch tabs.
-    val indicator = remember { androidx.compose.animation.core.Animatable(GameTabs.indicatorX) }
-    val target = selected?.let { bounds[it] }?.let { (x, w) -> x + w / 2 }
-    androidx.compose.runtime.LaunchedEffect(target) {
-        if (target == null) return@LaunchedEffect
-        GameTabs.indicatorX = target
-        if (indicator.value.isNaN() || actOnDown) indicator.snapTo(target)
-        else indicator.animateTo(target, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 420f))
-    }
-    val gap = if (narrow) 4.dp else 8.dp
-    val scroll = GameTabs.scroll
-    androidx.compose.foundation.layout.BoxWithConstraints(
-        modifier
-            .fillMaxHeight()
-            .clipToBounds()
-            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                // Fade the edge that has more tabs past it.
-                val fade = 28.dp.toPx()
-                if (scroll.canScrollForward) drawRect(
-                    Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - fade, endX = size.width),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                )
-                if (scroll.canScrollBackward) drawRect(
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = 0f, endX = fade),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                )
-                // A small arrow at each edge with more tabs past it.
-                val a = 4.dp.toPx()
-                val cy = size.height / 2f - 4.dp.toPx()
-                val arrow = Color.White.copy(alpha = 0.55f)
-                val w = 1.6.dp.toPx()
-                if (scroll.canScrollForward) {
-                    val x = size.width - 3.dp.toPx()
-                    drawLine(arrow, Offset(x - a, cy - a), Offset(x, cy), w, StrokeCap.Round)
-                    drawLine(arrow, Offset(x, cy), Offset(x - a, cy + a), w, StrokeCap.Round)
-                }
-                if (scroll.canScrollBackward) {
-                    val x = 3.dp.toPx()
-                    drawLine(arrow, Offset(x + a, cy - a), Offset(x, cy), w, StrokeCap.Round)
-                    drawLine(arrow, Offset(x, cy), Offset(x + a, cy + a), w, StrokeCap.Round)
-                }
-            },
-    ) {
-    // The size each tab had when the bar held five (Multi a little narrower, plus its divider).
-    val unit = (maxWidth - gap * 5 - 1.dp) / 4.65f
-    // Keep the open tab in view (not on the dimmed screen's copy, which follows the bar).
-    androidx.compose.runtime.LaunchedEffect(selected, bounds[selected]) {
-        val b = selected?.let { bounds[it] } ?: return@LaunchedEffect
-        if (actOnDown) return@LaunchedEffect
-        val view = constraints.maxWidth
-        val (x, w) = b
-        val to = when {
-            x < scroll.value -> x.toInt()
-            x + w > scroll.value + view -> (x + w - view).toInt()
-            else -> return@LaunchedEffect
-        }
-        scroll.animateScrollTo(to.coerceIn(0, scroll.maxValue))
-    }
-    Row(
-        Modifier
-            .fillMaxHeight()
-            .horizontalScroll(scroll)
-            .padding(vertical = 6.dp)
-            .drawWithContent {
-                drawContent()
-                val cx = indicator.value
-                if (selected != null && !cx.isNaN()) {
-                    val half = 14.dp.toPx()
-                    val y = size.height - 2.dp.toPx()
-                    drawLine(Color(0xFFF5F5FA), Offset(cx - half, y), Offset(cx + half, y), 3.dp.toPx(), StrokeCap.Round)
-                }
-            },
-        horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GameTab.entries.forEach { tab ->
+    val accent = frontAccent()
+    Row(modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+        GameTab.SHOWN.forEach { tab ->
             val on = tab == selected
             val interaction = remember { MutableInteractionSource() }
-            val hub = tab == GameTab.HOME
-            // Home is set apart from the others by a thin line.
-            Column(
-                Modifier
-                    .width(if (hub) unit * 0.65f else unit)
-                    .fillMaxHeight()
-                    .onGloballyPositioned { c -> bounds[tab] = c.positionInParent().x to c.size.width.toFloat() }
+            Box(
+                Modifier.weight(1f).fillMaxHeight()
                     .then(
                         if (actOnDown) Modifier.pointerInput(tab) {
                             awaitEachGesture {
@@ -250,41 +185,23 @@ fun GameTabsRow(
                             },
                         ) { onSelect(tab) }
                     ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                contentAlignment = Alignment.Center,
             ) {
-                val tint = if (on) BookColors.Text else Color.White.copy(alpha = 0.55f)
-                Box {
-                    TabIcon(tab, tint)
-                    if (tab == pinned) {
-                        // This game opens on this tab.
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = 7.dp, y = (-2).dp)
-                                .size(6.dp)
-                                .background(Color(0xFFF5F5FA), androidx.compose.foundation.shape.CircleShape)
-                        )
-                    }
-                }
-                val label = if (narrow) tab.shortLabel else tab.label
-                if (label.isNotEmpty()) {
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        label,
-                        color = tint,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = if (narrow) 11.sp else 12.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
-            if (hub) {
-                Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color.White.copy(alpha = 0.25f)))
+                Text(
+                    tab.label,
+                    color = if (on) BookColors.Text else Color.White.copy(alpha = 0.42f),
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = if (narrow) 12.sp else 14.sp,
+                    maxLines = 1, softWrap = false,
+                    modifier = Modifier.bracketed(on, accent, 6.dp, 3.dp).padding(horizontal = 9.dp, vertical = 5.dp),
+                )
+                if (tab == pinned) Box(
+                    // This game opens on this tab.
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(5.dp)
+                        .background(accent, androidx.compose.foundation.shape.CircleShape),
+                )
             }
         }
-    }
     }
 }
 

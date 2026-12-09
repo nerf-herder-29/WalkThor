@@ -215,6 +215,14 @@ fun AllScreen(
                 GameTab.GUIDE -> Panel("Guide" + (guide?.let { "  ·  p. ${it.lastPage + 1}" } ?: ""), compact, m) {
                     GuidePanel(guide, preview?.guideText)
                 }
+                // The drawer: the levels, the fan and the real buttons.
+                GameTab.DRAWER -> Panel("Drawer", compact, m) {
+                    Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 4.dp)) {
+                        LevelSliders(spacing = 8.dp)
+                        Spacer(Modifier.height(10.dp))
+                        ThorChoices(spacing = 8.dp)
+                    }
+                }
                 GameTab.FACE -> Panel("Controls", compact, m) { FacePanel(game, preview != null) }
                 GameTab.APPS -> Panel("Apps", compact, m) { AppsPanel(preview?.apps, compact) }
                 GameTab.SHOTS -> Panel("Shots", compact, m) { ShotsPanel(game, frame, preview != null) }
@@ -745,8 +753,13 @@ private fun ArrangePanelsDialog(current: PanelShape, currentOrder: List<GameTab>
 /** Which panels the Multi tab shows, and in what order (the same for every game). */
 object AllLayout {
     /** The tabs that can be a panel, in the order they're offered. */
-    val CHOICES = listOf(GameTab.MIRROR, GameTab.GUIDE, GameTab.FACE, GameTab.STATS, GameTab.SHOTS, GameTab.CAPTIONS, GameTab.LEVELS, GameTab.APPS)
-    private val DEFAULT = listOf(GameTab.MIRROR, GameTab.GUIDE, GameTab.FACE, GameTab.STATS)
+    val CHOICES = listOf(GameTab.MIRROR, GameTab.GUIDE, GameTab.DRAWER, GameTab.STATS)
+    private val DEFAULT = listOf(GameTab.MIRROR, GameTab.GUIDE, GameTab.DRAWER, GameTab.STATS)
+    /** Panels put away (Controls, Light & Sound, Apps, Shots, Captions): the Drawer panel stands in. */
+    private fun current(name: String): GameTab? = when (name) {
+        "FACE", "LEVELS", "APPS", "SHOTS", "CAPTIONS" -> GameTab.DRAWER
+        else -> CHOICES.firstOrNull { it.name == name }
+    }
     private var flow: kotlinx.coroutines.flow.MutableStateFlow<List<GameTab>>? = null
     /** True while the "Choose panels" dialog is open (⋮ on the Multi tab). */
     val choosing = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -760,7 +773,7 @@ object AllLayout {
     fun order(context: android.content.Context): List<GameTab> {
         flow?.let { return it.value }
         val saved = prefs(context).getString("allOrder", null)?.split(',')
-            ?.mapNotNull { n -> CHOICES.firstOrNull { it.name == n } }?.distinct()
+            ?.mapNotNull { n -> current(n) }?.distinct()
         return if (saved != null && saved.size in 1..4) saved else DEFAULT
     }
 

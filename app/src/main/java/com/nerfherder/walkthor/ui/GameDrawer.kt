@@ -1,0 +1,401 @@
+package com.nerfherder.walkthor.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nerfherder.walkthor.DeviceModes
+import com.nerfherder.walkthor.ScreenControls
+import com.nerfherder.walkthor.StickLights
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+// The drawer (no game) and the Drawer tab (in a game): true black, small spaced capitals for
+// headings, plain words for choices with corner brackets on the chosen one, and your pinned apps
+// framed like games. Everything here is drawn once and sits still (no blur, no moving light), so
+// it costs next to nothing beside a game.
+
+private val Muted = Color(0xFF8A847A)
+private val Dim = Color(0xFF5F5A53)
+private val Rule = Color(0xFF1A191D)
+
+/** A small heading in spaced capitals. */
+@Composable
+internal fun DrawerHeading(text: String, modifier: Modifier = Modifier, color: Color = Muted) {
+    Text(text.uppercase(), style = SystemNameStyle.copy(color = color, fontSize = 11.sp, letterSpacing = 1.6.sp), maxLines = 1, modifier = modifier)
+}
+
+/** A thin rule across. */
+@Composable
+internal fun DrawerRule(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(Rule))
+}
+
+/** Corner brackets in the accent round whatever this is on, when [on]. */
+internal fun Modifier.bracketed(on: Boolean, accent: Color, corner: Dp = 8.dp, out: Dp = 4.dp): Modifier =
+    if (!on) this else drawBehind {
+        cornerBrackets(Rect(0f, 0f, size.width, size.height), accent, out.toPx(), corner.toPx())
+    }
+
+/** A label, its big value, and a thin slider under them. */
+@Composable
+private fun BigSlider(label: String, value: String, fraction: Float, fill: Color, onDrag: (Boolean) -> Unit, onChange: (Float) -> Unit, extra: @Composable () -> Unit = {}) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            DrawerHeading(label, Modifier.weight(1f).padding(bottom = 4.dp))
+            extra()
+            Text(value, color = BookColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        ThinSlider(fraction, onDrag = onDrag, onChange = onChange, modifier = Modifier.fillMaxWidth(), fill = fill)
+    }
+}
+
+/**
+ * Brightness (for the top screen, the bottom one or both), volume and the stick lights, stacked.
+ * Kept up to date with changes made elsewhere (AYN's drawer, the volume buttons).
+ */
+@Composable
+internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp) {
+    val context = LocalContext.current
+    val lightsHere = remember { StickLights.available() }
+    var target by remember { mutableStateOf(ScreenControls.target(context)) }
+    var canTop by remember { mutableStateOf(ScreenControls.canSetTop(context)) }
+    var top by remember { mutableFloatStateOf(ScreenControls.top(context)) }
+    var bottom by remember { mutableFloatStateOf(1f) }
+    var volume by remember { mutableFloatStateOf(ScreenControls.volume(context)) }
+    var dragging by remember { mutableStateOf(false) }
+    var color by remember { mutableIntStateOf(StickLights.color(context)) }
+    var lights by remember { mutableFloatStateOf(StickLights.level(context)) }
+    val follow = remember { StickLights.followsScreens(context) }
+    DisposableEffect(Unit) {
+        com.nerfherder.walkthor.AynSystem.liveStart(context)
+        onDispose { com.nerfherder.walkthor.AynSystem.liveStop() }
+    }
+    LaunchedEffect(Unit) {
+        bottom = withContext(Dispatchers.IO) { ScreenControls.bottom(context) }
+        while (true) {
+            if (!dragging) {
+                canTop = ScreenControls.canSetTop(context)
+                top = ScreenControls.top(context)
+                volume = ScreenControls.volume(context)
+                if (follow) lights = StickLights.level(context)
+            }
+            delay(1_500)
+        }
+    }
+    val shown = if (target == ScreenControls.Target.BOTTOM) bottom else top
+    val needsTop = target != ScreenControls.Target.BOTTOM && !canTop
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
+        if (needsTop) Column {
+            DrawerHeading("Brightness")
+            Text(
+                "Tap to let WalkThor change the brightness", color = BookColors.Text, fontSize = 14.sp,
+                modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(8.dp)).clickable { ScreenControls.askTop(context) }.padding(vertical = 6.dp),
+            )
+        } else BigSlider(
+            "Brightness", "${(shown * 100).roundToInt()}", shown, BookColors.Text, { dragging = it },
+            onChange = { v ->
+                when (target) {
+                    ScreenControls.Target.TOP -> { top = v; ScreenControls.setTop(context, v) }
+                    ScreenControls.Target.BOTTOM -> { bottom = v; ScreenControls.setBottom(context, v) }
+                    ScreenControls.Target.BOTH -> { top = v; bottom = v; ScreenControls.setTop(context, v); ScreenControls.setBottom(context, v) }
+                }
+                if (follow && target != ScreenControls.Target.BOTTOM) lights = v
+            },
+            extra = {
+                // Which screen it changes: top, bottom or both.
+                Row(Modifier.padding(end = 12.dp, bottom = 2.dp)) {
+                    ScreenControls.Target.entries.forEach { tg ->
+                        val on = tg == target
+                        Text(
+                            tg.label.removeSuffix(" screen"), fontSize = 12.sp,
+                            fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (on) BookColors.Text else Dim,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).clickable { target = tg; ScreenControls.setTarget(context, tg) }
+                                .padding(horizontal = 5.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            },
+        )
+        BigSlider("Volume", "${(volume * 100).roundToInt()}", volume, BookColors.Text, { dragging = it }, onChange = { v -> volume = v; ScreenControls.setVolume(context, v) })
+        if (lightsHere) {
+            val lightColor = if (color == 0) Color.White.copy(alpha = 0.3f) else Color(StickLights.swatch(color))
+            if (color != 0 && !follow) BigSlider(
+                "Stick lights", "${(lights * 100).roundToInt()}", lights, lightColor, {},
+                onChange = { v -> lights = v; StickLights.setLevel(context, v) },
+            ) else Column {
+                DrawerHeading("Stick lights")
+                Text(if (color == 0) "Off" else "Following the screens", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+            }
+            // Their colour.
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                StickLights.COLORS.forEach { c ->
+                    val on = c == color
+                    Box(
+                        Modifier.size(18.dp).clip(CircleShape)
+                            .background(if (c == 0) Color.Transparent else Color(StickLights.swatch(c)))
+                            .border(if (on) 2.dp else 1.dp, if (on) BookColors.Text else Color.White.copy(alpha = 0.25f), CircleShape)
+                            .clickable { color = c; StickLights.setColor(context, c) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A heading and a row of words, the chosen one in corner brackets. */
+@Composable
+private fun WordChoice(label: String, options: List<String>, selected: Int, onPick: (Int) -> Unit, fontSize: Int = 17) {
+    val accent = frontAccent()
+    Column {
+        DrawerHeading(label)
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            options.forEachIndexed { i, o ->
+                val on = i == selected
+                Text(
+                    o, color = if (on) BookColors.Text else Dim, fontSize = fontSize.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
+                    modifier = Modifier.bracketed(on, accent, 6.dp, 2.dp).clip(RoundedCornerShape(6.dp))
+                        .clickable { onPick(i) }.padding(horizontal = 8.dp, vertical = 5.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The Thor's fan and its real button layout (which way round A/B and X/Y are, for every game).
+ * Hidden where the Thor's system helper can't be reached. (AYN's performance mode isn't here:
+ * WalkThor's own performance settings look after that.)
+ */
+@Composable
+internal fun ThorChoices(modifier: Modifier = Modifier, spacing: Dp = 16.dp) {
+    val context = LocalContext.current
+    var helper by remember { mutableStateOf(DeviceModes.canChange().takeIf { it }) }
+    var fan by remember { mutableStateOf(DeviceModes.fan(context)) }
+    var layout by remember { mutableStateOf(DeviceModes.layout(context)) }
+    LaunchedEffect(Unit) {
+        if (helper == null) helper = withContext(Dispatchers.IO) { DeviceModes.check() }
+        while (true) { delay(2_000); fan = DeviceModes.fan(context); layout = DeviceModes.layout(context) }
+    }
+    if (helper == false) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
+        WordChoice("Fan", DeviceModes.Fan.entries.map { it.label }, fan?.let { DeviceModes.Fan.entries.indexOf(it) } ?: -1, onPick = { i ->
+            val f = DeviceModes.Fan.entries[i]; fan = f; DeviceModes.setFan(f)
+        })
+        WordChoice("Real buttons", listOf("A right", "A bottom"), if (layout == DeviceModes.Layout.XBOX) 1 else 0, onPick = { i ->
+            val l = if (i == 1) DeviceModes.Layout.XBOX else DeviceModes.Layout.NINTENDO; layout = l; DeviceModes.setLayout(l)
+        })
+    }
+}
+
+/**
+ * Your pinned apps, framed like games, [cols] across (up to [max]), with a + to pin another when
+ * [onPinMore] is given. Hold one to unpin it or move it. The same apps are your dock in games.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+internal fun PinnedAppsGrid(
+    cols: Int, max: Int, tile: Dp, onOpenApp: (String) -> Unit, onPinMore: (() -> Unit)?, modifier: Modifier = Modifier,
+    preview: List<InstalledApp>? = null,
+) {
+    val context = LocalContext.current
+    val accent = frontAccent()
+    LaunchedEffect(Unit) {
+        if (preview == null) {
+            AppCatalog.loadPins(context)
+            if (AppCatalog.apps.value == null) {
+                // During a game, only the pinned apps' icons (not every app's at once).
+                if (com.nerfherder.walkthor.gameInFront()) AppCatalog.loadPinnedOnly(context) else AppCatalog.refresh(context)
+            }
+        }
+    }
+    val loaded by AppCatalog.apps.collectAsState()
+    val pinnedOnly by AppCatalog.pinnedOnly.collectAsState()
+    val pins by AppCatalog.pinned.collectAsState()
+    val apps = remember(loaded, pinnedOnly, pins, preview) {
+        preview ?: run {
+            val byPkg = loaded?.associateBy { it.packageName } ?: pinnedOnly
+            pins.mapNotNull { byPkg[it] }
+        }
+    }
+    var holding by remember { mutableStateOf<String?>(null) }
+    val shown = apps.take(max)
+    val items: List<InstalledApp?> = shown + (if (onPinMore != null && shown.size < max) listOf(null) else emptyList())
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        items.chunked(cols).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                row.forEach { app ->
+                    Column(Modifier.width(tile + 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (app == null) {
+                            Box(
+                                Modifier.size(tile).clip(RoundedCornerShape(14.dp))
+                                    .border(1.5.dp, Color(0xFF34313A), RoundedCornerShape(14.dp))
+                                    .clickable { onPinMore?.invoke() },
+                                contentAlignment = Alignment.Center,
+                            ) { Text("+", color = Muted, fontSize = 26.sp) }
+                            Text("Pin an app", color = Muted, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+                        } else {
+                            val tint = remember(app.packageName) { iconTint(app.icon) }
+                            Box(
+                                Modifier.size(tile)
+                                    .bracketed(holding == app.packageName, accent, 14.dp, 4.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .border(2.5.dp, tint, RoundedCornerShape(14.dp))
+                                    .background(Color(0xFF1A181E))
+                                    .combinedClickable(onLongClick = { holding = app.packageName }) { onOpenApp(app.packageName) }
+                                    .padding(5.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (app.icon != null) androidx.compose.foundation.Image(app.icon, contentDescription = app.label, modifier = Modifier.fillMaxSize())
+                            }
+                            Text(
+                                app.label, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp).fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (apps.isEmpty() && onPinMore == null) Text("Pin apps in the drawer to have them here.", color = Muted, fontSize = 13.sp)
+    }
+    // Holding an app: unpin it, or move it along.
+    holding?.let { pkg ->
+        val i = pins.indexOf(pkg)
+        val name = apps.firstOrNull { it.packageName == pkg }?.label ?: "This app"
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { holding = null },
+            confirmButton = { FocusTextButton(onClick = { holding = null }) { Text("Done") } },
+            title = { Text(name) },
+            text = {
+                Column {
+                    FocusTextButton(onClick = { AppCatalog.setPinned(context, pkg, false); holding = null }) { Text("Unpin") }
+                    if (i > 0) FocusTextButton(onClick = { AppCatalog.movePin(context, pkg, -1) }) { Text("Move earlier") }
+                    if (i in 0 until pins.size - 1) FocusTextButton(onClick = { AppCatalog.movePin(context, pkg, 1) }) { Text("Move later") }
+                }
+            },
+        )
+    }
+}
+
+/**
+ * The drawer with no game in front: the time, the battery and the levels on the left; just your
+ * pinned apps on the right (up to nine, and a + to pin another).
+ */
+@Composable
+internal fun DrawerHome(onOpenApp: (String) -> Unit, onPinMore: () -> Unit, previewApps: List<InstalledApp>? = null, previewTime: Pair<String, String>? = null) {
+    Row(Modifier.fillMaxSize().background(backdropOr(Color.Black)).padding(horizontal = 30.dp, vertical = 24.dp)) {
+        Column(Modifier.weight(0.47f).fillMaxHeight()) {
+            ClockRow(previewTime, roomy = true)
+            Spacer(Modifier.height(26.dp))
+            LevelSliders(spacing = 18.dp)
+            Spacer(Modifier.weight(1f))
+            DrawerHeading("Hold a pinned app to unpin or move it", color = Dim)
+        }
+        Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Rule))
+        Column(Modifier.weight(0.53f).fillMaxHeight()) {
+            DrawerHeading("Pinned · also your dock in games")
+            Spacer(Modifier.height(16.dp))
+            PinnedAppsGrid(cols = 3, max = 9, tile = 62.dp, onOpenApp = onOpenApp, onPinMore = onPinMore, preview = previewApps)
+        }
+    }
+}
+
+/** One "This game" row: what it is, what it's set to, and a tap to change it. */
+@Composable
+private fun GameSettingRow(label: String, value: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = Muted, fontSize = 14.sp, modifier = Modifier.width(96.dp))
+        Text(value, color = BookColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text("›", color = Dim, fontSize = 16.sp)
+    }
+}
+
+/**
+ * The Drawer tab while a game plays: the levels, the fan and the real buttons on the left; on the
+ * right, this game's own settings (in a faint halo of its system's colour) and your pinned apps.
+ * [gameName] and [systemColor] are the game's; [opensOn] and [guide] its settings, changed with
+ * [onOpensOn] and [onGuide].
+ */
+@Composable
+internal fun DrawerTab(
+    gameName: String?, systemColor: Color?, opensOn: String, guide: String?,
+    onOpensOn: () -> Unit, onGuide: () -> Unit, onOpenApp: (String) -> Unit, topBar: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        topBar()
+        Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 30.dp, vertical = 18.dp)) {
+            Column(Modifier.weight(0.47f).fillMaxHeight()) {
+                LevelSliders(spacing = 16.dp)
+                Spacer(Modifier.height(22.dp))
+                ThorChoices(spacing = 16.dp)
+            }
+            Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Rule))
+            Column(Modifier.weight(0.53f).fillMaxHeight()) {
+                val tint = systemColor ?: frontAccent()
+                Column(
+                    Modifier.drawBehind {
+                        drawRect(Brush.radialGradient(0f to tint.copy(alpha = 0.16f), 1f to Color.Transparent, center = center.copy(x = size.width * 0.3f), radius = size.width * 0.75f))
+                    },
+                ) {
+                    DrawerHeading("This game" + (gameName?.let { " · $it" } ?: ""), color = tint)
+                    Spacer(Modifier.height(6.dp))
+                    GameSettingRow("Opens on", opensOn, onOpensOn)
+                    DrawerRule()
+                    GameSettingRow("Guide", guide ?: "None yet", onGuide)
+                }
+                Spacer(Modifier.height(24.dp))
+                DrawerHeading("Pinned")
+                Spacer(Modifier.height(14.dp))
+                PinnedAppsGrid(cols = 3, max = 6, tile = 56.dp, onOpenApp = onOpenApp, onPinMore = null)
+            }
+        }
+    }
+}

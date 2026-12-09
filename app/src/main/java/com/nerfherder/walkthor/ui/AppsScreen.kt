@@ -95,6 +95,17 @@ object AppCatalog {
         pinned.value = prefs(context).getString("pinned", null)?.split(',')?.filter { it.isNotBlank() } ?: emptyList()
     }
 
+    /** Moves pinned [pkg] [by] places along (−1 earlier, 1 later). */
+    fun movePin(context: Context, pkg: String, by: Int) {
+        val now = pinned.value.toMutableList()
+        val i = now.indexOf(pkg)
+        val j = (i + by).coerceIn(0, now.size - 1)
+        if (i < 0 || i == j) return
+        now.removeAt(i); now.add(j, pkg)
+        pinned.value = now
+        prefs(context).edit().putString("pinned", now.joinToString(",")).apply()
+    }
+
     fun setPinned(context: Context, pkg: String, on: Boolean) {
         val now = pinned.value.filter { it != pkg } + (if (on) listOf(pkg) else emptyList())
         pinned.value = now

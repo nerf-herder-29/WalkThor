@@ -599,7 +599,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
     LaunchedEffect(gameOn) { GameFocus.gameRunning.value = gameOn }
 
     /** The tab open while you play (Home unless you've pinned another); a guide being read is [openId]. */
-    var gameTab by remember { mutableStateOf(resumeGame?.let { DrawerPlace.tab } ?: GameTab.HOME) }
+    var gameTab by remember { mutableStateOf(resumeGame?.let { GameTab.shownOrNull(DrawerPlace.tab) } ?: GameTab.HOME) }
     /** The library, reached from Home's WalkThor button while a game is in front. */
     var libraryOpen by remember { mutableStateOf(false) }
     /** The open tab was reached from Multi, so Back goes back there. */
@@ -609,7 +609,12 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
     var lastOpened by rememberSaveable { mutableStateOf<String?>(resumeGame?.let { DrawerPlace.lastOpened }) }
     /** "Add a guide" beside a game in the library: the next imported guide goes with that game. */
     var linkImportTo by remember { mutableStateOf<com.nerfherder.walkthor.data.LaunchedGame?>(null) }
-    var pinned by remember { mutableStateOf(GameTabs.openOn(context, PIN_KEY)?.takeIf { it != GameTab.HOME }) }
+    var pinned by remember { mutableStateOf(GameTab.shownOrNull(GameTabs.openOn(context, PIN_KEY))?.takeIf { it != GameTab.HOME }) }
+    /** The game in front's own key, for its own settings (the tab it opens on). */
+    fun gameKey(): String? = launchedRom(context)?.id ?: EmulatorWatch.topGame(context)?.pkg
+    /** The tab this game opens on: its own choice, else the one for every game, else Home. */
+    fun opensOnFor(key: String?): GameTab? =
+        key?.let { GameTab.shownOrNull(GameTabs.openOn(context, "game:$it")) } ?: pinned
 
     // Where you are, for the game in front, so a rebuilt drawer comes back there.
     LaunchedEffect(gameOn, gameTab, openId, lastOpened) {
@@ -627,7 +632,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
         if (resuming) { resuming = false; return@LaunchedEffect }
         libraryOpen = false
         fromAll = false
-        val first = pinned ?: GameTab.HOME
+        val first = opensOnFor(gameKey()) ?: GameTab.HOME
         // On the Guide tab: the guide for the game WalkThor just started, if it has one.
         val launched = if (first == GameTab.GUIDE) launchedRom(context) else null
         val launchedGuide = launched?.let { com.nerfherder.walkthor.data.GameGuides.pick(context, books, it.asGame()) }
@@ -810,9 +815,16 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                 selectedTab == GameTab.ALL -> true
                 else -> fromAll
             }
-            // The Guide tab always asks which guide.
+            // The Guide tab opens this game's own guide (where you left off); with none picked yet,
+            // the guides to choose one from (it's remembered for this game).
             openId = null
             gameTab = tab
+            if (tab == GameTab.GUIDE) {
+                com.nerfherder.walkthor.data.GameGuides.pick(context, books, launchedHome?.asGame() ?: game)?.let { b ->
+                    lastOpened = b.id // not a fresh open: no opening flourish
+                    openId = b.id
+                }
+            }
         }
         val tabs = TabsState(
             selected = selectedTab,
@@ -878,6 +890,28 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         },
                     )
                 }
+                shownTab == GameTab.DRAWER -> {
+                    BackHandler { back() }
+                    val key = remember(front?.pkg, front?.at) { gameKey() }
+                    var opens by remember(key) { mutableStateOf(opensOnFor(key) ?: GameTab.HOME) }
+                    val guideFor = launchedHome?.asGame() ?: game
+                    com.nerfherder.walkthor.ui.DrawerTab(
+                        gameName = launchedHome?.title ?: front?.name,
+                        systemColor = launchedHome?.let { com.nerfherder.walkthor.ui.SystemColors.color(it.system) },
+                        opensOn = opens.label,
+                        guide = remember(books, guideFor) { com.nerfherder.walkthor.data.GameGuides.pick(context, books, guideFor)?.title },
+                        onOpensOn = {
+                            // Steps through the tabs; this game opens on the one chosen.
+                            val all = GameTab.SHOWN
+                            val next = all[(all.indexOf(opens) + 1) % all.size]
+                            opens = next
+                            key?.let { GameTabs.setOpenOn(context, "game:$it", next) }
+                        },
+                        onGuide = { gameTab = GameTab.GUIDE; openId = null },
+                        onOpenApp = { pkg -> com.nerfherder.walkthor.ui.AppCatalog.open(context, pkg, here = true) },
+                        topBar = bar,
+                    )
+                }
                 shownTab == GameTab.APPS -> {
                     BackHandler { back() }
                     com.nerfherder.walkthor.ui.AppsScreen(topBar = bar)
@@ -886,11 +920,15 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     BackHandler { back() }
                     Column(Modifier.fillMaxSize()) {
                         bar()
+                        // No guide picked for this game yet: the one you choose opens here every time.
                         com.nerfherder.walkthor.ui.GuidePickPanel(
                             books = books,
                             coverFile = library::coverFile,
-                            onAddGuide = host::pickGuide,
-                            onPick = { b -> openId = b.id },
+                            onAddGuide = { linkImportTo = launchedHome?.asGame() ?: game; host.pickGuide() },
+                            onPick = { b ->
+                                com.nerfherder.walkthor.data.GameGuides.remember(context, launchedHome?.asGame() ?: game, b.id)
+                                openId = b.id
+                            },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -961,7 +999,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
           }
           // On the tabs (not Home, which has its own dock, nor Apps or a guide): swipe up from the
           // bottom edge for your apps.
-          if ((gameTab != GameTab.HOME || launchedHome != null) && gameTab != GameTab.APPS && current == null) {
+          if ((gameTab != GameTab.HOME || launchedHome != null) && gameTab != GameTab.APPS && gameTab != GameTab.DRAWER && current == null) {
               com.nerfherder.walkthor.ui.ShelfPullUp(
                   onOpenApp = { pkg -> com.nerfherder.walkthor.ui.AppCatalog.open(context, pkg, here = true) },
                   onAllApps = { selectTab(GameTab.APPS) },

@@ -116,6 +116,8 @@ fun HomeScreen(
         )
         return
     }
+    // The drawer: the time, battery and levels on the left, your pinned apps on the right. Laid
+    // out for a 620×540 dp screen and scaled to the real one.
     BoxWithConstraints(
         Modifier.fillMaxSize().background(backdropOr(Color.Black))
             // Taps on empty space stay here (nothing underneath reacts).
@@ -126,36 +128,10 @@ fun HomeScreen(
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * k, base.fontScale),
         ) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 10.dp)) {
-                // With six pinned apps or fewer they fit in one row, and the clock and dials get the
-                // room the second row would have taken.
-                val shown = config.order.filter { it in config.shown }
-                // The apps sit in the dock now, so the clock and dials get the room, unless the
-                // performance row is shown too.
-                val roomy = HomeSection.DEVICE !in shown
-                ClockRow(previewTime, roomy)
-                // The sections you chose (Edit Home), in your order; the dock stays at the bottom.
-                // Any spare height is shared out evenly between the sections, so nothing bunches up.
-                val gap = @Composable { Spacer(Modifier.weight(1f).heightIn(min = 10.dp)) }
-                shown.filter { it != HomeSection.APPS }.forEach { sec ->
-                    gap()
-                    when (sec) {
-                        HomeSection.STATS -> DeviceChips(previewTime != null, config.stats, top = 0.dp)
-                        HomeSection.GLANCE -> PlayAndBattery(previewTime != null)
-                        // Beside play time and battery, the three sit on one line to make room.
-                        HomeSection.LEVELS -> Dials(roomy, config.sliders, oneLine = HomeSection.GLANCE in shown)
-                        HomeSection.DEVICE -> DeviceControls(compact = true)
-                        HomeSection.APPS -> Unit
-                    }
-                }
-                gap()
-                Dock(
-                    showApps = HomeSection.APPS in shown, preview = previewApps, onOpenApp = onOpenApp,
-                    onAll = { allApps = true }, onEdit = { editing = true }, onWalkThor = onOpenWalkThor,
-                )
-            }
+            DrawerHome(onOpenApp = onOpenApp, onPinMore = { allApps = true }, previewApps = previewApps, previewTime = previewTime)
         }
     }
+    @Suppress("UNUSED_VARIABLE") val unusedConfig = config
 }
 
 /** The time and date, and the battery as a ring. */
