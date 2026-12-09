@@ -324,7 +324,7 @@ private fun ShotButtons(
             // ---- clips ----
             Column(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    DrawerHeading("Clip", modifier = Modifier.weight(1f))
+                    DrawerHeading("Clips", modifier = Modifier.weight(1f))
                     if (recording) {
                         Box(Modifier.size(8.dp).background(RecRed, CircleShape))
                         Spacer(Modifier.width(6.dp))

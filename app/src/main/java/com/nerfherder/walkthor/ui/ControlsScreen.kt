@@ -142,7 +142,8 @@ fun ControlsScreen(
                 Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 26.dp, top = 10.dp, bottom = 20.dp)) {
                     Column(Modifier.weight(0.42f).fillMaxHeight()) {
                         DrawerHeading("This game\u2019s buttons")
-                        Row(Modifier.padding(top = 8.dp).offset(x = (-7).dp).horizontalScroll(rememberScrollState())) {
+                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp).offset(x = (-7).dp)) {
                             FaceStyle.entries.filter { it != FaceStyle.THOR }.forEach { s ->
                                 WordChip(s.title, s == style, fontSize = 15) {
                                     style = s

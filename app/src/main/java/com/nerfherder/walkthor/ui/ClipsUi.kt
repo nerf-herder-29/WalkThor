@@ -102,11 +102,7 @@ internal fun ClipControls(game: String, enabled: Boolean, narrow: Boolean, onSav
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Keep the last", color = BookColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                if (!compact) Text(
-                    if (keeping) "Kept in memory only. Nothing is saved unless you press Save."
-                    else "Off. Turn on to save moments after they happen.",
-                    color = BookColors.TextMuted, fontSize = 11.sp, maxLines = 2,
-                )
+                if (!compact && keeping) Text("In memory only, until you save it", color = BookColors.TextMuted, fontSize = 11.sp, maxLines = 1)
             }
             WordChip(if (keeping) "On" else "Off", keeping, enabled = enabled || keeping) {
                 if (!keeping) withSound { projection()?.let { Clips.startBuffer(context, it) } } else Clips.stopBuffer()
@@ -167,7 +163,7 @@ internal fun ClipControls(game: String, enabled: Boolean, narrow: Boolean, onSav
             }
         }
         if (!compact || error != null) Text(
-            error ?: "Saved to ${com.nerfherder.walkthor.data.SaveFolders.clips(context)}. Lightest on game performance when you switch to another tab while it runs.",
+            error ?: "Saved to ${com.nerfherder.walkthor.data.SaveFolders.clips(context)}",
             color = if (error != null) Color(0xFFE0A15A) else BookColors.TextMuted,
             fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp),
         )
