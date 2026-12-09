@@ -209,6 +209,7 @@ fun GameTabsRow(
 @Composable
 private fun TabIcon(tab: GameTab, tint: Color) {
     when (tab) {
+        GameTab.DRAWER -> Unit
         GameTab.HOME -> Canvas(Modifier.size(20.dp)) {
             // A small house: a roof over a box.
             val w = 1.6.dp.toPx()
