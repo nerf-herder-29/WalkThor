@@ -1412,7 +1412,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
 }
 
 @Composable
-private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
+private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = false) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { Frontend.loadTopMotion(context) }
     val motionOn by Frontend.topMotion.collectAsState()
@@ -1533,7 +1533,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Hint("A", "Play")
+            // (On a folder, A opens it.)
+            Hint("A", if (inFolder) "Open" else "Play")
             Hint("X", "Options")
         }
     }
@@ -2033,7 +2034,7 @@ private fun FolderSlides(spot: Spotlight, tilt: Tilt) {
         if (now == null) TopSpotlightBody(spot, tilt)
         else androidx.compose.animation.Crossfade(
             now, animationSpec = androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "slides",
-        ) { s -> TopSpotlightBody(s, tilt) }
+        ) { s -> TopSpotlightBody(s, tilt, inFolder = true) }
         // Which folder, and where in it.
         Row(
             Modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 34.dp)
