@@ -1496,6 +1496,27 @@ class StoreScreenshots {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun folderTop() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val roms = frontendRoms()
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(c, false)
+        val games = roms.take(7)
+        val f = com.nerfherder.walkthor.data.GameFolder("ft", "Zelda", 0xFFE8A33AL, games.map { it.id })
+        content {
+            com.nerfherder.walkthor.ui.TopSpotlight(
+                com.nerfherder.walkthor.ui.Spotlight(
+                    rom = com.nerfherder.walkthor.data.GameFolders.asRom(f), system = "Folder · 7 games", hero = null, cover = null,
+                    description = null, lastPlayed = "yesterday", playTime = "50 h", guide = null, favorite = false,
+                    folder = f, folderGames = games,
+                ),
+            )
+        }
+        settle()
+        shot("check-folder-top")
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun frontendTop() {
         val rom = frontendRoms()[0]
         // A still screenshot: the top screen's movement would never let the test go idle.

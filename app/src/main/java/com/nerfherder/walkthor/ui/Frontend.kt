@@ -127,6 +127,9 @@ data class Spotlight(
     val media: Uri? = null,
     /** With no description: what WalkThor knows about it instead (system, emulator, file, added). */
     val details: List<Pair<String, String>>? = null,
+    /** A folder (rather than a game): it, and its games, for the top screen's slideshow and list. */
+    val folder: com.nerfherder.walkthor.data.GameFolder? = null,
+    val folderGames: List<Rom> = emptyList(),
 )
 
 object Frontend {
@@ -615,6 +618,7 @@ fun FrontendScreen(
                 lastPlayed = GamePlays.whenText(inside.maxOfOrNull { GamePlays.lastPlayed(context, it) } ?: 0L),
                 playTime = GamePlays.timeText(inside.sumOf { GamePlays.playTime(context, it) }),
                 guide = null, favorite = false, details = null,
+                folder = f, folderGames = inside,
             )
             return@LaunchedEffect
         }
@@ -1385,7 +1389,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
         },
         contentKey = { it?.rom?.id },
         label = "spotlight",
-    ) { s -> TopSpotlightBody(s, tilt) }
+    ) { s -> if (s?.folder != null) FolderTop(s) else TopSpotlightBody(s, tilt) }
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
     // A game with a disc, cartridge or card: that goes in.
@@ -1995,3 +1999,123 @@ private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: Game
 
 /** Naming a folder: a new one with [romId] in it, or renaming [folderId]; [text] to start from. */
 private data class NameJob(val folderId: String?, val romId: String?, val text: String)
+
+/**
+ * A folder on the top screen: its games' art behind as a slideshow (a new one fades in every few
+ * seconds), its name and totals, its games' names down the left, and a wall of their covers on
+ * the right, where the one showing behind lifts out in the folder's colour.
+ */
+@Composable
+private fun FolderTop(spot: Spotlight) {
+    val context = LocalContext.current
+    val art = remember { GameArt.get(context) }
+    val artVersion by art.version.collectAsState()
+    val f = spot.folder ?: return
+    val games = spot.folderGames
+    val color = Color(f.color)
+    var at by remember(f.id) { mutableStateOf(0) }
+    val awake = rememberMotionAllowed()
+    // (Held still with the top screen's movement off, as the game page is.)
+    LaunchedEffect(Unit) { Frontend.loadTopMotion(context) }
+    val motionOn by Frontend.topMotion.collectAsState()
+    LaunchedEffect(f.id, games.size, awake, motionOn) {
+        if (games.size < 2 || !awake || !motionOn) return@LaunchedEffect
+        while (true) { kotlinx.coroutines.delay(3_200); at = (at + 1) % games.size }
+    }
+    val now = games.getOrNull(at.coerceIn(0, (games.size - 1).coerceAtLeast(0)))
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // The slideshow: each game's big picture (or its cover), fading into the next.
+        androidx.compose.animation.Crossfade(now, animationSpec = androidx.compose.animation.core.tween(900), label = "slides") { g ->
+            val pic = remember(g?.id, artVersion) { g?.let { art.picture(it, GameArt.Kind.HERO) ?: art.picture(it, GameArt.Kind.COVER) } }
+            if (pic != null) AsyncImage(
+                model = coil.request.ImageRequest.Builder(context).data(pic).build(), contentDescription = null,
+                contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+            ) else Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.radialGradient(
+                0f to (g?.let { SystemColors.color(it.system) } ?: color).copy(alpha = 0.35f), 1f to Color.Black,
+            )))
+        }
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(
+            0f to Color.Black.copy(alpha = 0.92f), 0.38f to Color.Black.copy(alpha = 0.8f),
+            0.7f to Color.Black.copy(alpha = 0.3f), 1f to Color.Black.copy(alpha = 0.55f),
+        )))
+        Row(Modifier.fillMaxSize().padding(start = 55.dp, end = 45.dp, top = 40.dp, bottom = 30.dp)) {
+            // Its name, its totals, and its games' names.
+            Column(Modifier.weight(0.42f).fillMaxHeight()) {
+                Text("FOLDER", style = SystemNameStyle.copy(color = color, fontSize = 13.sp))
+                Text(
+                    f.name, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 48.sp,
+                    lineHeight = 52.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    listOfNotNull(
+                        if (games.size == 1) "1 game" else "${games.size} games",
+                        spot.playTime?.let { "$it played" },
+                        spot.lastPlayed?.let { "last played $it" },
+                    ).joinToString(" · "),
+                    color = Color(0xFFBDB6AA), fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp),
+                )
+                Spacer(Modifier.height(22.dp))
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val fits = (maxHeight / 31.dp).toInt().coerceAtLeast(1)
+                    val list = if (games.size <= fits) games else games.take(fits - 1)
+                    Column {
+                        list.forEach { g ->
+                            val on = g.id == now?.id
+                            Text(
+                                (if (on) "▸ " else "") + g.title,
+                                color = if (on) Color.White else Color(0xFFA39A8E), fontSize = 17.sp,
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.height(31.dp),
+                            )
+                        }
+                        if (list.size < games.size) Text("and ${games.size - list.size} more", color = Color(0xFF6F685F), fontSize = 15.sp)
+                    }
+                }
+            }
+            // The wall of covers.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(0.58f).fillMaxHeight().padding(top = 70.dp)) {
+                val shown = games.take(12)
+                val n = shown.size.coerceAtLeast(1)
+                val cols = when { n <= 4 -> n.coerceAtLeast(1); n <= 8 -> 4; else -> 6 }.coerceAtMost(6)
+                val rowsN = (n + cols - 1) / cols
+                val gap = 13.dp
+                val w = minOf((maxWidth - gap * (cols - 1)) / cols, ((maxHeight - 24.dp - gap * (rowsN - 1)) / rowsN) / 1.35f)
+                Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                    shown.chunked(cols).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            row.forEach { g ->
+                                val on = g.id == now?.id
+                                val lift by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, androidx.compose.animation.core.tween(500), label = "lift")
+                                val cover = remember(g.id, artVersion) { art.picture(g, GameArt.Kind.COVER) }
+                                Box(
+                                    Modifier.width(w).height(w * 1.35f)
+                                        .graphicsLayer {
+                                            translationY = -7.dp.toPx() * lift
+                                            alpha = 0.7f + 0.3f * lift
+                                            shadowElevation = (6f + 14f * lift) * density
+                                            shape = RoundedCornerShape(10.dp); clip = false
+                                        }
+                                        .border(2.dp, androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.22f), color, lift), RoundedCornerShape(10.dp))
+                                        .padding(4.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF111014)),
+                                ) {
+                                    if (cover != null) AsyncImage(
+                                        model = coil.request.ImageRequest.Builder(context).data(cover).build(), contentDescription = g.title,
+                                        contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                                    ) else BubbleStandIn(g.title, SystemColors.color(g.system))
+                                }
+                            }
+                        }
+                    }
+                }
+                // Which one's showing, in the folder's colour.
+                if (games.size > 1) Row(Modifier.align(Alignment.BottomStart), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    games.take(16).forEachIndexed { k, g ->
+                        val on = g.id == now?.id
+                        Box(Modifier.height(5.dp).width(if (on) 14.dp else 5.dp).background(if (on) color else Color.White.copy(alpha = 0.3f), RoundedCornerShape(3.dp)))
+                    }
+                }
+            }
+        }
+    }
+}
