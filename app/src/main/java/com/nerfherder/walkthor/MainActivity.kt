@@ -998,6 +998,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         onOpen = ::selectTab,
                         onClose = { com.nerfherder.walkthor.CloseApps.closeGame(context, front?.pkg) },
                     )
+                }
             }
           }
           // On Home and every page (not Apps or a guide): swipe up from the bottom edge for your apps.
