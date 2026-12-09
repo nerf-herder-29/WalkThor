@@ -707,6 +707,27 @@ class StoreScreenshots {
     }
 
     @Test
+    fun gameCards() {
+        content {
+            com.nerfherder.walkthor.ui.GameCardsHome(
+                title = "Lanterns of Emberfall", sub = "GameCube \u00B7 Dolphin", rom = null,
+                hints = mapOf(
+                    com.nerfherder.walkthor.ui.GameTab.DRAWER to "Levels, lights, fan",
+                    com.nerfherder.walkthor.ui.GameTab.GUIDE to "Lanterns of Emberfall - Complete Walkthrough",
+                    com.nerfherder.walkthor.ui.GameTab.MIRROR to "Part of the game, here",
+                    com.nerfherder.walkthor.ui.GameTab.STATS to "59 FPS",
+                    com.nerfherder.walkthor.ui.GameTab.SHOTS to "Screenshots, clips",
+                    com.nerfherder.walkthor.ui.GameTab.CAPTIONS to "Ready",
+                    com.nerfherder.walkthor.ui.GameTab.FACE to "This game\u2019s buttons",
+                ),
+                onOpen = {}, onClose = {},
+            )
+        }
+        settle()
+        shot("check-game-cards")
+    }
+
+    @Test
     fun drawerTab() {
         com.nerfherder.walkthor.DeviceModes.demo = true
         com.nerfherder.walkthor.StickLights.demo = true

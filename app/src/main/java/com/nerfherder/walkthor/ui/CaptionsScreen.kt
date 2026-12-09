@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.nerfherder.walkthor.Mirror
@@ -101,59 +102,54 @@ fun CaptionsScreen(onStartCapture: () -> Unit, topBar: (@Composable () -> Unit)?
     }
     val modelReady = model is com.nerfherder.walkthor.data.SpeechModel.State.Ready
 
-    Column(Modifier.fillMaxSize().background(backdropOr(Color.Black))) {
+    // Always on while you're here: captions start as the page opens (and stop as you leave).
+    LaunchedEffect(Unit) { if (!Captions.on.value) start() }
+    val accent = frontAccent()
+    val muted = Color(0xFF8A847A)
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
         topBar?.invoke()
-        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 10.dp, bottom = 26.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Captions", fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = BookColors.Text)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                        if (on && problem == null) {
-                            Box(Modifier.size(7.dp).background(Color(0xFF7FC48A), androidx.compose.foundation.shape.CircleShape))
-                            Spacer(Modifier.width(6.dp))
-                        }
-                        Text(status, color = if (problem != null) Color(0xFFE0A15A) else BookColors.TextMuted, fontSize = 12.sp, maxLines = 2)
-                    }
+                if (on && problem == null) {
+                    Box(Modifier.size(6.dp).background(accent, androidx.compose.foundation.shape.CircleShape))
+                    Spacer(Modifier.width(8.dp))
                 }
-                Spacer(Modifier.width(12.dp))
-                Button(
-                    onClick = { if (on) Captions.stop() else start() },
-                    colors = ButtonDefaults.buttonColors(containerColor = BookColors.ButtonFill, contentColor = BookColors.Text),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, BookColors.ButtonEdge),
-                ) { Text(if (on) "Stop" else "Start", fontWeight = FontWeight.SemiBold) }
+                DrawerHeading(status, color = when {
+                    problem != null -> Color(0xFFE0A15A)
+                    on -> accent
+                    else -> muted
+                }, modifier = Modifier.weight(1f))
+                var focused by remember { mutableStateOf(false) }
+                Text(
+                    if (on) "STOP" else "START",
+                    style = SystemNameStyle.copy(color = BookColors.Text, fontSize = 11.sp, letterSpacing = 1.6.sp),
+                    modifier = Modifier.bracketed(focused, accent, 6.dp, 2.dp).onFocusChanged { focused = it.isFocused }
+                        .clip(RoundedCornerShape(6.dp)).clickable { if (on) Captions.stop() else start() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                )
             }
+            Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
             // The speech model, until it's downloaded.
             if (!modelReady) SpeechModelRow()
-            Spacer(Modifier.height(12.dp))
-            // ---- the captions ----
-            Column(
-                Modifier.fillMaxWidth().weight(1f)
-                    .background(Color(0xFF0B0B0D), RoundedCornerShape(12.dp))
-                    .border(1.dp, BookColors.Hairline, RoundedCornerShape(12.dp))
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.Bottom,
-            ) {
+            // ---- the captions: straight on black, the newest big at the bottom, older ones fading up ----
+            Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.Bottom) {
                 if (lines.isEmpty() && partial.isBlank()) {
                     Text(
                         if (on) "Captions appear here when someone speaks."
-                        else "Press Start to caption what's said in your game. Works with the volume all the way down.",
-                        color = BookColors.TextMuted.copy(alpha = 0.7f), fontSize = 15.sp,
+                        else "Captions of what\u2019s said in your game. Works with the volume all the way down.",
+                        color = muted, fontSize = 15.sp,
                     )
                 }
-                lines.forEach { Text(it, color = BookColors.Text.copy(alpha = 0.7f), fontSize = 19.sp, modifier = Modifier.padding(top = 6.dp)) }
-                if (partial.isNotBlank()) Text(partial, color = BookColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
-            }
-            if (modelReady && !on) {
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
-                    Text(
-                        "Remove speech model (${com.nerfherder.walkthor.data.SpeechModel.SIZE_LABEL})",
-                        color = BookColors.TextMuted.copy(alpha = 0.7f), fontSize = 11.sp,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { com.nerfherder.walkthor.data.SpeechModel.delete(context) }
-                            .padding(horizontal = 6.dp, vertical = 4.dp),
-                    )
+                val shown = lines.takeLast(4)
+                shown.forEachIndexed { i, line ->
+                    // Oldest faintest.
+                    val k = (i + 1).toFloat() / shown.size
+                    Text(line, color = BookColors.Text.copy(alpha = 0.2f + 0.45f * k), fontSize = 17.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 5.dp))
                 }
+                if (partial.isNotBlank()) Text(
+                    partial, color = BookColors.Text, fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 9.dp),
+                )
             }
         }
     }

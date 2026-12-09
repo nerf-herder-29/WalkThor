@@ -471,7 +471,7 @@ private fun SettingsScreen(
                     var mirrorAgreed by remember { mutableStateOf(com.nerfherder.walkthor.Mirror.agreedForGood(context)) }
                     SettingSwitch(
                         "Mirror without asking",
-                        "Agree to Android\u2019s screen capture once, here, so Mirror starts straight away in games instead of asking every time. Needs Force SELinux off in AYN\u2019s settings",
+                        "Agree to Android\u2019s screen capture once, here, so Mirror, Shots and Captions start straight away in games instead of asking every time. Needs Force SELinux off in AYN\u2019s settings",
                         checked = mirrorAgreed,
                     ) { want ->
                         mirrorScope.launch {
@@ -481,6 +481,31 @@ private fun SettingsScreen(
                                 context, "Couldn\u2019t change that: AYN\u2019s system helper didn\u2019t answer (is Force SELinux on?)", android.widget.Toast.LENGTH_LONG,
                             ).show()
                         }
+                    }
+                    var keysOn by remember { mutableStateOf(com.nerfherder.walkthor.controls.ControlPrefs.keysConsent(context)) }
+                    SettingSwitch(
+                        "Light up button presses",
+                        "On the Buttons page in a game, the button you press lights up. WalkThor\u2019s accessibility service sees each controller press there and passes it straight on; nothing is recorded or sent",
+                        checked = keysOn,
+                    ) { keysOn = it; com.nerfherder.walkthor.controls.ControlPrefs.setKeysConsent(context, it) }
+                    // Captions' own speech recognizer: downloaded once, here, then offline.
+                    val model by com.nerfherder.walkthor.data.SpeechModel.state.collectAsState()
+                    LaunchedEffect(Unit) { com.nerfherder.walkthor.data.SpeechModel.refresh(context) }
+                    val modelScope = androidx.compose.runtime.rememberCoroutineScope()
+                    val m = model
+                    SettingSwitch(
+                        "Captions speech model",
+                        when (m) {
+                            is com.nerfherder.walkthor.data.SpeechModel.State.Downloading -> "Downloading\u2026 ${m.percent}%"
+                            is com.nerfherder.walkthor.data.SpeechModel.State.Unpacking -> "Unpacking\u2026"
+                            is com.nerfherder.walkthor.data.SpeechModel.State.Failed -> m.message
+                            is com.nerfherder.walkthor.data.SpeechModel.State.Ready -> "Downloaded. Captions work offline, starting as soon as you open them"
+                            else -> "A one-time download (${com.nerfherder.walkthor.data.SpeechModel.SIZE_LABEL}, English) so Captions work offline, starting as soon as you open them"
+                        },
+                        checked = m is com.nerfherder.walkthor.data.SpeechModel.State.Ready || m is com.nerfherder.walkthor.data.SpeechModel.State.Downloading || m is com.nerfherder.walkthor.data.SpeechModel.State.Unpacking,
+                    ) { want ->
+                        if (want) modelScope.launch { com.nerfherder.walkthor.data.SpeechModel.download(context) }
+                        else { com.nerfherder.walkthor.data.Captions.stop(); com.nerfherder.walkthor.data.SpeechModel.delete(context) }
                     }
                 }
                 SettingsGroup("If Android closes WalkThor") {

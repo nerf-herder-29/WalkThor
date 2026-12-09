@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.sp
 import com.nerfherder.walkthor.SwipeGestureService
 import com.nerfherder.walkthor.controls.ControlPrefs
@@ -116,95 +117,63 @@ fun ControlsScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(backdropOr(BookColors.Ink))) {
+    val accent = frontAccent()
+    val muted = Color(0xFF8A847A)
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.fillMaxSize()) {
-            if (topBar != null) {
-                topBar()
-                Spacer(Modifier.height(10.dp))
-            } else Row(
+            if (topBar != null) topBar()
+            else Row(
                 Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = BookColors.Text)
                 }
-                Text("Controls", style = EyebrowStyle, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
+                Text("Buttons", style = EyebrowStyle, modifier = Modifier.weight(1f))
             }
-            // Left: the Thor's performance, fan and button layout. Right: what this game calls each
-            // face button, at the spot of the Thor button that presses it.
             val layout = remember { mutableStateOf(com.nerfherder.walkthor.DeviceModes.layout(context)) }
             LaunchedEffect(Unit) {
                 while (true) { kotlinx.coroutines.delay(1_000); layout.value = com.nerfherder.walkthor.DeviceModes.layout(context) }
             }
             val codes = remember(layout.value) { ThorPad.FACE_ORDER.associateWith { ControlPrefs.faceCode(context, it) } }
-            // Laid out for a 620 dp wide screen and scaled to this one, so it never crowds.
-            ScaledToFit(620f, 440f, Modifier.weight(1f).fillMaxWidth()) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Column(Modifier.weight(0.46f).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                    Text("This handheld", style = EyebrowStyle, modifier = Modifier.padding(bottom = 10.dp))
-                    DeviceControls(compact = false)
-                }
-                Column(Modifier.weight(0.54f).fillMaxHeight()) {
-                    Text("This game's buttons", style = EyebrowStyle, modifier = Modifier.padding(bottom = 8.dp))
-                    // Which system's labels: guessed from the emulator, remembered if you change it.
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FaceStyle.entries.filter { it != FaceStyle.THOR }.forEach { s ->
-                            Toggle(s.title, s == style) {
-                                style = s
-                                ControlPrefs.setFaceStyle(context, game?.player, s)
+            // Left: which system's labels, and the last button pressed. Right: the four face
+            // buttons, each at the spot of the Thor button that presses it.
+            ScaledToFit(620f, 470f, Modifier.weight(1f).fillMaxWidth()) {
+                Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 26.dp, top = 10.dp, bottom = 20.dp)) {
+                    Column(Modifier.weight(0.42f).fillMaxHeight()) {
+                        DrawerHeading("This game\u2019s buttons")
+                        Row(Modifier.padding(top = 8.dp).offset(x = (-7).dp).horizontalScroll(rememberScrollState())) {
+                            FaceStyle.entries.filter { it != FaceStyle.THOR }.forEach { s ->
+                                WordChip(s.title, s == style, fontSize = 15) {
+                                    style = s
+                                    ControlPrefs.setFaceStyle(context, game?.player, s)
+                                }
                             }
                         }
+                        Text(
+                            "What each button on the Thor is in this game, so the prompts on screen make sense. " +
+                                if (showPresses) "Press one and it lights up." else "Switch on Light up button presses in Settings (General) to see the ones you press.",
+                            color = muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 20.dp),
+                        )
+                        Box(Modifier.padding(vertical = 22.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
+                        if (watchProblem != null) Text(watchProblem!!, color = Color(0xFFE0675A), fontSize = 13.sp)
+                        else if (showPresses) {
+                            DrawerHeading("Last pressed")
+                            val l = last
+                            Text(
+                                l?.let { buttonLabel(it) } ?: "\u2014",
+                                color = BookColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp),
+                            )
+                            if (l != null) Text("sent as ${keyName(l)}", color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                        }
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp)) {
-                        FaceDiagram(style, codes, pressed, null)
+                    Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
+                    Box(Modifier.weight(0.58f).fillMaxHeight()) {
+                        FaceDiagram(style, codes, pressed, null, accent = accent)
                     }
-                    val message = when {
-                        watchProblem != null -> watchProblem!!
-                        showPresses && last != null -> "You pressed ${buttonLabel(last!!)} · sent as ${keyName(last!!)}"
-                        else -> "Press a face button to see what the game calls it."
-                    }
-                    Text(
-                        message,
-                        color = if (watchProblem != null) Color(0xFFE0675A) else BookColors.TextMuted,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    )
                 }
             }
-            }
         }
-    }
-
-    if (!agreed) {
-        AlertDialog(
-            onDismissRequest = onBack,
-            containerColor = BookColors.Surface,
-            title = { Text("Light up button presses?", fontFamily = DisplayFont) },
-            text = {
-                Text(
-                    "To light up the buttons you press, WalkThor's accessibility service briefly sees each controller " +
-                        "button press before your game does, and passes it straight on. It only does this while this " +
-                        "Face Buttons screen is open. Nothing is recorded, stored or sent, and nothing you type is read.",
-                    color = BookColors.TextMuted,
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        ControlPrefs.setKeysConsent(context, true)
-                        agreed = true
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = BookColors.ButtonFill, contentColor = BookColors.Text),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, BookColors.ButtonEdge),
-                ) { Text("Agree", fontWeight = FontWeight.SemiBold) }
-            },
-            dismissButton = { FocusTextButton(onClick = onBack) { Text("Not now", color = BookColors.TextMuted) } },
-        )
     }
 }
 
@@ -228,7 +197,7 @@ private fun Toggle(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
  * lights when the Thor button at that position is held, and names that Thor button underneath.
  */
 @Composable
-internal fun FaceDiagram(style: FaceStyle, faceCodes: Map<String, Int>, pressed: Set<Int>, asking: String?) {
+internal fun FaceDiagram(style: FaceStyle, faceCodes: Map<String, Int>, pressed: Set<Int>, asking: String?, accent: Color? = null) {
     val measurer = rememberTextMeasurer()
     Canvas(Modifier.fillMaxSize()) {
         // A square diamond, as large as fits.
@@ -243,9 +212,12 @@ internal fun FaceDiagram(style: FaceStyle, faceCodes: Map<String, Int>, pressed:
             val c = center + spots.getValue(pos)
             val code = faceCodes[pos]
             val down = code != null && code in pressed
-            drawCircle(if (down) Color.White else ButtonDark, r, c)
-            drawCircle(Line, r, c, style = Stroke(2.dp.toPx()))
-            val ink = if (down) Color.Black else Color.White
+            // With [accent]: thin outlines, and the one held rings in your colour; otherwise it fills white.
+            val lit = down && accent == null
+            drawCircle(if (lit) Color.White else ButtonDark, r, c)
+            if (accent != null) drawCircle(if (down) accent else Color(0xFF4A474E), r, c, style = Stroke((if (down) 2.5 else 1.5).dp.toPx()))
+            else drawCircle(Line, r, c, style = Stroke(2.dp.toPx()))
+            val ink = if (lit) Color.Black else Color.White
             val label = style.labels?.get(i) ?: code?.let { buttonLabel(it) } ?: "?"
             // Which Thor button this is, unless the label already says it: small, inside the
             // button under its label, so it looks the same at any size and never overlaps.
@@ -259,7 +231,7 @@ internal fun FaceDiagram(style: FaceStyle, faceCodes: Map<String, Int>, pressed:
                 }
             }
             if (thor != null) {
-                val t = measurer.measure("Thor $thor", TextStyle(fontFamily = AppFont.family, color = if (down) Color.Black.copy(alpha = 0.7f) else BookColors.TextMuted, fontSize = (r * 0.2f).toSp(), fontWeight = FontWeight.SemiBold))
+                val t = measurer.measure("Thor $thor", TextStyle(fontFamily = AppFont.family, color = if (lit) Color.Black.copy(alpha = 0.7f) else BookColors.TextMuted, fontSize = (r * 0.2f).toSp(), fontWeight = FontWeight.SemiBold))
                 drawText(t, topLeft = Offset(c.x - t.size.width / 2f, c.y + r * 0.5f - t.size.height / 2f))
             }
             if (pos == asking) drawCircle(Color.White, r * 1.18f, c, style = Stroke(3.dp.toPx()))

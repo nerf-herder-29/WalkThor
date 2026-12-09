@@ -851,8 +851,8 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
             counting = driverFps != true && current == null && (gameTab == GameTab.STATS || (gameTab == GameTab.ALL && GameTab.STATS in multiPanels)),
         )
         val toHome = { openId = null; gameTab = GameTab.HOME; fromAll = false }
-        // Back from a tab: to Multi if that's where you came from, else to Home.
-        val back = { if (fromAll) { openId = null; gameTab = GameTab.ALL; fromAll = false } else toHome() }
+        // Back from a page: to Home, where the cards are.
+        val back = toHome
         val bar: @Composable () -> Unit = {
             GameTabBar(selectedTab, ::selectTab, onBack = back, onClose = host::closeApp)
         }
@@ -975,30 +975,33 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         AutoDim.showingNowPlaying(holder, true)
                         onDispose { AutoDim.showingNowPlaying(holder, false) }
                     }
-                    if (launchedHome != null) {
-                        // A game you started from WalkThor: just the game, like the top screen's spotlight.
-                        com.nerfherder.walkthor.ui.GameHome(launchedHome, emulator = front?.name, bar = bar)
-                    } else Column(Modifier.fillMaxSize()) {
-                        bar()
-                        // Kept at Home's own shape (the tab bar takes some height), so it looks
-                        // exactly as it does without a game, just a little smaller.
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                          Box(Modifier.fillMaxHeight().aspectRatio(620f / 540f, matchHeightConstraintsFirst = true)) {
-                            com.nerfherder.walkthor.ui.HomeScreen(
-                                onOpenWalkThor = { libraryOpen = true },
-                                onOpenApp = { pkg ->
-                                    com.nerfherder.walkthor.ui.openFromHome(context, pkg, AppState.drawerDisplayId ?: AppState.activityDisplayId)
-                                },
-                            )
-                          }
-                        }
-                    }
-                }
+                    // Home: the game's art and name, and a card for each page.
+                    val guideFor = launchedHome?.asGame() ?: game
+                    val guideTitle = remember(books, guideFor) { com.nerfherder.walkthor.data.GameGuides.pick(context, books, guideFor)?.title }
+                    val fps by com.nerfherder.walkthor.ui.FpsMeter.history.collectAsState()
+                    val listening by com.nerfherder.walkthor.data.Captions.on.collectAsState()
+                    com.nerfherder.walkthor.ui.GameCardsHome(
+                        title = launchedHome?.title ?: front?.name ?: "Playing",
+                        sub = launchedHome?.let { r ->
+                            listOfNotNull(com.nerfherder.walkthor.data.RomLibrary.system(r.system)?.name ?: r.system, front?.name).joinToString(" \u00B7 ")
+                        },
+                        rom = launchedHome,
+                        hints = mapOf(
+                            GameTab.DRAWER to "Levels, lights, fan",
+                            GameTab.GUIDE to (guideTitle ?: "Pick a guide"),
+                            GameTab.MIRROR to "Part of the game, here",
+                            GameTab.STATS to (fps.lastOrNull()?.let { "$it FPS" } ?: "Frame rate, heat"),
+                            GameTab.SHOTS to "Screenshots, clips",
+                            GameTab.CAPTIONS to (if (listening) "Listening" else "Ready"),
+                            GameTab.FACE to "This game\u2019s buttons",
+                        ),
+                        onOpen = ::selectTab,
+                        onClose = { com.nerfherder.walkthor.CloseApps.closeGame(context, front?.pkg) },
+                    )
             }
           }
-          // On the tabs (not Home, which has its own dock, nor Apps or a guide): swipe up from the
-          // bottom edge for your apps.
-          if ((gameTab != GameTab.HOME || launchedHome != null) && gameTab != GameTab.APPS && current == null) {
+          // On Home and every page (not Apps or a guide): swipe up from the bottom edge for your apps.
+          if (gameTab != GameTab.APPS && current == null) {
               com.nerfherder.walkthor.ui.ShelfPullUp(
                   onOpenApp = { pkg -> com.nerfherder.walkthor.ui.AppCatalog.open(context, pkg, here = true) },
                   onAllApps = { selectTab(GameTab.APPS) },

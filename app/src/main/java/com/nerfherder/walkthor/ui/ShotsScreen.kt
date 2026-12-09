@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -141,7 +142,7 @@ fun ShotsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(backdropOr(Color.Black))) {
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
         topBar?.invoke()
         when {
             Build.VERSION.SDK_INT < 29 -> CenterNote("Screenshots and clips need Android 10 or newer.")
@@ -304,39 +305,26 @@ private fun ShotButtons(
     onShot: () -> Unit, onArea: (Boolean) -> Unit, onPreview: () -> Unit, onSaved: (String) -> Unit, onView: (Any) -> Unit,
 ) {
     val context = LocalContext.current
-    Row(
-        Modifier.fillMaxSize().padding(horizontal = if (narrow) 10.dp else 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (narrow) 10.dp else 16.dp),
-    ) {
-        Column(Modifier.weight(0.6f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+    Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 26.dp, top = 12.dp, bottom = 16.dp)) {
+        Column(Modifier.weight(0.47f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
             // ---- screenshot ----
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(BookColors.Surface)
-                    .border(1.dp, BookColors.Hairline, RoundedCornerShape(14.dp)).padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CaptureButton(enabled = ready && !busy, size = if (narrow) 52.dp else 62.dp, onClick = onShot)
-                Spacer(Modifier.width(14.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                CaptureButton(enabled = ready && !busy, size = if (narrow) 52.dp else 60.dp, onClick = onShot)
+                Spacer(Modifier.width(18.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Screenshot", color = BookColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        saved ?: if (useArea) "The area you framed for this game" else "The whole top screen",
-                        color = if (saved != null) BookColors.Text else BookColors.TextMuted, fontSize = 12.sp,
-                    )
-                    Row(Modifier.padding(top = 8.dp)) {
+                    DrawerHeading(saved ?: "Screenshot", color = if (saved != null) BookColors.Text else Color(0xFF8A847A))
+                    Row(Modifier.padding(top = 6.dp).offset(x = (-7).dp)) {
                         ModeChip("Whole screen", !useArea) { onArea(false) }
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(6.dp))
                         ModeChip("Area", useArea) { onArea(true) }
                     }
                 }
             }
+            Box(Modifier.padding(vertical = 18.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
             // ---- clips ----
-            Column(
-                Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp)).background(BookColors.Surface)
-                    .border(1.dp, BookColors.Hairline, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
-            ) {
+            Column(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Clip", color = BookColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    DrawerHeading("Clip", modifier = Modifier.weight(1f))
                     if (recording) {
                         Box(Modifier.size(8.dp).background(RecRed, CircleShape))
                         Spacer(Modifier.width(6.dp))
@@ -346,29 +334,31 @@ private fun ShotButtons(
                 ClipControls(game, enabled = ready || com.nerfherder.walkthor.data.Clips.demoReady, narrow = narrow, onSaved = onSaved)
             }
             // ---- where they go ----
-            SaveFolderRows(Modifier.padding(top = 10.dp))
+            Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
+            SaveFolderRows()
             Text(
                 "Show the live view (to frame an area)", color = BookColors.TextMuted, fontSize = 12.sp,
                 modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).clickable(onClick = onPreview).padding(vertical = 4.dp),
             )
         }
+        Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
         // ---- this game's screenshots and clips ----
-        Column(Modifier.weight(0.4f).fillMaxHeight()) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                Text("This game", color = BookColors.TextMuted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Text(
+        Column(Modifier.weight(0.53f).fillMaxHeight()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                DrawerHeading("This game", modifier = Modifier.weight(1f))
+                DrawerHeading(
                     listOfNotNull(
                         "$shotsCount shot${if (shotsCount == 1) "" else "s"}",
                         clipsCount.takeIf { it > 0 }?.let { "$it clip${if (it == 1) "" else "s"}" },
-                    ).joinToString(" · "),
-                    color = BookColors.TextMuted, fontSize = 12.sp,
+                    ).joinToString(" \u00B7 "),
+                    color = BookColors.Text,
                 )
             }
             if (items.isEmpty()) {
-                Text("Your screenshots and clips of this game appear here.", color = BookColors.TextMuted.copy(alpha = 0.7f), fontSize = 12.sp)
+                Text("Your screenshots and clips of this game appear here.", color = Color(0xFF8A847A), fontSize = 13.sp)
             }
             LazyVerticalGrid(
-                columns = GridCells.Fixed(if (narrow) 1 else 2),
+                columns = GridCells.Fixed(if (narrow) 2 else 3),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 12.dp),
@@ -422,35 +412,14 @@ internal fun SaveFolderRows(modifier: Modifier = Modifier) {
 
 @Composable
 private fun SegmentTab(label: String, on: Boolean, modifier: Modifier, dot: Boolean = false, onClick: () -> Unit) {
-    Row(
-        modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (on) BookColors.Text else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(vertical = 7.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (dot) { Box(Modifier.size(7.dp).background(RecRed, CircleShape)); Spacer(Modifier.width(6.dp)) }
-        Text(label, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) Color.Black else BookColors.Text)
+    Row(modifier, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        if (dot) { Box(Modifier.size(6.dp).background(RecRed, CircleShape)); Spacer(Modifier.width(6.dp)) }
+        WordChip(label, on, onClick = onClick)
     }
 }
 
 @Composable
-private fun ModeChip(label: String, on: Boolean, onClick: () -> Unit) {
-    Text(
-        label,
-        fontSize = 13.sp,
-        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-        color = if (on) Color.Black else BookColors.Text,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (on) BookColors.Text else BookColors.SurfaceHigh)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
-    )
-}
+private fun ModeChip(label: String, on: Boolean, onClick: () -> Unit) = WordChip(label, on, onClick = onClick)
 
 /** The big round shutter button. */
 @Composable
@@ -477,9 +446,9 @@ private fun ShotThumb(s: Shots.Shot, onClick: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 10f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(BookColors.Surface)
-                .border(1.dp, BookColors.Hairline, RoundedCornerShape(8.dp)),
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0xFF0B0A0D))
+                .border(1.dp, Color(0xFF222026), RoundedCornerShape(6.dp)),
         )
         Text(
             DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(s.takenAt)) + if (s.area) " · area" else "",

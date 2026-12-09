@@ -45,6 +45,23 @@ object CloseApps {
         CloseCountdown.start(service, ask) { go() }
     }
 
+    /**
+     * Home's Close game card: closes just the game in front ([pkg]) through AYN's system helper,
+     * and says so. Without the helper (or not knowing which app it is), Close all instead.
+     */
+    fun closeGame(context: Context, pkg: String?) {
+        if (pkg == null || pkg == context.packageName) { closeAllFromButton(context); return }
+        runCatching { BrowserPad.appsClosed() }
+        worker.execute {
+            val ok = runCatching { AynSystem.available() && AynSystem.forceStop(pkg) }.getOrDefault(false)
+            AynButton.note("close game $pkg \u2192 $ok")
+            main.post {
+                if (ok) ScreenMessage.show("Closed the game")
+                else closeAllFromButton(context)
+            }
+        }
+    }
+
     /** What happened last time, for Diagnostics. */
     @Volatile var lastNote: String? = null
 

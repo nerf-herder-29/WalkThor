@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -64,7 +65,8 @@ enum class GameTab(val label: String, val shortLabel: String = label) {
     ALL("Multi"),
     GUIDE("Guide"),
     MIRROR("Mirror"),
-    FACE("Controls"),
+    /** What each of the Thor's buttons is in this game. */
+    FACE("Buttons"),
     STATS("Stats"),
     /** Screenshots and clips of the top screen. */
     SHOTS("Shots"),
@@ -78,10 +80,12 @@ enum class GameTab(val label: String, val shortLabel: String = label) {
 
     companion object {
         /**
-         * The tabs along the top during a game. (Controls, Shots, Captions, Light & Sound and Apps
-         * are put away for now: the Drawer tab covers the levels, the fan and your apps.)
+         * The pages while a game plays: Home, and the ones Home's cards open. (Light & Sound and
+         * Apps live on in the Drawer page and the swipe-up strip; Multi is put away.)
          */
-        val SHOWN = listOf(HOME, DRAWER, GUIDE, MIRROR, STATS)
+        val SHOWN = listOf(HOME, DRAWER, GUIDE, MIRROR, STATS, SHOTS, CAPTIONS, FACE)
+        /** The pages Home's cards open, in order. */
+        val PAGES = SHOWN - HOME
         /** [t] if it's one of the tabs shown, else null (an older saved choice). */
         fun shownOrNull(t: GameTab?) = t?.takeIf { it in SHOWN }
     }
@@ -138,17 +142,9 @@ val TabBarSlot = 48.dp
 fun tabBarRightSlots(): Int = 1
 
 /**
- * The tabs: an icon over a label, with a short line gliding under the open one. Each tab keeps
- * the size it had when there were five, so they don't shrink as tabs are added; the row scrolls
- * sideways instead (with a soft fade at an edge that has more). [actOnDown] makes a tab act on
- * touch down (the dimmed screen, where the same touch also wakes it).
+ * Where the tabs were: now just the open page's name in small capitals, in the middle of the bar
+ * ([onSelect] and [actOnDown] are kept for the places that still pass them).
  */
-/**
- * The tabs: plain words, evenly across, with corner brackets in your accent round the open one and
- * a small dot under the one this game opens on (long-press a tab to choose it). [actOnDown] makes
- * a tab act on touch down (the dimmed screen, where the same touch also wakes it).
- */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun GameTabsRow(
     selected: GameTab?,
@@ -156,60 +152,26 @@ fun GameTabsRow(
     modifier: Modifier = Modifier,
     actOnDown: Boolean = false,
 ) {
-    val narrow = LocalConfiguration.current.screenWidthDp < 480
-    val state by GameTabs.state.collectAsState()
-    val pinned = state?.pinned
-    val onPin = state?.onPin
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val accent = frontAccent()
-    Row(modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-        GameTab.SHOWN.forEach { tab ->
-            val on = tab == selected
-            val interaction = remember { MutableInteractionSource() }
-            Box(
-                Modifier.weight(1f).fillMaxHeight()
-                    .then(
-                        if (actOnDown) Modifier.pointerInput(tab) {
-                            awaitEachGesture {
-                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                onSelect(tab)
-                            }
-                        } else Modifier.combinedClickable(
-                            interactionSource = interaction,
-                            indication = null,
-                            onLongClick = onPin?.let { pin ->
-                                {
-                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                                    pin(tab)
-                                }
-                            },
-                        ) { onSelect(tab) }
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    tab.label,
-                    color = if (on) BookColors.Text else Color.White.copy(alpha = 0.42f),
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = if (narrow) 12.sp else 14.sp,
-                    maxLines = 1, softWrap = false,
-                    modifier = Modifier.bracketed(on, accent, 4.dp, 1.dp).padding(horizontal = 8.dp, vertical = 3.dp),
-                )
-                if (tab == pinned) Box(
-                    // This game opens on this tab.
-                    Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(5.dp)
-                        .background(accent, androidx.compose.foundation.shape.CircleShape),
-                )
-            }
-        }
+    Box(modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
+        if (selected != null && selected != GameTab.HOME) Text(
+            selected.label.uppercase(), style = SystemNameStyle.copy(color = BookColors.Text, fontSize = 11.sp, letterSpacing = 1.8.sp),
+            maxLines = 1,
+        )
     }
 }
 
-/** Each tab's small icon: an open book, a picture-in-picture, the four face buttons. */
 @Composable
-private fun TabIcon(tab: GameTab, tint: Color) {
+internal fun TabIcon(tab: GameTab, tint: Color) {
     when (tab) {
-        GameTab.DRAWER -> Unit
+        GameTab.DRAWER -> Canvas(Modifier.size(20.dp)) {
+            // Three sliders, each with its knob somewhere along it.
+            val w = 1.6.dp.toPx()
+            listOf(0.25f to 0.3f, 0.5f to 0.7f, 0.75f to 0.45f).forEach { (y, k) ->
+                drawLine(tint, Offset(size.width * 0.1f, size.height * y), Offset(size.width * 0.9f, size.height * y), w, StrokeCap.Round)
+                drawCircle(Color.Black, 2.6.dp.toPx(), Offset(size.width * k, size.height * y))
+                drawCircle(tint, 2.6.dp.toPx(), Offset(size.width * k, size.height * y), style = Stroke(w))
+            }
+        }
         GameTab.HOME -> Canvas(Modifier.size(20.dp)) {
             // A small house: a roof over a box.
             val w = 1.6.dp.toPx()
@@ -349,16 +311,24 @@ fun GameTabBar(
     TabBarFrame(
         overlay = overlay,
         modifier = modifier,
+        startWidth = HomeSlot,
         start = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = tint)
-            }
+            // Back to Home (B does the same).
+            Text(
+                "\u2039  Home", color = tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable(onClick = onBack)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
         },
         middle = { GameTabsRow(selected, onSelect, Modifier.weight(1f)) },
         // No close button (closing WalkThor from here broke things): the slot stays for the tabs' size.
+        endWidth = HomeSlot,
         end = trailing ?: {},
     )
 }
+
+/** The room "‹ Home" takes at the left of a page's bar (kept on the right too, to centre the name). */
+private val HomeSlot = 96.dp
 
 /**
  * The bar's frame: a back slot, the middle (tabs, or the guide's search box) taking the rest, and
@@ -370,6 +340,8 @@ fun TabBarFrame(
     modifier: Modifier = Modifier,
     /** No background at all (the dimmed screen draws the tabs straight onto its dim). */
     bare: Boolean = false,
+    startWidth: androidx.compose.ui.unit.Dp = TabBarSlot,
+    endWidth: androidx.compose.ui.unit.Dp? = null,
     start: @Composable RowScope.() -> Unit,
     middle: @Composable RowScope.() -> Unit,
     end: @Composable RowScope.() -> Unit,
@@ -387,10 +359,10 @@ fun TabBarFrame(
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.width(TabBarSlot), verticalAlignment = Alignment.CenterVertically) { start() }
+        Row(Modifier.width(startWidth), verticalAlignment = Alignment.CenterVertically) { start() }
         middle()
         Row(
-            Modifier.width(TabBarSlot * slots),
+            Modifier.width(endWidth ?: (TabBarSlot * slots)),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) { end() }

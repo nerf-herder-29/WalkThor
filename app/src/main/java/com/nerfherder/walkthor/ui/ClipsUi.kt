@@ -101,25 +101,20 @@ internal fun ClipControls(game: String, enabled: Boolean, narrow: Boolean, onSav
         // ---- keep the last seconds ----
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Keep the last", color = BookColors.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text("Keep the last", color = BookColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 if (!compact) Text(
                     if (keeping) "Kept in memory only. Nothing is saved unless you press Save."
                     else "Off. Turn on to save moments after they happen.",
                     color = BookColors.TextMuted, fontSize = 11.sp, maxLines = 2,
                 )
             }
-            Switch(
-                checked = keeping,
-                enabled = enabled,
-                onCheckedChange = { on ->
-                    if (on) withSound { projection()?.let { Clips.startBuffer(context, it) } } else Clips.stopBuffer()
-                },
-                colors = SwitchDefaults.colors(checkedTrackColor = RecRed, checkedThumbColor = Color.White),
-            )
+            WordChip(if (keeping) "On" else "Off", keeping, enabled = enabled || keeping) {
+                if (!keeping) withSound { projection()?.let { Clips.startBuffer(context, it) } } else Clips.stopBuffer()
+            }
         }
         Row(
             Modifier.fillMaxWidth().padding(top = if (compact) 2.dp else 6.dp).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Clips.LENGTHS.forEach { s ->
                 SmallChip("$s s", s == seconds) {
@@ -209,33 +204,16 @@ internal fun RecordButton(recording: Boolean, enabled: Boolean, size: Dp, onClic
 }
 
 @Composable
-private fun SmallChip(label: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
-    Text(
-        label,
-        fontSize = 12.sp,
-        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-        color = (if (on) Color.Black else BookColors.Text).copy(alpha = if (enabled || on) 1f else 0.45f),
-        maxLines = 1,
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (on) BookColors.Text.copy(alpha = if (enabled) 1f else 0.7f) else BookColors.SurfaceHigh)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 11.dp, vertical = 5.dp),
-    )
-}
+private fun SmallChip(label: String, on: Boolean, enabled: Boolean = true, onClick: () -> Unit) =
+    WordChip(label, on, enabled = enabled, fontSize = 13, onClick = onClick)
 
 @Composable
 private fun PillAction(label: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier
-            .clip(RoundedCornerShape(50))
-            .background(BookColors.ButtonFill.copy(alpha = if (enabled) 1f else 0.5f))
-            .border(1.dp, BookColors.ButtonEdge, RoundedCornerShape(50))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label, color = BookColors.Text.copy(alpha = if (enabled) 1f else 0.5f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    Box(modifier, contentAlignment = Alignment.CenterStart) {
+        Text(
+            label, color = BookColors.Text.copy(alpha = if (enabled) 1f else 0.4f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 4.dp, vertical = 8.dp),
+        )
     }
 }
 

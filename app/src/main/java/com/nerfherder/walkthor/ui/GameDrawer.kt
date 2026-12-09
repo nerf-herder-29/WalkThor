@@ -70,6 +70,18 @@ internal fun DrawerHeading(text: String, modifier: Modifier = Modifier, color: C
     Text(text.uppercase(), style = SystemNameStyle.copy(color = color, fontSize = 11.sp, letterSpacing = 1.6.sp), maxLines = 1, modifier = modifier)
 }
 
+/** A word that's picked like a chip: brighter, with corner brackets, when [on]. */
+@Composable
+internal fun WordChip(label: String, on: Boolean, enabled: Boolean = true, fontSize: Int = 14, onClick: () -> Unit) {
+    val accent = frontAccent()
+    Text(
+        label, color = if (on) BookColors.Text else Dim.copy(alpha = if (enabled) 1f else 0.5f),
+        fontSize = fontSize.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false,
+        modifier = Modifier.bracketed(on, accent, 6.dp, 2.dp).clip(RoundedCornerShape(6.dp))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 7.dp, vertical = 4.dp),
+    )
+}
+
 /** A thin rule across. */
 @Composable
 internal fun DrawerRule(modifier: Modifier = Modifier) {
