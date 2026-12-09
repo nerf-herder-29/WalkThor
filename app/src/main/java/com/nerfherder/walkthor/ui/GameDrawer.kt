@@ -146,7 +146,7 @@ internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp, co
                 }
                 if (follow && target != ScreenControls.Target.BOTTOM) lights = v
             },
-            extra = {
+            extra = if (compact) ({}) else ({
                 // Which screen it changes: top, bottom or both.
                 Row(Modifier.offset(x = (-5).dp)) {
                     ScreenControls.Target.entries.forEach { tg ->
@@ -160,7 +160,7 @@ internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp, co
                         )
                     }
                 }
-            },
+            }),
         )
         BigSlider("Volume", "${(volume * 100).roundToInt()}", volume, BookColors.Text, { dragging = it }, onChange = { v -> volume = v; ScreenControls.setVolume(context, v) })
         if (lightsHere && !compact) {
