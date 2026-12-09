@@ -35,6 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -366,6 +368,91 @@ internal fun DrawerHome(onOpenApp: (String) -> Unit, onPinMore: () -> Unit, prev
             PinnedAppsGrid(cols = 3, max = 9, tile = 62.dp, onOpenApp = onOpenApp, onPinMore = onPinMore, preview = previewApps)
             Spacer(Modifier.weight(1f))
             DrawerHeading("Hold an app to unpin or move it", color = Dim)
+        }
+    }
+}
+
+/**
+ * Picking the drawer's apps: every app, on plain black, six across. A tap pins or unpins one;
+ * pinned ones are framed in their own colour with their name bright, the rest sit back. The
+ * first nine pinned show in the drawer, and all of them in a game's swipe-up strip.
+ */
+@Composable
+internal fun PinAppsPicker(onDone: () -> Unit, preview: List<InstalledApp>? = null) {
+    val context = LocalContext.current
+    val accent = frontAccent()
+    androidx.activity.compose.BackHandler { onDone() }
+    LaunchedEffect(Unit) {
+        if (preview == null) {
+            AppCatalog.loadPins(context)
+            AppCatalog.restore(context)
+            AppCatalog.refresh(context)
+        }
+    }
+    val loaded by AppCatalog.apps.collectAsState()
+    val pins by AppCatalog.pinned.collectAsState()
+    val all = remember(loaded, preview) { (preview ?: loaded)?.sortedBy { it.label.lowercase() } }
+    Column(Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 30.dp, vertical = 22.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            var focused by remember { mutableStateOf(false) }
+            Text(
+                "\u2039  Done", color = BookColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                modifier = Modifier.offset(x = (-8).dp).bracketed(focused, accent, 6.dp, 2.dp)
+                    .onFocusChanged { focused = it.isFocused }
+                    .clip(RoundedCornerShape(6.dp)).clickable { onDone() }.padding(horizontal = 8.dp, vertical = 5.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            DrawerHeading("Pinned \u00B7 ${pins.size}", color = BookColors.Text)
+        }
+        Spacer(Modifier.height(10.dp))
+        DrawerHeading("Tap an app to pin or unpin it \u00B7 the first nine show in the drawer")
+        Spacer(Modifier.height(10.dp))
+        DrawerRule()
+        if (all == null) {
+            Text("Loading\u2026", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 20.dp))
+            return@Column
+        }
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(6),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 18.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            items(all.size, key = { all[it].packageName }) { i ->
+                val app = all[i]
+                val on = app.packageName in pins
+                var focused by remember { mutableStateOf(false) }
+                val tint = remember(app.packageName) { iconTint(app.icon) }
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).onFocusChanged { focused = it.isFocused }
+                        .clickable { AppCatalog.setPinned(context, app.packageName, !on) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        Modifier.padding(top = 6.dp).size(54.dp)
+                            .bracketed(focused, accent, 14.dp, 4.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(if (on) 2.5.dp else 1.dp, if (on) tint else Color(0xFF26242A), RoundedCornerShape(14.dp))
+                            .background(Color(0xFF111014))
+                            .padding(5.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (app.icon != null) androidx.compose.foundation.Image(
+                            app.icon, contentDescription = app.label,
+                            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (on) 1f else 0.45f },
+                        )
+                    }
+                    Text(
+                        app.label, color = if (on || focused) BookColors.Text else Dim, fontSize = 11.sp,
+                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, start = 2.dp, end = 2.dp),
+                    )
+                    Text(
+                        if (on) "PINNED" else " ", style = SystemNameStyle.copy(color = accent, fontSize = 8.sp, letterSpacing = 1.2.sp),
+                        maxLines = 1, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+                    )
+                }
+            }
         }
     }
 }

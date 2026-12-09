@@ -396,6 +396,18 @@ class StoreScreenshots {
     }
 
     @Test
+    fun drawerPinApps() {
+        val apps = fakeApps()
+        com.nerfherder.walkthor.ui.AppCatalog.pinned.value = apps.take(6).map { it.packageName }
+        content {
+            com.nerfherder.walkthor.ui.HomeScreen(onOpenWalkThor = {}, onOpenApp = {}, previewPinning = apps)
+        }
+        settle()
+        shot("check-drawer-pin-apps")
+        com.nerfherder.walkthor.ui.AppCatalog.pinned.value = emptyList()
+    }
+
+    @Test
     @Config(qualifiers = "w413dp-h360dp-land-xxhdpi")
     fun drawerHomeDense() {
         com.nerfherder.walkthor.StickLights.demo = true

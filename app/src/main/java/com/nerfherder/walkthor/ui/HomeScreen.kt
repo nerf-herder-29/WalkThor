@@ -91,29 +91,15 @@ fun HomeScreen(
     previewTime: Pair<String, String>? = null,
     /** Opens on Edit Home (for screenshots). */
     startEditing: Boolean = false,
+    /** Opens on picking apps to pin, showing these apps (for screenshots). */
+    previewPinning: List<InstalledApp>? = null,
 ) {
-    var allApps by remember { mutableStateOf(false) }
+    var allApps by remember { mutableStateOf(previewPinning != null) }
     var editing by remember { mutableStateOf(startEditing) }
     val context = LocalContext.current
     val config by HomePrefs.config(context).collectAsState()
     if (editing) {
         HomeEditor(config, onDone = { next -> if (next != null) HomePrefs.save(context, next); editing = false })
-        return
-    }
-    if (allApps) {
-        // Every app, to pin the ones you want here (press and hold an app).
-        AppsScreen(
-            topBar = {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "‹  Home", color = BookColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { allApps = false }.padding(horizontal = 10.dp, vertical = 6.dp),
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text("Press and hold an app to pin it to Home", color = BookColors.TextMuted, fontSize = 13.sp)
-                }
-            },
-        )
         return
     }
     // The drawer: the time, battery and levels on the left, your pinned apps on the right. Laid
@@ -128,7 +114,9 @@ fun HomeScreen(
         androidx.compose.runtime.CompositionLocalProvider(
             androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density * k, base.fontScale),
         ) {
-            DrawerHome(onOpenApp = onOpenApp, onPinMore = { allApps = true }, previewApps = previewApps, previewTime = previewTime)
+            // Pinning: every app, a tap pins or unpins it; drawn over the drawer on its own black.
+            if (allApps) PinAppsPicker(onDone = { allApps = false }, preview = previewPinning)
+            else DrawerHome(onOpenApp = onOpenApp, onPinMore = { allApps = true }, previewApps = previewApps, previewTime = previewTime)
         }
     }
     @Suppress("UNUSED_VARIABLE") val unusedConfig = config
