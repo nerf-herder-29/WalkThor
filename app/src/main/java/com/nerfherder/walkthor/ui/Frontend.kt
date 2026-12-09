@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Edit
@@ -275,7 +276,7 @@ internal fun systemName(key: String): String =
  * The group [rom] is in when the cloud is arranged by [a]: its letter or its system. Groups come one after another in the cloud's order, so L2 / R2
  * and R3 can jump between them. Pairs of (sort position, words to show).
  */
-internal fun arrangeGroup(c: Context, a: Arrange, rom: Rom): Pair<Int, String> = when (a) {
+internal fun arrangeGroup(c: Context, a: Arrange, rom: Rom): Pair<Int, String> = if (rom.system == com.nerfherder.walkthor.data.GameFolders.SYSTEM) (-1 to "Folders") else when (a) {
     Arrange.AZ -> Frontend.letter(rom.title).code to Frontend.letter(rom.title).toString()
     Arrange.SYSTEM -> 0 to systemName(rom.system)
 }
@@ -479,7 +480,13 @@ fun FrontendScreen(
     var query by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { Frontend.loadArrange(context) }
     val arrange by Frontend.arrange.collectAsState()
-    val shown = remember(roms, shelf, query, plays, arrange) {
+    // Your folders (stacks, first), and the one that's open (its games shown in its place).
+    LaunchedEffect(Unit) { com.nerfherder.walkthor.data.GameFolders.load(context) }
+    val folders by com.nerfherder.walkthor.data.GameFolders.all.collectAsState()
+    var openFolder by remember { mutableStateOf<String?>(null) }
+    val inFolder = openFolder?.let { id -> folders.firstOrNull { it.id == id } }
+    val byId = remember(roms) { roms.associateBy { it.id } }
+    val games = remember(roms, shelf, query, plays, arrange) {
         val q = query.trim()
         val hidden = GamePlays.hidden(context)
         val visible = roms.filter { it.id !in hidden && RomLibrary.isGame(it) }
@@ -498,6 +505,22 @@ fun FrontendScreen(
         // Each game once (the same title can be in two folders of a system).
         base.filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) }
     }
+    val shown = remember(games, folders, inFolder, query, byId) {
+        val q = query.trim()
+        if (inFolder != null) {
+            // Inside a folder: its games, in the order they went in.
+            val hidden = GamePlays.hidden(context)
+            inFolder.games.mapNotNull { byId[it] }.filter { it.id !in hidden && (q.isEmpty() || it.title.contains(q, ignoreCase = true)) }
+        } else folders.filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) }.map { com.nerfherder.walkthor.data.GameFolders.asRom(it) } + games
+    }
+    /** A folder's stand-in: the folder. */
+    fun folderOf(r: Rom?) = r?.let { com.nerfherder.walkthor.data.GameFolders.of(it) }
+    /** Its colour: the folder's, or the system's. */
+    fun colorOf(r: Rom): Color = folderOf(r)?.let { Color(it.color) } ?: SystemColors.color(r.system)
+    /** Under its name: FOLDER · 6 GAMES for a folder, the system's name for a game. */
+    fun labelOf(r: Rom): String = folderOf(r)?.let { "FOLDER · " + it.games.count { g -> byId.containsKey(g) } } ?: SystemColors.label(r.system)
+    /** A folder's games (the ones still in your library). */
+    fun gamesIn(f: com.nerfherder.walkthor.data.GameFolder) = f.games.mapNotNull { byId[it] }
     // The game you were on, kept for next time WalkThor opens (it opens right where you left it).
     val lastPrefs = remember { context.getSharedPreferences("frontend", android.content.Context.MODE_PRIVATE) }
     var selectedId by remember { mutableStateOf(lastPrefs.getString("selected", null)) }
@@ -527,6 +550,10 @@ fun FrontendScreen(
     LaunchedEffect(dropAnim.value, dropped) { Frontend.dropping.value = dropAnim.value.takeIf { dropped != null } }
     /** The game whose options are open (X, or a long press). */
     var menuFor by remember { mutableStateOf<Rom?>(null) }
+    /** The game whose folders you're choosing. */
+    var folderPickFor by remember { mutableStateOf<Rom?>(null) }
+    /** Naming a folder: a new one for [NameJob.romId], or renaming [NameJob.folderId]. */
+    var naming by remember { mutableStateOf<NameJob?>(null) }
     LaunchedEffect(Unit) { GamesWhere.load(context) }
     /** The game whose emulator you're choosing. */
     var emulatorFor by remember { mutableStateOf<Rom?>(null) }
@@ -566,8 +593,31 @@ fun FrontendScreen(
     // Tell the top screen.
     val current = shown.getOrNull(selected)
     val infoVersion by com.nerfherder.walkthor.data.GameInfo.version.collectAsState()
-    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion) {
+    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, folders) {
         val rom = current ?: run { Frontend.spotlight.value = null; return@LaunchedEffect }
+        // A folder: up top, its name, how many games and how long you've played them, over its
+        // first game's art.
+        folderOf(rom)?.let { f ->
+            val inside = gamesIn(f)
+            val first = inside.firstOrNull()
+            val names = inside.map { it.title }
+            Frontend.spotlight.value = Spotlight(
+                rom = rom,
+                system = "Folder · " + (if (inside.size == 1) "1 game" else "${inside.size} games"),
+                hero = first?.let { art.picture(it, GameArt.Kind.HERO) },
+                cover = first?.let { art.picture(it, GameArt.Kind.COVER) },
+                logo = null, media = null, info = null,
+                description = when {
+                    names.isEmpty() -> "Empty for now. Press X on a game and choose Add to a folder."
+                    names.size <= 3 -> names.joinToString(", ")
+                    else -> names.take(3).joinToString(", ") + " and ${names.size - 3} more"
+                },
+                lastPlayed = GamePlays.whenText(inside.maxOfOrNull { GamePlays.lastPlayed(context, it) } ?: 0L),
+                playTime = GamePlays.timeText(inside.sumOf { GamePlays.playTime(context, it) }),
+                guide = null, favorite = false, details = null,
+            )
+            return@LaunchedEffect
+        }
         // Moving quickly through games: only the one you stop on goes up top (no flicker on the way).
         if (Frontend.spotlight.value?.rom?.id != rom.id && Frontend.spotlight.value != null) kotlinx.coroutines.delay(140)
         Frontend.spotlight.value = Spotlight(
@@ -696,8 +746,25 @@ fun FrontendScreen(
             settle()
         }
     }
+    /** Into a folder: its games spread out in its place. */
+    fun openIt(f: com.nerfherder.walkthor.data.GameFolder) {
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+        com.nerfherder.walkthor.data.Haptics.play(context, com.nerfherder.walkthor.data.Haptics.Kind.PICK)
+        query = ""
+        openFolder = f.id
+        selectedId = gamesIn(f).firstOrNull()?.id
+    }
+    /** Out of the folder, back on its stack. */
+    fun closeFolder() {
+        val id = openFolder ?: return
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.TAB)
+        openFolder = null
+        query = ""
+        selectedId = "${com.nerfherder.walkthor.data.GameFolders.SYSTEM}/$id"
+    }
     /** Starts [rom] on the screen chosen for games (or holds it up to choose). */
     fun play(rom: Rom) {
+        folderOf(rom)?.let { openIt(it); return }
         holding?.let { if (it.id == rom.id) sendUp(it); return }
         if (launchAnim.isRunning || launchAnim.value > 0f) return
         when (GamesWhere.choice.value) {
@@ -707,6 +774,8 @@ fun FrontendScreen(
         }
     }
     androidx.activity.compose.BackHandler(enabled = holding != null) { putBack() }
+    // B in a folder: back out onto its stack.
+    androidx.activity.compose.BackHandler(enabled = openFolder != null && holding == null && !searching && menuFor == null) { closeFolder() }
     fun guide(rom: Rom) {
         val book = guideFor[rom.id]
         if (book != null) onOpenGuide(book) else choosingFor = rom
@@ -759,7 +828,7 @@ fun FrontendScreen(
         }
         // Mid-launch: nothing else.
         if (launchAnim.value > 0f) return true
-        if (searching || choosingFor != null || launchError != null || menuFor != null || emulatorFor != null) return false
+        if (searching || choosingFor != null || launchError != null || menuFor != null || emulatorFor != null || folderPickFor != null || naming != null) return false
         // B with a search showing clears it (otherwise B is Back as usual).
         if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
             if (k.action == KeyEvent.ACTION_DOWN && query.isNotBlank()) { query = ""; bTaken = true; return true }
@@ -883,6 +952,7 @@ fun FrontendScreen(
                     Column(Modifier.weight(1f)) {
                     Text(
                         when {
+                            inFolder != null && query.isBlank() -> "“${inFolder.name}” is empty. Press X on a game and choose Add to a folder. B goes back."
                             query.isNotBlank() -> "No games match “${query.trim()}”."
                             roms.isEmpty() -> "Link your ROMs folder (one folder per system) to see your games here."
                             shelf == Shelf.Favorites -> "No favorites yet. Press X on a game to add it."
@@ -896,7 +966,22 @@ fun FrontendScreen(
                     }
                 } else {
                     // Your games as a cloud of round bubbles: the chosen one big in the middle.
-                    Box(Modifier.weight(1f).fillMaxWidth().pinchToResize(layout, context)) {
+                    // Opening or closing a folder: its games spread out from the stack (a quick grow and fade in).
+                    val spread = remember { androidx.compose.animation.core.Animatable(1f) }
+                    val firstOpen = remember { booleanArrayOf(true) }
+                    LaunchedEffect(openFolder) {
+                        if (firstOpen[0]) { firstOpen[0] = false; return@LaunchedEffect }
+                        spread.snapTo(0f)
+                        spread.animateTo(1f, androidx.compose.animation.core.tween(340, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                    }
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().pinchToResize(layout, context).graphicsLayer {
+                            val v = spread.value
+                            alpha = 0.25f + 0.75f * v
+                            val sc = (if (openFolder != null) 0.9f else 1.06f) + (1f - (if (openFolder != null) 0.9f else 1.06f)) * v
+                            scaleX = sc; scaleY = sc
+                        },
+                    ) {
                         val ring = frontAccent()
                         val here = shown.getOrNull(selected)
                         val launchRom = shown.getOrNull(selected)
@@ -916,9 +1001,15 @@ fun FrontendScreen(
                             selected = selected,
                             facts = GameFacts(
                                 title = { i -> shown.getOrNull(i)?.title.orEmpty() },
-                                system = { i -> shown.getOrNull(i)?.let { SystemColors.label(it.system) }.orEmpty() },
-                                played = { i -> shown.getOrNull(i)?.let { GamePlays.timeText(GamePlays.playTime(context, it)) } },
-                                color = { i -> shown.getOrNull(i)?.let { SystemColors.color(it.system) } },
+                                system = { i -> shown.getOrNull(i)?.let { labelOf(it) }.orEmpty() },
+                                played = { i ->
+                                    shown.getOrNull(i)?.let { r ->
+                                        folderOf(r)?.let { f -> GamePlays.timeText(gamesIn(f).sumOf { GamePlays.playTime(context, it) }) }
+                                            ?: GamePlays.timeText(GamePlays.playTime(context, r))
+                                    }
+                                },
+                                color = { i -> shown.getOrNull(i)?.let { colorOf(it) } },
+                                stack = { i -> shown.getOrNull(i)?.let { com.nerfherder.walkthor.data.GameFolders.isFolder(it) } == true },
                             ),
                             onSelect = { if (holding == null && launchAnim.value == 0f) select(it) },
                             onActivate = { shown.getOrNull(it)?.let(::play) },
@@ -929,6 +1020,7 @@ fun FrontendScreen(
                             launchPiece = launchPiece,
                         ) { i ->
                             val rom = shown[i]
+                            folderOf(rom)?.let { f -> FolderFace(gamesIn(f), Color(f.color), round = false, art = art, artVersion = artVersion); return@GameLayout }
                             val picture = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
                             if (picture != null) {
                                 AsyncImage(
@@ -943,7 +1035,7 @@ fun FrontendScreen(
                         } else BubbleCloud(
                             step = 84.dp * bubbleScale,
                             baseSize = 72.dp * bubbleScale,
-                            plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, SystemColors.label(plateRom.system), Modifier.graphicsLayer { alpha = plateAlpha }) } } else null,
+                            plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, labelOf(plateRom), Modifier.graphicsLayer { alpha = plateAlpha }) } } else null,
                             count = shown.size,
                             selected = selected,
                             onSelect = { if (holding == null && launchAnim.value == 0f) select(it) },
@@ -956,10 +1048,11 @@ fun FrontendScreen(
                             liftDown = launchDown,
                             launchPiece = launchPiece,
                             // Each game's system, as a coloured ring with its name.
-                            ringColor = { i -> shown.getOrNull(i)?.let { SystemColors.color(it.system) } },
-                            ringLabel = { i -> shown.getOrNull(i)?.let { SystemColors.label(it.system) } },
+                            ringColor = { i -> shown.getOrNull(i)?.let { colorOf(it) } },
+                            ringLabel = { i -> shown.getOrNull(i)?.let { labelOf(it) } },
                         ) { i ->
                             val rom = shown[i]
+                            folderOf(rom)?.let { f -> FolderFace(gamesIn(f), Color(f.color), round = true, art = art, artVersion = artVersion); return@BubbleCloud }
                             val picture = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
                             if (picture != null) {
                                 AsyncImage(
@@ -973,7 +1066,21 @@ fun FrontendScreen(
                             }
                         }
                         // Everything else, in one quiet line along the top (not while moving between islands).
-                        if (!searching && query.isBlank() && !CloudSwap.moving.value && holding == null && launchAnim.value == 0f) QuietLine(
+                        // In a folder: its name along the top, in its colour, and how to get back out.
+                        if (inFolder != null && !searching && holding == null && launchAnim.value == 0f) Row(
+                            Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("FOLDER", style = SystemNameStyle.copy(color = Color(inFolder.color)))
+                            Spacer(Modifier.width(10.dp))
+                            Text(inFolder.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "B closes", color = Color(0xFF8A847A), fontSize = 13.sp,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { closeFolder() }.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                        else if (!searching && query.isBlank() && !CloudSwap.moving.value && holding == null && launchAnim.value == 0f) QuietLine(
                             onApps = false,
                             onSwitch = onOpenApps,
                             onSettings = onOpenLibrary,
@@ -1035,6 +1142,30 @@ fun FrontendScreen(
             androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(240), initialScale = 0.97f),
         exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
     ) { menuShown?.let { rom ->
+        // A folder's own page: open it, rename it, change its colour, or let it go.
+        folderOf(rom)?.let { f ->
+            val inside = gamesIn(f)
+            val first = inside.firstOrNull()
+            GameMenuPage(
+                title = f.name,
+                systemName = "Folder · " + (if (inside.size == 1) "1 game" else "${inside.size} games"),
+                systemColor = Color(f.color),
+                cover = remember(first?.id, artVersion) { first?.let { art.picture(it, GameArt.Kind.COVER) } },
+                hero = remember(first?.id, artVersion) { first?.let { art.picture(it, GameArt.Kind.HERO) } },
+                items = listOf(
+                    GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Open") { menuFor = null; openIt(f) },
+                    GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Rename", f.name) { menuFor = null; naming = NameJob(f.id, null, f.name) },
+                    GameMenuItem(androidx.compose.material.icons.Icons.Filled.Refresh, "Colour", com.nerfherder.walkthor.data.GameFolders.colorName(f.color)) { com.nerfherder.walkthor.data.GameFolders.nextColor(context, f.id) },
+                    GameMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, "Delete this folder", "Its games stay in your library") {
+                        menuFor = null
+                        com.nerfherder.walkthor.data.GameFolders.delete(context, f.id)
+                        Toast.makeText(context, "Folder deleted. Its games are still here.", Toast.LENGTH_SHORT).show()
+                    },
+                ),
+                onClose = { menuFor = null },
+            )
+            return@let
+        }
         val shortcut = rom.system == com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM
         val emulatorNow = remember(rom.id) { if (shortcut) null else com.nerfherder.walkthor.data.GameLaunch.emulatorName(context, rom) }
         val cover = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
@@ -1083,6 +1214,15 @@ fun FrontendScreen(
                 menuFor = null
                 com.nerfherder.walkthor.data.PinnedShortcuts.remove(context, rom.file)
             })
+            // Folders: into one (or a new one), or out of the one you're in.
+            val its = folders.filter { rom.id in it.games }
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Add, "Add to a folder", its.joinToString(", ") { it.name }.ifBlank { null }) { menuFor = null; folderPickFor = rom })
+            inFolder?.let { f ->
+                add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Take out of “${f.name}”", "It stays in your library") {
+                    menuFor = null
+                    com.nerfherder.walkthor.data.GameFolders.remove(context, f.id, rom.id)
+                })
+            }
             add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {
                 menuFor = null
                 GamePlays.setHidden(context, rom, true)
@@ -1097,6 +1237,69 @@ fun FrontendScreen(
             onClose = { menuFor = null },
         )
     } }
+    // Which folders a game is in: tap one to put it in (or take it out), or make a new one.
+    folderPickFor?.let { rom ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { folderPickFor = null },
+            confirmButton = { FocusTextButton(onClick = { folderPickFor = null }) { Text("Done") } },
+            title = { Text("Add ${rom.title} to") },
+            text = {
+                Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    FocusTextButton(onClick = {
+                        folderPickFor = null
+                        naming = NameJob(null, rom.id, com.nerfherder.walkthor.data.GameFolders.suggestName(listOf(rom.title)))
+                    }) { Text("+  New folder…") }
+                    folders.forEach { f ->
+                        val inIt = rom.id in f.games
+                        FocusTextButton(onClick = {
+                            if (inIt) com.nerfherder.walkthor.data.GameFolders.remove(context, f.id, rom.id) else com.nerfherder.walkthor.data.GameFolders.add(context, f.id, rom.id)
+                        }) {
+                            Box(Modifier.size(12.dp).background(Color(f.color), androidx.compose.foundation.shape.CircleShape))
+                            Spacer(Modifier.width(10.dp))
+                            Text((if (inIt) "✓ " else "") + f.name)
+                        }
+                    }
+                }
+            },
+        )
+    }
+    // Naming a folder, on WalkThor's keyboard (a name is suggested from the game's title).
+    naming?.let { job ->
+        var text by remember(job) { mutableStateOf(job.text) }
+        androidx.activity.compose.BackHandler { naming = null }
+        fun done() {
+            naming = null
+            if (job.folderId != null) com.nerfherder.walkthor.data.GameFolders.rename(context, job.folderId, text)
+            else {
+                val f = com.nerfherder.walkthor.data.GameFolders.create(context, text, listOfNotNull(job.romId))
+                com.nerfherder.walkthor.data.Haptics.play(context, com.nerfherder.walkthor.data.Haptics.Kind.LAND_DISC)
+                // Land on the new folder (folders come first).
+                if (openFolder == null) selectedId = "${com.nerfherder.walkthor.data.GameFolders.SYSTEM}/${f.id}"
+            }
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)).clickable(enabled = false) {}) {
+            Column(
+                Modifier.align(Alignment.TopCenter).padding(top = 70.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(if (job.folderId != null) "RENAME THIS FOLDER" else "NAME THIS FOLDER", style = SystemNameStyle)
+                Text(
+                    text.ifEmpty { " " } + "▏", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 1, modifier = Modifier.padding(top = 10.dp),
+                )
+                if (job.folderId == null) Text(
+                    "Suggested from the title. Change it, then Done.",
+                    color = Color(0xFF8A847A), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            MiniKeyboard(
+                onType = { t -> if (text.length < 32) text += t },
+                onBack = { text = text.dropLast(1) },
+                onDone = { done() },
+                modifier = Modifier.align(Alignment.BottomCenter).height(212.dp),
+            )
+        }
+    }
     emulatorFor?.let { rom ->
         val options = remember(rom.id) { com.nerfherder.walkthor.data.GameLaunch.choices(context, rom.system) }
         val mine = remember(rom.id) { com.nerfherder.walkthor.data.GameLaunch.preferredFor(context, rom) }
@@ -1742,3 +1945,52 @@ private fun DetailPlaceholder(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * A folder's face, inside its outline: its first game's picture with how many are in it (a
+ * stack's top card), or, for a bubble, three little bubbles of its first games floating inside.
+ */
+@Composable
+private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: GameArt, artVersion: Any?) {
+    val context = LocalContext.current
+    @Composable
+    fun Pic(rom: Rom?, modifier: Modifier) {
+        val picture = remember(rom?.id, artVersion) { rom?.let { art.picture(it, GameArt.Kind.COVER) } }
+        if (picture != null) AsyncImage(
+            model = coil.request.ImageRequest.Builder(context).data(picture).crossfade(180).build(),
+            contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = modifier.background(BookColors.SurfaceHigh),
+        ) else Box(modifier.background(color.copy(alpha = 0.25f)))
+    }
+    if (round) {
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.radialGradient(
+                0f to Color.White.copy(alpha = 0.08f), 0.7f to Color(0xFF141218), 1f to Color(0xFF101014),
+            )),
+        ) {
+            val d = maxWidth
+            listOf(Triple(-0.17f, -0.13f, 0.38f), Triple(0.19f, -0.10f, 0.33f), Triple(0f, 0.20f, 0.36f)).forEachIndexed { k, (x, y, sz) ->
+                val g = games.getOrNull(k)
+                Box(
+                    Modifier.align(Alignment.Center).offset(d * x, d * y).size(d * sz)
+                        .border(2.dp, color, androidx.compose.foundation.shape.CircleShape).padding(2.5.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape),
+                ) { Pic(g, Modifier.fillMaxSize()) }
+            }
+        }
+        return
+    }
+    Box(Modifier.fillMaxSize()) {
+        val first = games.firstOrNull()
+        if (first != null) Pic(first, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().background(color.copy(alpha = 0.18f)))
+        // How many, in a little round badge in the folder's colour.
+        Box(
+            Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp)
+                .background(color, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center,
+        ) { Text("${games.size}", color = Color(0xFF15110A), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+    }
+}
+
+/** Naming a folder: a new one with [romId] in it, or renaming [folderId]; [text] to start from. */
+private data class NameJob(val folderId: String?, val romId: String?, val text: String)

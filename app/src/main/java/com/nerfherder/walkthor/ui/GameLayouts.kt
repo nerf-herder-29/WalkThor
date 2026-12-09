@@ -1,5 +1,7 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.rotate
 import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -156,7 +158,43 @@ class GameFacts(
     val color: (Int) -> Color? = { null },
     /** Whether the outline carries the system's name (games); apps have a plain ring, as in the bubbles. */
     val named: Boolean = true,
+    /** Whether it's a folder (drawn as a stack). */
+    val stack: (Int) -> Boolean = { false },
 )
+
+/** How a folder's stack fans out behind its top picture. */
+enum class StackKind { FAN, SIDE, ROUND }
+
+/**
+ * A folder: two more pictures' edges behind this one, in [color], so it reads as a little stack
+ * (fanned for covers, stepped to the left for a list row, offset discs for round ones).
+ */
+fun Modifier.stackBehind(on: Boolean, color: Color?, corner: androidx.compose.ui.unit.Dp, kind: StackKind = StackKind.FAN): Modifier =
+    if (!on) this else drawBehind {
+        val c = color ?: Color(0xFFE8A33A)
+        val fill = Color(0xFF1A181E)
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx())
+        val r = androidx.compose.ui.geometry.CornerRadius(corner.toPx() + 6.dp.toPx())
+        fun card(dx: Float, dy: Float, deg: Float, a: Float) {
+            translate(dx, dy) {
+                rotate(deg, pivot = center) {
+                    drawRoundRect(fill.copy(alpha = a), cornerRadius = r)
+                    drawRoundRect(c.copy(alpha = a), cornerRadius = r, style = st)
+                }
+            }
+        }
+        when (kind) {
+            StackKind.FAN -> { card(7.dp.toPx(), 2.dp.toPx(), 7f, 0.8f); card(-6.dp.toPx(), 1.dp.toPx(), -6f, 0.9f) }
+            StackKind.SIDE -> { card(-12.dp.toPx(), 0f, 0f, 0.6f); card(-6.dp.toPx(), 0f, 0f, 0.85f) }
+            StackKind.ROUND -> {
+                val rad = size.minDimension / 2f
+                listOf(Triple(11.dp.toPx(), -7.dp.toPx(), 0.55f), Triple(5.5.dp.toPx(), -3.5.dp.toPx(), 0.8f)).forEach { (dx, dy, a) ->
+                    drawCircle(fill.copy(alpha = a), rad, center + androidx.compose.ui.geometry.Offset(dx, dy))
+                    drawCircle(c.copy(alpha = a), rad, center + androidx.compose.ui.geometry.Offset(dx, dy), style = st)
+                }
+            }
+        }
+    }
 
 /**
  * A game's picture in the bubbles' outline, made to [shape]'s corners: the system's colour round
@@ -344,7 +382,7 @@ fun GameLayout(
                         ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize()) { item(i) } }
                         SystemFrame(
                             facts.color(i), facts.system(i).takeIf { facts.named }, 10.dp, false, ring,
-                            Modifier.place(false).tap(i), labelSize = 9.dp, stroke = 3.dp, lifted = isSel,
+                            Modifier.place(false).stackBehind(facts.stack(i), facts.color(i), 10.dp).tap(i), labelSize = 9.dp, stroke = 3.dp, lifted = isSel,
                         ) { item(i) }
                     }
                     // The one you're on: its name (and time played) along the bottom, as in the Grid.
@@ -379,7 +417,8 @@ fun GameLayout(
                             // Squares with gently rounded corners, in the bubbles' outline.
                             SystemFrame(
                                 facts.color(i), facts.system(i).takeIf { facts.named }, 8.dp, false, ring,
-                                Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = lift; scaleY = lift }.tap(i),
+                                Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = lift; scaleY = lift }
+                                    .stackBehind(facts.stack(i), facts.color(i), 8.dp).tap(i),
                                 labelSize = if (rows >= 4) 6.5.dp else 7.5.dp, lifted = isSel,
                             ) { item(i) }
                         }
@@ -407,7 +446,7 @@ fun GameLayout(
                                     .tap(i, gloss = false).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp), stroke = 2.dp) { item(i) }
+                                SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp).stackBehind(facts.stack(i), facts.color(i), 9.dp, StackKind.SIDE), stroke = 2.dp) { item(i) }
                                 Spacer(Modifier.width(16.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
@@ -482,6 +521,7 @@ fun GameLayout(
                             facts.color(i), null, big / 2f - inset, false, ring,
                             Modifier.offset(x - big / 2f, y - big / 2f).size(big)
                                 .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
+                                .stackBehind(facts.stack(i), facts.color(i), 0.dp, StackKind.ROUND)
                                 .tap(i, light = false, gloss = true, round = true),
                             lifted = i == selected,
                         ) { item(i) }
