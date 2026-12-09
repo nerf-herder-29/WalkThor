@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -282,107 +283,94 @@ fun StatsScreen(
     val usualHours = preview?.fullChargeHours
         ?: PlayStats.usualWatts(context, game.title)?.let { StatsReader.fullChargeHours(context, it) }
 
-    Column(Modifier.fillMaxSize().background(backdropOr(BookColors.Ink))) {
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
         topBar?.invoke()
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = if (compact) 8.dp else 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+        Row(
+            Modifier.weight(1f).fillMaxWidth()
+                .padding(start = 30.dp, end = 30.dp, top = if (compact) 8.dp else 18.dp),
         ) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FpsPanel(
-                    fps = fps,
-                    capturing = capturing,
-                    onMainDisplay = onMainDisplay,
-                    error = error,
-                    onStart = onStartCapture,
-                    compact = compact,
-                    modifier = Modifier.weight(1.15f).fillMaxHeight(),
+            FpsPanel(
+                fps = fps,
+                capturing = capturing,
+                onMainDisplay = onMainDisplay,
+                error = error,
+                onStart = onStartCapture,
+                compact = compact,
+                modifier = Modifier.weight(0.53f).fillMaxHeight(),
+            )
+            Box(Modifier.padding(horizontal = if (compact) 16.dp else 24.dp).width(1.dp).fillMaxHeight().background(StatRule))
+            // The rest as a list: a label, its number, a line under it, and a thin bar only where
+            // "how full" means something (heat and memory).
+            Column(Modifier.weight(0.47f).fillMaxHeight()) {
+                StatRow(
+                    "Battery",
+                    when {
+                        s?.charging == true -> "Charging"
+                        watts != null -> "%.1f".format(watts)
+                        else -> "\u2014"
+                    },
+                    if (s?.charging != true && watts != null) "W" else "",
+                    when {
+                        s?.charging == true -> "plugged in"
+                        minutesLeft != null -> "${hoursMinutes(minutesLeft)} left"
+                        else -> "power use"
+                    },
+                    meter = null, compact = compact,
                 )
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatTile(
-                            "Battery",
-                            when {
-                                s?.charging == true -> "Charging"
-                                watts != null -> "%.1f".format(watts)
-                                else -> "—"
-                            },
-                            if (s?.charging != true && watts != null) "W" else "",
-                            when {
-                                s?.charging == true -> "plugged in"
-                                minutesLeft != null -> "${hoursMinutes(minutesLeft)} left"
-                                else -> "power use"
-                            },
-                            meter = null,
-                            compact = compact,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                        // The CPU's temperature, with the GPU's and the fan under it, where the device
-                        // shows them; otherwise Android's heat level and the battery's temperature.
-                        val cpuT = s?.cpuTempC
-                        StatTile(
-                            "Heat",
-                            cpuT?.let { "%.0f".format(it) } ?: s?.heatWord ?: "—",
-                            if (cpuT != null) "°C CPU" else "",
-                            if (cpuT != null) listOfNotNull(
-                                s.gpuTempC?.let { "GPU %.0f°C".format(it) },
-                                s.fanPct?.let { if (it == 0) "fan off" else "fan $it%" },
-                            ).joinToString(" · ").ifEmpty { s.batteryTempC?.let { "battery %.0f°C".format(it) } ?: "" }
-                            else s?.batteryTempC?.let { "battery %.0f°C".format(it) } ?: "",
-                            meter = s?.heatFraction,
-                            compact = compact,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatTile(
-                            "Memory",
-                            s?.let { "%.1f".format(it.memFree / 1e9) } ?: "—",
-                            if (s != null) "GB" else "",
-                            s?.let { "free of %.0f".format(it.memTotal / 1e9) + if (compact) "" else " GB" } ?: "",
-                            meter = s?.takeIf { it.memTotal > 0 }?.let { 1f - it.memFree.toFloat() / it.memTotal },
-                            compact = compact,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                        StatTile(
-                            "CPU",
-                            s?.cpuGhz?.let { "%.2f".format(it) } ?: "—",
-                            if (s?.cpuGhz != null) "GHz" else "",
-                            when {
-                                s != null && s.cpuGhz == null -> "not shown on this device"
-                                // The underclock's on: its limit too, to see it's holding.
-                                s?.cpuLimitGhz != null -> "fastest core · limit %.2f (%s)".format(s.cpuLimitGhz, s.cpuLimitLevel)
-                                else -> "fastest core"
-                            },
-                            meter = null,
-                            compact = compact,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
-                }
-            }
-            // How long this game usually lasts on a charge, then play time, the time and battery.
-            val lasts = usualHours?.let {
-                if (compact) "Lasts ~${hoursMinutes((it * 60).roundToInt())} on a charge"
-                else "${displayTitle(game.title)} usually lasts about ${hoursMinutes((it * 60).roundToInt())} on a full charge"
-            } ?: if (compact) "Learning battery life" else "Learning how long ${displayTitle(game.title)} lasts on a charge"
-            Row(
-                Modifier.fillMaxWidth().height(if (compact) 36.dp else 44.dp).padding(start = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    lasts,
-                    color = BookColors.Text.copy(alpha = 0.85f),
-                    fontSize = if (compact) 11.sp else 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                // The CPU's temperature, with the GPU's and the fan under it, where the device
+                // shows them; otherwise Android's heat level and the battery's temperature.
+                val cpuT = s?.cpuTempC
+                StatRow(
+                    "Heat",
+                    cpuT?.let { "%.0f".format(it) } ?: s?.heatWord ?: "\u2014",
+                    if (cpuT != null) "\u00B0C" else "",
+                    if (cpuT != null) listOfNotNull(
+                        s.gpuTempC?.let { "GPU %.0f\u00B0C".format(it) },
+                        s.fanPct?.let { if (it == 0) "fan off" else "fan $it%" },
+                    ).joinToString(" \u00B7 ").ifEmpty { s.batteryTempC?.let { "battery %.0f\u00B0C".format(it) } ?: "" }
+                    else s?.batteryTempC?.let { "battery %.0f\u00B0C".format(it) } ?: "",
+                    meter = s?.heatFraction, meterColor = frontAccent(), compact = compact,
                 )
-                StatusClock(Modifier.padding(start = 8.dp, end = 10.dp))
+                StatRow(
+                    "Memory",
+                    s?.let { "%.1f".format(it.memFree / 1e9) } ?: "\u2014",
+                    if (s != null) "GB free" else "",
+                    s?.let { "of %.0f GB".format(it.memTotal / 1e9) } ?: "",
+                    meter = s?.takeIf { it.memTotal > 0 }?.let { 1f - it.memFree.toFloat() / it.memTotal }, compact = compact,
+                )
+                StatRow(
+                    "CPU",
+                    s?.cpuGhz?.let { "%.2f".format(it) } ?: "\u2014",
+                    if (s?.cpuGhz != null) "GHz" else "",
+                    when {
+                        s != null && s.cpuGhz == null -> "not shown on this device"
+                        // The underclock's on: its limit too, to see it's holding.
+                        s?.cpuLimitGhz != null -> "fastest core \u00B7 limit %.2f (%s)".format(s.cpuLimitGhz, s.cpuLimitLevel)
+                        else -> "fastest core"
+                    },
+                    meter = null, compact = compact, last = true,
+                )
             }
         }
+        // How long this game usually lasts on a charge.
+        val lasts = usualHours?.let {
+            if (compact) "Lasts ~${hoursMinutes((it * 60).roundToInt())} on a charge"
+            else "${displayTitle(game.title)} usually lasts about ${hoursMinutes((it * 60).roundToInt())} on a full charge"
+        } ?: if (compact) "Learning battery life" else "Learning how long ${displayTitle(game.title)} lasts on a charge"
+        Text(
+            lasts,
+            color = StatMuted,
+            fontSize = if (compact) 11.sp else 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 8.dp, bottom = if (compact) 10.dp else 22.dp),
+        )
     }
 }
+
+private val StatMuted = Color(0xFF8A847A)
+private val StatRule = Color(0xFF1E1C21)
+private val NumberStyle = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontFeatureSettings = "tnum")
 
 @Composable
 private fun FpsPanel(
@@ -394,13 +382,13 @@ private fun FpsPanel(
     compact: Boolean,
     modifier: Modifier,
 ) {
-    Column(modifier.padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 12.dp)) {
-        Text("Top screen", style = EyebrowStyle.copy(color = Color.White.copy(alpha = 0.6f)))
+    Column(modifier) {
+        DrawerHeading("Top screen \u00B7 last minute")
         when {
-            onMainDisplay -> PanelNote("WalkThor is on the main screen, so there's no other screen to measure.")
+            onMainDisplay -> PanelNote("WalkThor is on the main screen, so there\u2019s no other screen to measure.")
             !capturing -> {
                 PanelNote(
-                    error ?: "The FPS meter counts how often the top screen changes, using Android's screen capture " +
+                    error ?: "The FPS meter counts how often the top screen changes, using Android\u2019s screen capture " +
                         "(the same as Mirror). Nothing is recorded or saved."
                 )
                 Spacer(Modifier.height(10.dp))
@@ -412,32 +400,35 @@ private fun FpsPanel(
             }
             else -> {
                 val now = fps.lastOrNull()
-                Row(verticalAlignment = Alignment.Bottom) {
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = if (compact) 2.dp else 6.dp)) {
                     Text(
-                        rollingNumber(now)?.toString() ?: "—",
+                        rollingNumber(now)?.toString() ?: "\u2014",
                         color = BookColors.Text,
-                        fontWeight = FontWeight.Medium,
-                        style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontFeatureSettings = "tnum"),
-                        fontSize = if (compact) 52.sp else 84.sp,
-                        lineHeight = if (compact) 54.sp else 86.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        style = NumberStyle,
+                        fontSize = if (compact) 56.sp else 96.sp,
+                        lineHeight = if (compact) 58.sp else 98.sp,
+                        maxLines = 1, softWrap = false,
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         "FPS",
-                        color = BookColors.Text.copy(alpha = 0.75f),
+                        color = StatMuted,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = if (compact) 16.sp else 22.sp,
-                        modifier = Modifier.padding(bottom = if (compact) 8.dp else 14.dp),
+                        fontSize = if (compact) 14.sp else 17.sp,
+                        modifier = Modifier.padding(bottom = if (compact) 8.dp else 16.dp),
                     )
                 }
-                Text(
-                    if (fps.isEmpty()) "Measuring…"
-                    else "avg ${fps.average().roundToInt()}  ·  low ${fps.min()}  ·  last minute",
-                    color = Color.White.copy(alpha = 0.6f),
-                    fontSize = if (compact) 11.sp else 13.sp,
-                )
-                Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+                Spacer(Modifier.height(if (compact) 8.dp else 22.dp))
                 FpsGraph(fps, Modifier.weight(1f).fillMaxWidth())
+                Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), modifier = Modifier.padding(bottom = if (compact) 4.dp else 8.dp)) {
+                    if (fps.isEmpty()) DrawerHeading("Measuring\u2026")
+                    else {
+                        DrawerHeading("avg ${fps.average().roundToInt()}", color = BookColors.Text)
+                        DrawerHeading("low ${fps.min()}")
+                    }
+                }
             }
         }
     }
@@ -448,88 +439,71 @@ private fun PanelNote(text: String) {
     Text(text, color = BookColors.TextMuted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
 }
 
-/** The last minute of frame rates: a line over a soft fade, on a faint baseline. */
+/** The last minute of frame rates: a thin line, with the average as a dashed line behind it. */
 @Composable
 internal fun FpsGraph(fps: List<Int>, modifier: Modifier) {
     Canvas(modifier) {
-        val top = maxOf(60, fps.maxOrNull() ?: 60).toFloat()
-        // Just a faint baseline: the line itself does the talking.
-        drawLine(Color.White.copy(alpha = 0.12f), Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx())
         if (fps.size < 2) return@Canvas
+        // From a little under the lowest to just over the highest, so the dips read clearly.
+        val hi = maxOf(60, fps.max()).toFloat() + 2f
+        val lo = (minOf(fps.min(), 40) - 4).coerceAtLeast(0).toFloat()
+        fun y(v: Float) = size.height * (1f - ((v - lo) / (hi - lo)).coerceIn(0f, 1f))
+        val ay = y(fps.average().toFloat())
+        drawLine(
+            StatMuted, Offset(0f, ay), Offset(size.width, ay), 1.dp.toPx(),
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx())),
+        )
         val step = size.width / 59f
         val x0 = size.width - step * (fps.size - 1)
-        fun pt(i: Int) = Offset(x0 + step * i, size.height * (1f - (fps[i] / top).coerceIn(0f, 1f)))
-        val line = Path().apply { moveTo(pt(0).x, pt(0).y); for (i in 1 until fps.size) lineTo(pt(i).x, pt(i).y) }
-        val fill = Path().apply { addPath(line); lineTo(pt(fps.size - 1).x, size.height); lineTo(x0, size.height); close() }
-        val peak = (0 until fps.size).minOf { pt(it).y }
-        drawPath(
-            fill,
-            androidx.compose.ui.graphics.Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), startY = peak, endY = size.height,
-            ),
-        )
-        drawPath(line, Color(0xFFEDEDF2), style = Stroke(2.dp.toPx(), join = StrokeJoin.Round, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        val line = Path().apply {
+            moveTo(x0, y(fps[0].toFloat()))
+            for (i in 1 until fps.size) lineTo(x0 + step * i, y(fps[i].toFloat()))
+        }
+        drawPath(line, BookColors.Text, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round, cap = androidx.compose.ui.graphics.StrokeCap.Round))
     }
 }
 
+/** One line of the list: label left, number right, what it means under the number, then a rule. */
 @Composable
-private fun StatTile(
+private fun androidx.compose.foundation.layout.ColumnScope.StatRow(
     title: String,
     value: String,
     unit: String,
     sub: String,
     meter: Float?,
     compact: Boolean,
-    modifier: Modifier,
+    meterColor: Color = BookColors.Text,
+    last: Boolean = false,
 ) {
-    Column(modifier.padding(horizontal = 12.dp, vertical = if (compact) 6.dp else 10.dp)) {
-        Text(title, style = EyebrowStyle.copy(color = Color.White.copy(alpha = 0.6f), fontSize = if (compact) 10.sp else 12.sp))
-        Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
+    Column(
+        Modifier.weight(1f).fillMaxWidth().then(
+            if (last) Modifier else Modifier.drawBehind {
+                drawLine(StatRule, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx())
+            },
+        ),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            DrawerHeading(title)
+            Spacer(Modifier.weight(1f))
             Text(
-                value,
-                color = BookColors.Text,
-                fontWeight = FontWeight.SemiBold,
-                style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontFeatureSettings = "tnum"),
-                fontSize = if (compact) 16.sp else 24.sp,
-                lineHeight = if (compact) 18.sp else 28.sp,
-                maxLines = 1,
-                softWrap = false,
+                value, color = BookColors.Text, fontWeight = FontWeight.SemiBold, style = NumberStyle,
+                fontSize = if (compact) 18.sp else 26.sp, maxLines = 1, softWrap = false,
             )
-            if (unit.isNotEmpty()) {
-                Text(
-                    " $unit",
-                    color = BookColors.Text.copy(alpha = 0.75f),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = if (compact) 10.sp else 13.sp,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(bottom = if (compact) 2.dp else 3.dp),
-                )
-            }
+            if (unit.isNotEmpty()) Text(
+                " $unit", color = StatMuted, fontWeight = FontWeight.SemiBold, fontSize = if (compact) 10.sp else 12.sp,
+                maxLines = 1, softWrap = false, modifier = Modifier.padding(top = if (compact) 4.dp else 8.dp),
+            )
         }
-        Text(
-            sub,
-            color = BookColors.Text.copy(alpha = 0.7f),
-            fontSize = if (compact) 10.sp else 12.sp,
-            // Space Grotesk runs a little wide: tighten it on a crowded screen so "2h 40m left" fits.
-            letterSpacing = if (compact) (-0.5).sp else 0.sp,
-            lineHeight = if (compact) 12.sp else 15.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+        if (sub.isNotEmpty()) Text(
+            sub, color = StatMuted, fontSize = if (compact) 10.sp else 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
         )
-        Spacer(Modifier.weight(1f))
-        if (meter != null) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(Color.Black)
-                    .border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(3.dp))
-            ) {
-                Box(Modifier.fillMaxWidth(meter.coerceIn(0.02f, 1f)).fillMaxHeight().background(Color(0xFFEDEDF2)))
-            }
+        if (meter != null) Box(
+            Modifier.padding(top = if (compact) 6.dp else 10.dp).fillMaxWidth().height(2.dp)
+                .clip(RoundedCornerShape(1.dp)).background(Color(0xFF26242A)),
+        ) {
+            Box(Modifier.fillMaxWidth(meter.coerceIn(0.02f, 1f)).fillMaxHeight().background(meterColor))
         }
     }
 }
