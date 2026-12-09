@@ -394,9 +394,7 @@ internal fun DrawerTab(
         topBar()
         // Room kept at the bottom for the swipe-up handle.
         Row(Modifier.weight(1f).fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 22.dp, bottom = 30.dp)) {
-            Column(Modifier.weight(0.5f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(30.dp)) {
-                LevelSliders(spacing = 30.dp)
-            }
+            LevelSliders(Modifier.weight(0.5f).fillMaxHeight().padding(top = 8.dp), spacing = 44.dp)
             Box(Modifier.padding(horizontal = 26.dp).width(1.dp).fillMaxHeight().background(Rule))
             Column(Modifier.weight(0.5f).fillMaxHeight()) {
                 val tint = systemColor ?: frontAccent()
@@ -414,7 +412,7 @@ internal fun DrawerTab(
                     DrawerRule()
                     GameSettingRow("Guide", guide ?: "None yet", onGuide)
                 }
-                Spacer(Modifier.height(34.dp))
+                Spacer(Modifier.height(48.dp))
                 FanChoice()
             }
         }
