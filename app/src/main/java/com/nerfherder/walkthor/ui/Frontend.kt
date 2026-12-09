@@ -1020,7 +1020,7 @@ fun FrontendScreen(
                             launchPiece = launchPiece,
                         ) { i ->
                             val rom = shown[i]
-                            folderOf(rom)?.let { f -> FolderFace(gamesIn(f), Color(f.color), round = false, art = art, artVersion = artVersion); return@GameLayout }
+                            folderOf(rom)?.let { f -> FolderFace(gamesIn(f), Color(f.color), round = false, art = art, artVersion = artVersion, badgeTop = layout == GamesLayout.WHEEL); return@GameLayout }
                             val picture = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
                             if (picture != null) {
                                 AsyncImage(
@@ -1951,7 +1951,7 @@ private fun DetailPlaceholder(modifier: Modifier = Modifier) {
  * stack's top card), or, for a bubble, three little bubbles of its first games floating inside.
  */
 @Composable
-private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: GameArt, artVersion: Any?) {
+private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: GameArt, artVersion: Any?, badgeTop: Boolean = false) {
     val context = LocalContext.current
     @Composable
     fun Pic(rom: Rom?, modifier: Modifier) {
@@ -1960,7 +1960,8 @@ private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: Game
             model = coil.request.ImageRequest.Builder(context).data(picture).crossfade(180).build(),
             contentDescription = null, contentScale = ContentScale.Crop,
             modifier = modifier.background(BookColors.SurfaceHigh),
-        ) else Box(modifier.background(color.copy(alpha = 0.25f)))
+        ) else if (rom != null) Box(modifier) { BubbleStandIn(rom.title, SystemColors.color(rom.system)) }
+        else Box(modifier.background(color.copy(alpha = 0.18f)))
     }
     if (round) {
         androidx.compose.foundation.layout.BoxWithConstraints(
@@ -1985,7 +1986,7 @@ private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: Game
         if (first != null) Pic(first, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().background(color.copy(alpha = 0.18f)))
         // How many, in a little round badge in the folder's colour.
         Box(
-            Modifier.align(Alignment.TopEnd).padding(5.dp).size(22.dp)
+            Modifier.align(if (badgeTop) Alignment.TopCenter else Alignment.TopEnd).padding(5.dp).size(22.dp)
                 .background(color, androidx.compose.foundation.shape.CircleShape),
             contentAlignment = Alignment.Center,
         ) { Text("${games.size}", color = Color(0xFF15110A), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }

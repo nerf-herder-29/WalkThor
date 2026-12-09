@@ -2,6 +2,7 @@ package com.nerfherder.walkthor.ui
 
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
 import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -184,7 +185,7 @@ fun Modifier.stackBehind(on: Boolean, color: Color?, corner: androidx.compose.ui
             }
         }
         when (kind) {
-            StackKind.FAN -> { card(7.dp.toPx(), 2.dp.toPx(), 7f, 0.8f); card(-6.dp.toPx(), 1.dp.toPx(), -6f, 0.9f) }
+            StackKind.FAN -> scale(0.96f, pivot = center) { card(6.dp.toPx(), 3.dp.toPx(), 5f, 0.8f); card(-5.dp.toPx(), 2.dp.toPx(), -4f, 0.9f) }
             StackKind.SIDE -> { card(-12.dp.toPx(), 0f, 0f, 0.6f); card(-6.dp.toPx(), 0f, 0f, 0.85f) }
             StackKind.ROUND -> {
                 val rad = size.minDimension / 2f
