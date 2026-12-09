@@ -383,7 +383,7 @@ private fun FpsPanel(
     modifier: Modifier,
 ) {
     Column(modifier) {
-        DrawerHeading("Top screen \u00B7 last minute")
+        DrawerHeading(if (compact) "Last minute" else "Top screen \u00B7 last minute")
         when {
             onMainDisplay -> PanelNote("WalkThor is on the main screen, so there\u2019s no other screen to measure.")
             !capturing -> {
