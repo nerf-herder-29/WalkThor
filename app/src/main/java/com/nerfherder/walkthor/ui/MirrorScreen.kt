@@ -450,7 +450,8 @@ private fun StartPanel(error: String?, onStart: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text(
                 "Show part of the game, like a minimap or a HUD, here on the bottom screen. Android asks " +
-                    "for permission each time. The picture stays on this device: nothing is recorded, saved or sent.",
+                    "for permission each time, unless you switch on Mirror without asking in Settings (General). " +
+                    "The picture stays on this device: nothing is recorded, saved or sent.",
                 color = BookColors.TextMuted,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,

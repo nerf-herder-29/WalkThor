@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -235,9 +237,10 @@ internal fun DockGlyph(kind: DockGlyphKind) {
 }
 
 /**
- * Over a game's tabs: a small handle at the bottom edge. Swipe up from it (or tap it) and a panel
- * slides up with your apps on the shelf; swipe it down, tap outside it or press back to put it
- * away. Opening an app puts it away too.
+ * Over a game's tabs: a small handle at the bottom edge. Swipe up from it (or tap it) and a plain
+ * black strip comes up with your pinned apps, named, and All apps and Close all as words; swipe it
+ * down, tap outside it or press back to put it away. Opening an app puts it away too. Drawn once
+ * and still (no glass, no reflections), so it costs nothing beside a game.
  */
 @Composable
 internal fun ShelfPullUp(
@@ -251,10 +254,10 @@ internal fun ShelfPullUp(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // 0 = put away, 1 = all the way up.
     val shown = remember { androidx.compose.animation.core.Animatable(if (startOpen) 1f else 0f) }
-    val panelH = 128.dp
+    val panelH = 150.dp
     val density = androidx.compose.ui.platform.LocalDensity.current
     val panelPx = with(density) { panelH.toPx() }
-    fun settle(open: Boolean) { scope.launch { shown.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(240)) } }
+    fun settle(open: Boolean) { scope.launch { shown.animateTo(if (open) 1f else 0f, androidx.compose.animation.core.tween(220)) } }
     androidx.activity.compose.BackHandler(enabled = shown.value > 0f) { settle(false) }
     val drag = Modifier.pointerInput(Unit) {
         detectVerticalDragGestures(
@@ -267,7 +270,7 @@ internal fun ShelfPullUp(
     }
     Box(modifier.fillMaxSize()) {
         if (shown.value > 0f) {
-            // Dims what's behind; a tap there puts the panel away.
+            // Dims what's behind; a tap there puts the strip away.
             Box(
                 Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Color.Black.copy(alpha = 0.55f))
                     .clickable(
@@ -275,27 +278,24 @@ internal fun ShelfPullUp(
                         indication = null,
                     ) { settle(false) },
             )
-            Column(
+            Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(panelH)
                     .graphicsLayer { translationY = panelPx * (1f - shown.value) }
-                    .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xF216131A), Color(0xFA0D0B0E))))
+                    .background(Color.Black)
                     .then(drag)
                     .clickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null,
                     ) {},
-                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.padding(top = 8.dp).width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.25f)))
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    AppShelf(
-                        preview = preview,
-                        onOpenApp = { pkg -> scope.launch { shown.snapTo(0f) }; onOpenApp(pkg) },
-                        tools = listOf(ShelfTool("All apps", DockGlyphKind.GRID) { scope.launch { shown.snapTo(0f) }; onAllApps() }),
-                        emptyText = "Press and hold an app in Apps to pin it here.",
-                    )
-                }
+                // The hairline along its top.
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF232126)))
+                PinnedStrip(
+                    preview = preview,
+                    onOpenApp = { pkg -> scope.launch { shown.snapTo(0f) }; onOpenApp(pkg) },
+                    onAllApps = { scope.launch { shown.snapTo(0f) }; onAllApps() },
+                    modifier = Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 18.dp),
+                )
             }
         }
         if (shown.value < 1f) {
@@ -311,6 +311,91 @@ internal fun ShelfPullUp(
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.width(44.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f)))
+            }
+        }
+    }
+}
+
+/** The strip's insides: PINNED, ALL APPS and CLOSE ALL along the top, then your apps with their names. */
+@Composable
+private fun PinnedStrip(preview: List<InstalledApp>?, onOpenApp: (String) -> Unit, onAllApps: () -> Unit, modifier: Modifier) {
+    val context = LocalContext.current
+    val accent = frontAccent()
+    LaunchedEffect(Unit) {
+        if (preview == null) {
+            AppCatalog.loadPins(context)
+            if (AppCatalog.apps.value == null) {
+                // During a game, only the pinned apps' icons (not every app's at once).
+                if (com.nerfherder.walkthor.gameInFront()) AppCatalog.loadPinnedOnly(context) else AppCatalog.refresh(context)
+            }
+        }
+    }
+    val loaded by AppCatalog.apps.collectAsState()
+    val pinnedOnly by AppCatalog.pinnedOnly.collectAsState()
+    val pins by AppCatalog.pinned.collectAsState()
+    val apps = remember(loaded, pinnedOnly, pins, preview) {
+        preview ?: run {
+            val byPkg = loaded?.associateBy { it.packageName } ?: pinnedOnly
+            pins.mapNotNull { byPkg[it] }
+        }
+    }
+    // Close all asks first, right here.
+    var asking by remember { androidx.compose.runtime.mutableStateOf(false) }
+    LaunchedEffect(asking) { if (asking) { kotlinx.coroutines.delay(8_000); asking = false } }
+    val word = SystemNameStyle.copy(fontSize = 11.sp, letterSpacing = 1.6.sp)
+    @Composable
+    fun Word(text: String, bright: Boolean = true, onClick: () -> Unit) {
+        var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
+        Text(
+            text.uppercase(), style = word.copy(color = if (bright) BookColors.Text else Color(0xFF8A847A)), maxLines = 1,
+            modifier = Modifier.bracketed(focused, accent, 6.dp, 2.dp).onFocusChanged { focused = it.isFocused }
+                .clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
+        )
+    }
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (asking) "CLOSE EVERY OPEN APP, THE GAME INCLUDED?" else "PINNED", style = word.copy(color = Color(0xFF8A847A)), maxLines = 1)
+            Spacer(Modifier.weight(1f))
+            if (asking) {
+                Word("Cancel", bright = false) { asking = false }
+                Spacer(Modifier.width(14.dp))
+                Word("Close all") { asking = false; com.nerfherder.walkthor.CloseApps.closeAllFromButton(context, ask = false) }
+            } else {
+                Word("All apps \u203A") { onAllApps() }
+                Spacer(Modifier.width(14.dp))
+                Word("Close all") { asking = true }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        if (apps.isEmpty()) {
+            Text(
+                if (loaded == null && pinnedOnly.isEmpty() && preview == null) "Loading\u2026" else "Pin apps in the WalkThor drawer to have them here.",
+                color = Color(0xFF8A847A), fontSize = 13.sp,
+            )
+        } else Row(
+            Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            apps.forEach { app ->
+                var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
+                Column(
+                    Modifier.width(62.dp).clip(RoundedCornerShape(10.dp)).onFocusChanged { focused = it.isFocused }
+                        .clickable { onOpenApp(app.packageName) }
+                        .semantics(mergeDescendants = true) { contentDescription = app.label },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.padding(top = 6.dp).size(42.dp).bracketed(focused, accent, 11.dp, 4.dp)) {
+                        if (app.icon != null) androidx.compose.foundation.Image(app.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
+                        else Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(10.dp)))
+                    }
+                    Text(
+                        app.label, color = if (focused) BookColors.Text else Color(0xFF8A847A), fontSize = 11.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                    )
+                }
             }
         }
     }

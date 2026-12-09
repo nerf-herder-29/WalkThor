@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * "Mirror": shows a part of the top screen (a minimap, a HUD, a quest tracker) live on the
- * bottom screen, using Android's screen capture. Android asks permission each time it starts.
+ * bottom screen, using Android's screen capture. Android asks permission each time it starts,
+ * unless you've agreed once for good in Settings (see [agreedForGood]).
  * Frames stay in memory just long enough to draw; nothing is saved or sent anywhere.
  *
  * Android only allows screen capture from a foreground service, so [MirrorService] holds the
@@ -76,6 +77,26 @@ object Mirror {
 
     fun setSelected(context: Context, game: String, index: Int) {
         prefs(context).edit().putInt(key(game) + "#sel", index).apply()
+    }
+
+    /**
+     * Whether Android's screen-capture question is answered for good: switched on in Settings
+     * (General), it lets Android skip its prompt so Mirror starts straight away in a game.
+     */
+    fun agreedForGood(context: Context): Boolean = runCatching {
+        val ops = context.getSystemService(android.app.AppOpsManager::class.java)
+        ops.unsafeCheckOpNoThrow("android:project_media", android.os.Process.myUid(), context.packageName) == android.app.AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
+
+    /**
+     * Agrees to screen capture for good (or takes that back) through the Thor's system helper, the
+     * same answer Android's own prompt would give, kept. True if it took. Not on the main thread.
+     */
+    fun setAgreedForGood(context: Context, on: Boolean): Boolean {
+        val pkg = context.packageName
+        if (!pkg.matches(Regex("[A-Za-z0-9_.]+"))) return false
+        AynSystem.shell("appops set $pkg PROJECT_MEDIA ${if (on) "allow" else "default"}") ?: return false
+        return agreedForGood(context) == on
     }
 
     /** Starts the capture session with the permission Android just granted. */

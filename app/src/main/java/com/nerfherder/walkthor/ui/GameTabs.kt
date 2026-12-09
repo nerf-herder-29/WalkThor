@@ -81,7 +81,7 @@ enum class GameTab(val label: String, val shortLabel: String = label) {
          * The tabs along the top during a game. (Controls, Shots, Captions, Light & Sound and Apps
          * are put away for now: the Drawer tab covers the levels, the fan and your apps.)
          */
-        val SHOWN = listOf(HOME, DRAWER, ALL, GUIDE, MIRROR, STATS)
+        val SHOWN = listOf(HOME, DRAWER, GUIDE, MIRROR, STATS)
         /** [t] if it's one of the tabs shown, else null (an older saved choice). */
         fun shownOrNull(t: GameTab?) = t?.takeIf { it in SHOWN }
     }

@@ -463,10 +463,25 @@ private fun SettingsScreen(
                     var lightsOn by remember { mutableStateOf(com.nerfherder.walkthor.StickLights.isOn(context)) }
                     SettingSwitch(
                         "Stick lights",
-                        if (hasLights) "The lights around the sticks. Their colour and brightness are in Light & Sound"
+                        if (hasLights) "The lights around the sticks. Their colour and brightness are in the drawer"
                         else "This device's stick lights can't be reached",
                         checked = lightsOn && hasLights,
                     ) { if (hasLights) { lightsOn = it; com.nerfherder.walkthor.StickLights.setOn(context, it) } }
+                    val mirrorScope = androidx.compose.runtime.rememberCoroutineScope()
+                    var mirrorAgreed by remember { mutableStateOf(com.nerfherder.walkthor.Mirror.agreedForGood(context)) }
+                    SettingSwitch(
+                        "Mirror without asking",
+                        "Agree to Android\u2019s screen capture once, here, so Mirror starts straight away in games instead of asking every time. Needs Force SELinux off in AYN\u2019s settings",
+                        checked = mirrorAgreed,
+                    ) { want ->
+                        mirrorScope.launch {
+                            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.Mirror.setAgreedForGood(context, want) }
+                            mirrorAgreed = com.nerfherder.walkthor.Mirror.agreedForGood(context)
+                            if (!ok) android.widget.Toast.makeText(
+                                context, "Couldn\u2019t change that: AYN\u2019s system helper didn\u2019t answer (is Force SELinux on?)", android.widget.Toast.LENGTH_LONG,
+                            ).show()
+                        }
+                    }
                 }
                 SettingsGroup("If Android closes WalkThor") {
                     var reopen by remember { mutableStateOf(com.nerfherder.walkthor.Revive.enabled(context)) }

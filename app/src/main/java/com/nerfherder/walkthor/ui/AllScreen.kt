@@ -220,7 +220,7 @@ fun AllScreen(
                     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 4.dp)) {
                         LevelSliders(spacing = 6.dp, compact = true)
                         Spacer(Modifier.height(8.dp))
-                        ThorChoices(spacing = 6.dp, fontSize = 13)
+                        FanChoice(fontSize = 13)
                     }
                 }
                 GameTab.FACE -> Panel("Controls", compact, m) { FacePanel(game, preview != null) }

@@ -99,18 +99,14 @@ private fun BigSlider(label: String, value: String, fraction: Float, fill: Color
  * Kept up to date with changes made elsewhere (AYN's drawer, the volume buttons).
  */
 @Composable
-internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp, compact: Boolean = false) {
+internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp, compact: Boolean = false, withLights: Boolean = !compact) {
     val context = LocalContext.current
-    val lightsHere = remember { StickLights.available() }
     var target by remember { mutableStateOf(ScreenControls.target(context)) }
     var canTop by remember { mutableStateOf(ScreenControls.canSetTop(context)) }
     var top by remember { mutableFloatStateOf(ScreenControls.top(context)) }
     var bottom by remember { mutableFloatStateOf(1f) }
     var volume by remember { mutableFloatStateOf(ScreenControls.volume(context)) }
     var dragging by remember { mutableStateOf(false) }
-    var color by remember { mutableIntStateOf(StickLights.color(context)) }
-    var lights by remember { mutableFloatStateOf(StickLights.level(context)) }
-    val follow = remember { StickLights.followsScreens(context) }
     DisposableEffect(Unit) {
         com.nerfherder.walkthor.AynSystem.liveStart(context)
         onDispose { com.nerfherder.walkthor.AynSystem.liveStop() }
@@ -122,7 +118,6 @@ internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp, co
                 canTop = ScreenControls.canSetTop(context)
                 top = ScreenControls.top(context)
                 volume = ScreenControls.volume(context)
-                if (follow) lights = StickLights.level(context)
             }
             delay(1_500)
         }
@@ -144,7 +139,6 @@ internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp, co
                     ScreenControls.Target.BOTTOM -> { bottom = v; ScreenControls.setBottom(context, v) }
                     ScreenControls.Target.BOTH -> { top = v; bottom = v; ScreenControls.setTop(context, v); ScreenControls.setBottom(context, v) }
                 }
-                if (follow && target != ScreenControls.Target.BOTTOM) lights = v
             },
             extra = if (compact) ({}) else ({
                 // Which screen it changes: top, bottom or both.
@@ -163,26 +157,54 @@ internal fun LevelSliders(modifier: Modifier = Modifier, spacing: Dp = 14.dp, co
             }),
         )
         BigSlider("Volume", "${(volume * 100).roundToInt()}", volume, BookColors.Text, { dragging = it }, onChange = { v -> volume = v; ScreenControls.setVolume(context, v) })
-        if (lightsHere && !compact) {
-            val lightColor = if (color == 0) Color.White.copy(alpha = 0.3f) else Color(StickLights.swatch(color))
-            if (color != 0 && !follow) BigSlider(
-                "Stick lights", "${(lights * 100).roundToInt()}", lights, lightColor, {},
-                onChange = { v -> lights = v; StickLights.setLevel(context, v) },
-            ) else Column {
-                DrawerHeading("Stick lights")
-                Text(if (color == 0) "Off" else "Following the screens", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
-            }
-            // Their colour.
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                StickLights.COLORS.forEach { c ->
-                    val on = c == color
-                    Box(
-                        Modifier.size(18.dp).clip(CircleShape)
-                            .background(if (c == 0) Color.Transparent else Color(StickLights.swatch(c)))
-                            .border(if (on) 2.dp else 1.dp, if (on) BookColors.Text else Color.White.copy(alpha = 0.25f), CircleShape)
-                            .clickable { color = c; StickLights.setColor(context, c) },
-                    )
-                }
+        if (withLights) StickLightControls()
+    }
+}
+
+/**
+ * The stick lights: their brightness (or a word when they're off or following the screens) and
+ * a row of colours, the last one "off" (a ring with a line through it).
+ */
+@Composable
+internal fun StickLightControls(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    if (!remember { StickLights.available() }) return
+    var color by remember { mutableIntStateOf(StickLights.color(context)) }
+    var lights by remember { mutableFloatStateOf(StickLights.level(context)) }
+    val follow = remember { StickLights.followsScreens(context) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_500)
+            color = StickLights.color(context)
+            if (follow) lights = StickLights.level(context)
+        }
+    }
+    Column(modifier) {
+        val lightColor = if (color == 0) Color.White.copy(alpha = 0.3f) else Color(StickLights.swatch(color))
+        if (color != 0 && !follow) BigSlider(
+            "Stick lights", "${(lights * 100).roundToInt()}", lights, lightColor, {},
+            onChange = { v -> lights = v; StickLights.setLevel(context, v) },
+        ) else Column {
+            DrawerHeading("Stick lights")
+            Text(if (color == 0) "Off" else "Following the screens", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+        // Their colour: spread across the width, so all of them (off included) always fit.
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            StickLights.COLORS.forEach { c ->
+                val on = c == color
+                val ring = if (on) BookColors.Text else Color.White.copy(alpha = if (c == 0) 0.45f else 0.25f)
+                Box(
+                    Modifier.size(17.dp).clip(CircleShape)
+                        .background(if (c == 0) Color.Transparent else Color(StickLights.swatch(c)))
+                        .border(if (on) 2.dp else 1.dp, ring, CircleShape)
+                        .then(
+                            if (c == 0) Modifier.drawBehind {
+                                val i = size.width * 0.22f
+                                drawLine(ring, androidx.compose.ui.geometry.Offset(size.width - i, i), androidx.compose.ui.geometry.Offset(i, size.height - i), 1.5.dp.toPx())
+                            } else Modifier,
+                        )
+                        .clickable { color = c; StickLights.setColor(context, c) },
+                )
             }
         }
     }
@@ -194,7 +216,7 @@ private fun WordChoice(label: String, options: List<String>, selected: Int, onPi
     val accent = frontAccent()
     Column {
         DrawerHeading(label)
-        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.padding(top = 8.dp).offset(x = (-7).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEachIndexed { i, o ->
                 val on = i == selected
                 Text(
@@ -209,27 +231,23 @@ private fun WordChoice(label: String, options: List<String>, selected: Int, onPi
 }
 
 /**
- * The Thor's fan and its real button layout (which way round A/B and X/Y are, for every game).
- * Hidden where the Thor's system helper can't be reached. (AYN's performance mode isn't here:
- * WalkThor's own performance settings look after that.)
+ * The Thor's fan. Hidden where the Thor's system helper can't be reached. (AYN's performance
+ * mode isn't here: WalkThor's own performance settings look after that. Which way round the real
+ * buttons are stays in AYN's settings.)
  */
 @Composable
-internal fun ThorChoices(modifier: Modifier = Modifier, spacing: Dp = 16.dp, fontSize: Int = 15) {
+internal fun FanChoice(modifier: Modifier = Modifier, fontSize: Int = 15) {
     val context = LocalContext.current
     var helper by remember { mutableStateOf(DeviceModes.canChange().takeIf { it }) }
     var fan by remember { mutableStateOf(DeviceModes.fan(context)) }
-    var layout by remember { mutableStateOf(DeviceModes.layout(context)) }
     LaunchedEffect(Unit) {
         if (helper == null) helper = withContext(Dispatchers.IO) { DeviceModes.check() }
-        while (true) { delay(2_000); fan = DeviceModes.fan(context); layout = DeviceModes.layout(context) }
+        while (true) { delay(2_000); fan = DeviceModes.fan(context) }
     }
     if (helper == false) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
+    Box(modifier) {
         WordChoice("Fan", DeviceModes.Fan.entries.map { it.label }, fan?.let { DeviceModes.Fan.entries.indexOf(it) } ?: -1, onPick = { i ->
             val f = DeviceModes.Fan.entries[i]; fan = f; DeviceModes.setFan(f)
-        }, fontSize = fontSize)
-        WordChoice("Real buttons", listOf("A right", "A bottom"), if (layout == DeviceModes.Layout.XBOX) 1 else 0, onPick = { i ->
-            val l = if (i == 1) DeviceModes.Layout.XBOX else DeviceModes.Layout.NINTENDO; layout = l; DeviceModes.setLayout(l)
         }, fontSize = fontSize)
     }
 }
@@ -325,24 +343,24 @@ internal fun PinnedAppsGrid(
 }
 
 /**
- * The drawer with no game in front: the time, the battery and the levels on the left; just your
- * pinned apps on the right (up to nine, and a + to pin another).
+ * The drawer with no game in front: the time, the battery, the levels, the stick lights and the
+ * fan on the left; just your pinned apps on the right (up to nine, and a + to pin another).
  */
 @Composable
 internal fun DrawerHome(onOpenApp: (String) -> Unit, onPinMore: () -> Unit, previewApps: List<InstalledApp>? = null, previewTime: Pair<String, String>? = null) {
     Row(Modifier.fillMaxSize().background(backdropOr(Color.Black)).padding(horizontal = 30.dp, vertical = 24.dp)) {
-        Column(Modifier.weight(0.47f).fillMaxHeight()) {
+        Column(Modifier.weight(0.47f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
             ClockRow(previewTime, roomy = true)
-            Spacer(Modifier.height(26.dp))
-            LevelSliders(spacing = 18.dp)
-            Spacer(Modifier.weight(1f))
-            DrawerHeading("Hold an app to unpin or move it", color = Dim)
+            LevelSliders(spacing = 20.dp)
+            FanChoice()
         }
         Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Rule))
         Column(Modifier.weight(0.53f).fillMaxHeight()) {
             DrawerHeading("Pinned · also your dock in games")
             Spacer(Modifier.height(16.dp))
             PinnedAppsGrid(cols = 3, max = 9, tile = 62.dp, onOpenApp = onOpenApp, onPinMore = onPinMore, preview = previewApps)
+            Spacer(Modifier.weight(1f))
+            DrawerHeading("Hold an app to unpin or move it", color = Dim)
         }
     }
 }
@@ -361,26 +379,26 @@ private fun GameSettingRow(label: String, value: String, onClick: () -> Unit) {
 }
 
 /**
- * The Drawer tab while a game plays: the levels, the fan and the real buttons on the left; on the
- * right, this game's own settings (in a faint halo of its system's colour) and your pinned apps.
- * [gameName] and [systemColor] are the game's; [opensOn] and [guide] its settings, changed with
- * [onOpensOn] and [onGuide].
+ * The Drawer tab while a game plays: brightness, volume and the stick lights on the left; on the
+ * right, this game's own settings (in a faint halo of its system's colour) and the fan. Your
+ * pinned apps are a swipe up from the bottom edge, as on the other tabs. [gameName] and
+ * [systemColor] are the game's; [opensOn] and [guide] its settings, changed with [onOpensOn] and
+ * [onGuide].
  */
 @Composable
 internal fun DrawerTab(
     gameName: String?, systemColor: Color?, opensOn: String, guide: String?,
-    onOpensOn: () -> Unit, onGuide: () -> Unit, onOpenApp: (String) -> Unit, topBar: @Composable () -> Unit,
+    onOpensOn: () -> Unit, onGuide: () -> Unit, topBar: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         topBar()
-        Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 30.dp, vertical = 18.dp)) {
-            Column(Modifier.weight(0.47f).fillMaxHeight()) {
-                LevelSliders(spacing = 16.dp)
-                Spacer(Modifier.height(22.dp))
-                ThorChoices(spacing = 16.dp)
+        // Room kept at the bottom for the swipe-up handle.
+        Row(Modifier.weight(1f).fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 22.dp, bottom = 30.dp)) {
+            Column(Modifier.weight(0.5f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(30.dp)) {
+                LevelSliders(spacing = 30.dp)
             }
-            Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Rule))
-            Column(Modifier.weight(0.53f).fillMaxHeight()) {
+            Box(Modifier.padding(horizontal = 26.dp).width(1.dp).fillMaxHeight().background(Rule))
+            Column(Modifier.weight(0.5f).fillMaxHeight()) {
                 val tint = systemColor ?: frontAccent()
                 Column(
                     Modifier.drawBehind {
@@ -391,15 +409,13 @@ internal fun DrawerTab(
                     },
                 ) {
                     DrawerHeading("This game" + (gameName?.let { " · $it" } ?: ""), color = tint)
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     GameSettingRow("Opens on", opensOn, onOpensOn)
                     DrawerRule()
                     GameSettingRow("Guide", guide ?: "None yet", onGuide)
                 }
-                Spacer(Modifier.height(24.dp))
-                DrawerHeading("Pinned")
-                Spacer(Modifier.height(14.dp))
-                PinnedAppsGrid(cols = 3, max = 6, tile = 56.dp, onOpenApp = onOpenApp, onPinMore = null)
+                Spacer(Modifier.height(34.dp))
+                FanChoice()
             }
         }
     }

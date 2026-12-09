@@ -9,7 +9,8 @@ object SettingsIndex {
     val all: List<Entry> = listOf(
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Accessibility access", "For the drawer, the button shortcuts, the performance overlay and the keyboard, and it keeps games at full speed"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "WalkThor keyboard", "In place of AYN's, everywhere: numbers and letters filling the bottom screen, with the action key in your stick-light colour"),
-    SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Stick lights", "The lights around the sticks. Their colour and brightness are in Light & Sound"),
+    SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Stick lights", "The lights around the sticks. Their colour and brightness are in the drawer"),
+    SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Mirror without asking", "Agree to Android\u2019s screen capture once, here, so Mirror starts straight away in games instead of asking every time"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "If Android closes WalkThor", "Bring WalkThor back", "If it was up when Android closed it, it comes back within a few seconds"),
     SettingsIndex.Entry(SettingsSection.SHORTCUTS, "Trackpad", "Open the trackpad with a browser", "When a web browser comes up on the top screen, the bottom screen becomes its trackpad, and goes back when you leave the browser"),
     SettingsIndex.Entry(SettingsSection.SHORTCUTS, "Feedback", "Rumble when a shortcut is used", "A short buzz, so you know the press was taken"),

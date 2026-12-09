@@ -908,7 +908,6 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                             key?.let { GameTabs.setOpenOn(context, "game:$it", next) }
                         },
                         onGuide = { gameTab = GameTab.GUIDE; openId = null },
-                        onOpenApp = { pkg -> com.nerfherder.walkthor.ui.AppCatalog.open(context, pkg, here = true) },
                         topBar = bar,
                     )
                 }
@@ -999,7 +998,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
           }
           // On the tabs (not Home, which has its own dock, nor Apps or a guide): swipe up from the
           // bottom edge for your apps.
-          if ((gameTab != GameTab.HOME || launchedHome != null) && gameTab != GameTab.APPS && gameTab != GameTab.DRAWER && current == null) {
+          if ((gameTab != GameTab.HOME || launchedHome != null) && gameTab != GameTab.APPS && current == null) {
               com.nerfherder.walkthor.ui.ShelfPullUp(
                   onOpenApp = { pkg -> com.nerfherder.walkthor.ui.AppCatalog.open(context, pkg, here = true) },
                   onAllApps = { selectTab(GameTab.APPS) },
