@@ -1494,7 +1494,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
                     .graphicsLayer { logoMotion(this, clock.floatValue, drift, tilt); alpha *= 1f - r },
             )
         }
-        ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
+        // (A folder's name takes the clock's place.)
+        if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 56.dp).fillMaxWidth(0.55f).graphicsLayer { alpha = 1f - r }) {
             val eyebrow = listOfNotNull(spot.system, spot.lastPlayed?.let { "last played $it" }).joinToString(" · ").uppercase()
             Text(
@@ -2004,6 +2005,65 @@ private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: Game
                 .background(color, androidx.compose.foundation.shape.CircleShape),
             contentAlignment = Alignment.Center,
         ) { Text("${games.size}", color = Color(0xFF15110A), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+    }
+}
+
+/** Naming a folder: a new one with [romId] in it, or renaming [folderId]; [text] to start from. */
+private data class NameJob(val folderId: String?, val romId: String?, val text: String)
+
+/**
+ * A folder on the top screen: each of its games' own top screens in turn, crossfading every few
+ * seconds, with a small tag saying which folder and which game of how many.
+ */
+@Composable
+private fun FolderSlides(spot: Spotlight, tilt: Tilt) {
+    val context = LocalContext.current
+    val f = spot.folder ?: return
+    val slides = spot.folderSpots
+    val color = Color(f.color)
+    var at by remember(f.id) { mutableStateOf(0) }
+    val awake = rememberMotionAllowed()
+    // (Held on the first with the top screen's movement off, as a game's page holds still.)
+    LaunchedEffect(Unit) { Frontend.loadTopMotion(context) }
+    val motionOn by Frontend.topMotion.collectAsState()
+    LaunchedEffect(f.id, slides.size, awake, motionOn) {
+        if (slides.size < 2 || !awake || !motionOn) return@LaunchedEffect
+        while (true) { kotlinx.coroutines.delay(4_200); at = (at + 1) % slides.size }
+    }
+    val now = slides.getOrNull(at.coerceIn(0, (slides.size - 1).coerceAtLeast(0)))
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (now == null) TopSpotlightBody(spot, tilt)
+        else androidx.compose.animation.Crossfade(
+            now, animationSpec = androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "slides",
+        ) { s -> TopSpotlightBody(s, tilt, inFolder = true) }
+        // Which folder, large where the clock sits, with a segment per game that fills as each
+        // one shows, and where you are in it.
+        val fill = remember { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(at, slides.size, awake, motionOn) {
+            fill.snapTo(0f)
+            if (slides.size > 1 && awake && motionOn) fill.animateTo(1f, androidx.compose.animation.core.tween(4_200, easing = androidx.compose.animation.core.LinearEasing))
+        }
+        Column(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 30.dp).width(300.dp)) {
+            Text("FOLDER", style = SystemNameStyle.copy(color = color, fontSize = 11.sp))
+            Text(
+                f.name, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 32.sp,
+                lineHeight = 36.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            if (slides.size > 1) {
+                Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    slides.indices.take(24).forEach { k ->
+                        Box(
+                            Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f))
+                                .drawBehind {
+                                    val p = when { k < at -> 1f; k == at -> fill.value; else -> 0f }
+                                    if (p > 0f) drawRect(color, size = androidx.compose.ui.geometry.Size(size.width * p, size.height))
+                                },
+                        )
+                    }
+                }
+                Text("${at + 1} OF ${slides.size}", style = SystemNameStyle.copy(fontSize = 11.sp), modifier = Modifier.padding(top = 8.dp))
+            }
+        }
     }
 }
 
