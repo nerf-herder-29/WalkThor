@@ -84,7 +84,8 @@ internal fun Modifier.bracketed(on: Boolean, accent: Color, corner: Dp = 8.dp, o
 private fun BigSlider(label: String, value: String, fraction: Float, fill: Color, onDrag: (Boolean) -> Unit, onChange: (Float) -> Unit, extra: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Bottom) {
-            DrawerHeading(label, Modifier.weight(1f).padding(bottom = 4.dp))
+            DrawerHeading(label, Modifier.padding(bottom = 4.dp))
+            Spacer(Modifier.weight(1f))
             extra()
             Text(value, color = BookColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
@@ -334,7 +335,7 @@ internal fun DrawerHome(onOpenApp: (String) -> Unit, onPinMore: () -> Unit, prev
             Spacer(Modifier.height(26.dp))
             LevelSliders(spacing = 18.dp)
             Spacer(Modifier.weight(1f))
-            DrawerHeading("Hold a pinned app to unpin or move it", color = Dim)
+            DrawerHeading("Hold an app to unpin or move it", color = Dim)
         }
         Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Rule))
         Column(Modifier.weight(0.53f).fillMaxHeight()) {

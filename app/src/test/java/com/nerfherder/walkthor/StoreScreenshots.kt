@@ -695,6 +695,26 @@ class StoreScreenshots {
     }
 
     @Test
+    fun drawerTab() {
+        com.nerfherder.walkthor.DeviceModes.demo = true
+        com.nerfherder.walkthor.ui.AppCatalog.loadPins(app)
+        com.nerfherder.walkthor.ui.AppCatalog.apps.value = fakeApps()
+        com.nerfherder.walkthor.ui.AppCatalog.pinned.value = fakeApps().take(5).map { it.packageName }
+        content {
+            com.nerfherder.walkthor.ui.DrawerTab(
+                gameName = "Ember Hollow", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
+                opensOn = "Guide", guide = "Lanterns of Emberfall - Complete Walkthrough",
+                onOpensOn = {}, onGuide = {}, onOpenApp = {},
+                topBar = { tabBar(com.nerfherder.walkthor.ui.GameTab.DRAWER) },
+            )
+        }
+        settle()
+        shot("check-drawer-tab")
+        com.nerfherder.walkthor.ui.AppCatalog.apps.value = null
+        com.nerfherder.walkthor.ui.AppCatalog.pinned.value = emptyList()
+    }
+
+    @Test
     fun gameHome() {
         com.nerfherder.walkthor.DeviceModes.demo = true
         content { GameHome() }

@@ -779,7 +779,7 @@ object AllLayout {
 
     /** Saves exactly this order (after dragging panels around). */
     fun setOrder(context: android.content.Context, order: List<GameTab>) {
-        val next = order.distinct().take(4).ifEmpty { DEFAULT }
+        val next = order.map { current(it.name) ?: it }.distinct().take(4).ifEmpty { DEFAULT }
         prefs(context).edit().putString("allOrder", next.joinToString(",") { it.name }).apply()
         (flow ?: kotlinx.coroutines.flow.MutableStateFlow(next).also { flow = it }).value = next
     }

@@ -193,7 +193,7 @@ fun GameTabsRow(
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
                     fontSize = if (narrow) 12.sp else 14.sp,
                     maxLines = 1, softWrap = false,
-                    modifier = Modifier.bracketed(on, accent, 6.dp, 3.dp).padding(horizontal = 9.dp, vertical = 5.dp),
+                    modifier = Modifier.bracketed(on, accent, 4.dp, 1.dp).padding(horizontal = 8.dp, vertical = 3.dp),
                 )
                 if (tab == pinned) Box(
                     // This game opens on this tab.
