@@ -210,20 +210,25 @@ internal fun StickLightControls(modifier: Modifier = Modifier) {
     }
 }
 
-/** A heading and a row of words, the chosen one in corner brackets. */
+/**
+ * A heading and a row of words, the chosen one in corner brackets. The words are spread across
+ * the full width and sized in dp (so a larger system font size can't push the last one off the
+ * edge).
+ */
 @Composable
 private fun WordChoice(label: String, options: List<String>, selected: Int, onPick: (Int) -> Unit, fontSize: Int = 15) {
     val accent = frontAccent()
-    Column {
+    val size = with(androidx.compose.ui.platform.LocalDensity.current) { fontSize.dp.toSp() }
+    Column(Modifier.fillMaxWidth()) {
         DrawerHeading(label)
-        Row(Modifier.padding(top = 8.dp).offset(x = (-7).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.padding(top = 8.dp).fillMaxWidth().offset(x = (-6).dp), horizontalArrangement = Arrangement.SpaceBetween) {
             options.forEachIndexed { i, o ->
                 val on = i == selected
                 Text(
-                    o, color = if (on) BookColors.Text else Dim, fontSize = fontSize.sp,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1,
+                    o, color = if (on) BookColors.Text else Dim, fontSize = size,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false,
                     modifier = Modifier.bracketed(on, accent, 6.dp, 2.dp).clip(RoundedCornerShape(6.dp))
-                        .clickable { onPick(i) }.padding(horizontal = 7.dp, vertical = 4.dp),
+                        .clickable { onPick(i) }.padding(horizontal = 6.dp, vertical = 4.dp),
                 )
             }
         }
@@ -245,7 +250,7 @@ internal fun FanChoice(modifier: Modifier = Modifier, fontSize: Int = 15) {
         while (true) { delay(2_000); fan = DeviceModes.fan(context) }
     }
     if (helper == false) return
-    Box(modifier) {
+    Box(modifier.fillMaxWidth()) {
         WordChoice("Fan", DeviceModes.Fan.entries.map { it.label }, fan?.let { DeviceModes.Fan.entries.indexOf(it) } ?: -1, onPick = { i ->
             val f = DeviceModes.Fan.entries[i]; fan = f; DeviceModes.setFan(f)
         }, fontSize = fontSize)
