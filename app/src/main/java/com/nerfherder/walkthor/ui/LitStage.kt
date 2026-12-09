@@ -55,8 +55,10 @@ object Lit {
     val swaps = androidx.compose.runtime.mutableIntStateOf(0)
     /** After the islands settle: catch up with where everything ended up. */
     fun settled() { swaps.intValue++; moved.intValue++ }
+    /** Which copy of each screen is showing it (see [LitChosen]). */
+    internal val owners = HashMap<String, Any>()
     /** Forgets every screen (for the screenshots). */
-    fun clear() { rects.clear(); chosen.clear() }
+    fun clear() { rects.clear(); chosen.clear(); owners.clear() }
 
     internal fun rect(key: String): Rect? = chosen[key]?.let { rects["$key#$it"] }
 }
@@ -80,20 +82,34 @@ fun Modifier.litSpot(key: String, i: Int): Modifier = onGloballyPositioned {
     }
 }
 
-/** Says which piece of screen [key] you're on (call from the layout). */
+/**
+ * Says which piece of screen [key] you're on (call from the layout). Each copy of a screen owns its
+ * key while it's shown, so a copy on its way out (coming back from a game, the old one can linger
+ * a frame or two after the new one has settled) can't wipe the one that's there now.
+ */
 @Composable
 fun LitChosen(key: String, i: Int, tint: Color? = null) {
+    val me = remember { Any() }
     androidx.compose.runtime.SideEffect {
+        Lit.owners[key] = me
         if (Lit.chosen[key] != i) Lit.chosen[key] = i
         if (tint == null) Lit.tints.remove(key) else if (Lit.tints[key] != tint) Lit.tints[key] = tint
     }
-    // When this screen goes (games and apps each leave once you've moved to the other), its pieces
-    // are forgotten: their last places would otherwise pull the light to where they no longer are.
+    // Once its pieces have been laid out: look again, so the light finds them even if none moved.
+    androidx.compose.runtime.LaunchedEffect(key) {
+        androidx.compose.runtime.withFrameNanos { }
+        Lit.moved.intValue++
+    }
+    // When this screen goes (games and apps each leave once you've moved to the other), it stops
+    // being chosen, so the light doesn't go looking for it. (Where its pieces were is kept: a new
+    // copy's pieces write over it as they're laid out, and it's never read while not chosen.)
     androidx.compose.runtime.DisposableEffect(key) {
         onDispose {
-            Lit.chosen.remove(key)
-            Lit.tints.remove(key)
-            Lit.rects.keys.removeAll { it.startsWith("$key#") }
+            if (Lit.owners[key] === me) {
+                Lit.owners.remove(key)
+                Lit.chosen.remove(key)
+                Lit.tints.remove(key)
+            }
         }
     }
 }
@@ -201,6 +217,15 @@ private fun rememberSpot(origin: Offset, size: Size): Spot? {
 /** The surface and the light from above, behind everything. */
 @Composable
 fun LitBackdrop(modifier: Modifier = Modifier) {
+    // Back in WalkThor (from a game or an app): start the light afresh where everything is now.
+    val life = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(life) {
+        val watch = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) Lit.settled()
+        }
+        life.lifecycle.addObserver(watch)
+        onDispose { life.lifecycle.removeObserver(watch) }
+    }
     var origin by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(Size.Zero) }
     val spot = rememberSpot(origin, size)
