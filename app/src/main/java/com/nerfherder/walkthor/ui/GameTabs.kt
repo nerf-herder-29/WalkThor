@@ -120,6 +120,8 @@ object GameTabs {
     private fun key(title: String) = "open/" + title.trim().lowercase()
 
     /** The tab the drawer opens on during a game, or null for Home. ([title] is one fixed key now: it's the same for every game.) */
+    /** The key for the page every game opens on (a game's own choice comes first). */
+    const val EVERY_GAME = "any game"
     fun openOn(context: android.content.Context, title: String): GameTab? =
         GameTab.entries.firstOrNull { it.name == prefs(context).getString(key(title), null) }
 

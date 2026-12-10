@@ -23,6 +23,7 @@ object SettingsIndex {
     SettingsIndex.Entry(SettingsSection.SCREEN, "Performance overlay", "Performance overlay", "While a game is in front: its frame rate and a graph of it, with CPU, GPU, battery and RAM taking turns underneath every 5 seconds"),
     SettingsIndex.Entry(SettingsSection.SCREEN, "Performance overlay", "Shows on", null),
     SettingsIndex.Entry(SettingsSection.SCREEN, "Performance overlay", "Corner", null),
+    SettingsIndex.Entry(SettingsSection.SCREEN, "Bottom screen", "Opens on in games", "Where the bottom screen lands when a game starts"),
     SettingsIndex.Entry(SettingsSection.EMULATORS, "Emulators", "Open when an emulator starts", "The drawer comes up by itself when a game starts, from any frontend (not for emulators set to Both screens)"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "ROMs folder", "ROMs folder", "The folder with one folder per system (3ds, gba, switch…): your games, listed by system"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Layout", null),

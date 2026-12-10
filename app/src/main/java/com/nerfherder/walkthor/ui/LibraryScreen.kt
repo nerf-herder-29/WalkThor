@@ -643,6 +643,24 @@ private fun SettingsScreen(
                         else "Needs accessibility access switched on",
                         checked = gameOff && swipeToOpen,
                     ) { if (swipeToOpen) { gameOff = it; com.nerfherder.walkthor.BottomOff.setGameEnabled(context, it) } }
+                    // With the bottom screen staying on: which page it lands on when a game starts.
+                    if (!(gameOff && swipeToOpen)) {
+                        var landOn by remember { mutableStateOf(GameTab.shownOrNull(GameTabs.openOn(context, GameTabs.EVERY_GAME)) ?: GameTab.HOME) }
+                        SettingRow(
+                            "Opens on in games",
+                            "Where the bottom screen lands when a game starts. A game\u2019s own choice (in its Drawer page) comes first",
+                            value = landOn.label,
+                            wideButtons = true,
+                            buttons = {
+                                GameTab.SHOWN.forEach { t ->
+                                    PillButton(t.label, quiet = t != landOn) {
+                                        landOn = t
+                                        GameTabs.setOpenOn(context, GameTabs.EVERY_GAME, t.takeIf { it != GameTab.HOME })
+                                    }
+                                }
+                            },
+                        )
+                    }
                 }
                 SettingsGroup("Performance overlay") {
                     var topFps by remember { mutableStateOf(com.nerfherder.walkthor.TopFps.enabled(context)) }
@@ -667,6 +685,7 @@ private fun SettingsScreen(
                         SettingRow(
                             "Corner",
                             null,
+                            wideButtons = true,
                             buttons = {
                                 com.nerfherder.walkthor.TopFps.Corner.entries.forEach { c ->
                                     PillButton(c.label, quiet = c != corner) { corner = c; com.nerfherder.walkthor.TopFps.setCorner(context, c) }

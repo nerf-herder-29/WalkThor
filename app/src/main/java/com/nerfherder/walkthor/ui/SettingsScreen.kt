@@ -198,6 +198,8 @@ fun SettingRow(
     /** How it's set now, for the top screen ("On"). */
     value: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
+    /** Puts the buttons on their own line under the title (for longer sets), wrapping if need be. */
+    wideButtons: Boolean = false,
 ) {
     if (divider) HorizontalDivider(color = BookColors.Hairline.copy(alpha = 0.6f))
     // The top screen explains whichever row you touch or move to.
@@ -251,7 +253,7 @@ fun SettingRow(
             // (The row's own ring shows where the controller is, so no second one from the press effect.)
             .then(if (onClick != null) Modifier.clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onClick) else Modifier),
     ) {
-        val stack = buttons != null && maxWidth < 380.dp
+        val stack = buttons != null && (wideButtons || maxWidth < 380.dp)
         Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -270,12 +272,12 @@ fun SettingRow(
                 }
             }
             if (buttons != null && stack) {
-                Row(
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
                     Modifier.padding(top = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    content = buttons,
-                )
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) { buttons() }
             }
         }
     }

@@ -614,7 +614,8 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
     fun gameKey(): String? = launchedRom(context)?.id ?: EmulatorWatch.topGame(context)?.pkg
     /** The tab this game opens on: its own choice, else the one for every game, else Home. */
     fun opensOnFor(key: String?): GameTab? =
-        key?.let { GameTab.shownOrNull(GameTabs.openOn(context, "game:$it")) } ?: pinned
+        key?.let { GameTab.shownOrNull(GameTabs.openOn(context, "game:$it")) }
+            ?: GameTab.shownOrNull(GameTabs.openOn(context, PIN_KEY))?.takeIf { it != GameTab.HOME }
 
     // Where you are, for the game in front, so a rebuilt drawer comes back there.
     LaunchedEffect(gameOn, gameTab, openId, lastOpened) {
