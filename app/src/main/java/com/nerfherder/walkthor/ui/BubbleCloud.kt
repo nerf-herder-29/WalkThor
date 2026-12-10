@@ -212,25 +212,8 @@ fun BubbleCloud(
     BoxWithConstraints(
         modifier
             .fillMaxSize()
-            // True black (the Thor's screens are OLED) with a faint grid of dots that drifts
-            // with the cloud, at half its speed, so moving through it is easy to feel.
+            // True black (the Thor's screens are OLED); between two islands the space behind shows.
             .then(if (CloudSwap.inWorld.value) Modifier else Modifier.background(Color.Black))
-            .drawBehind {
-                // Between two islands, the space draws the dots itself.
-                if (CloudSwap.inWorld.value) return@drawBehind
-                val gap = 17.dp.toPx()
-                val dot = 0.8.dp.toPx()
-                val c = camera.value
-                val ox = ((-c.x * stepPx * 0.5f) % gap + gap) % gap
-                val oy = ((-c.y * stepPx * 0.5f) % gap + gap) % gap
-                val color = Color.White.copy(alpha = 0.10f)
-                var y = oy - gap
-                while (y < size.height + gap) {
-                    var x = ox - gap
-                    while (x < size.width + gap) { drawCircle(color, dot, Offset(x, y)); x += gap }
-                    y += gap
-                }
-            }
             .pointerInput(count) {
                 // Past the cloud's left or right edge, a drag carries on to the other island.
                 val minX = (0 until count).minOfOrNull { BubbleLayout.position(it, count).x } ?: 0f

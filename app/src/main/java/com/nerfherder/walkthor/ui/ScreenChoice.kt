@@ -123,15 +123,7 @@ fun ScreenChoice(
     val up = (-off).coerceIn(0f, 1f)
     val down = off.coerceIn(0f, 1f)
     Box(
-        Modifier.fillMaxSize().background(Color.Black)
-            .drawBehind {
-                // The dots, as behind the bubbles.
-                val g = 17.dp.toPx()
-                val dot = 0.8.dp.toPx()
-                val c = Color.White.copy(alpha = 0.07f)
-                var y = g / 2
-                while (y < size.height) { var x = g / 2; while (x < size.width) { drawCircle(c, dot, androidx.compose.ui.geometry.Offset(x, y)); x += g }; y += g }
-            },
+        Modifier.fillMaxSize().background(Color.Black),
     ) {
         // The two halves: tap one (hold it: for every app).
         Column(Modifier.fillMaxSize()) {

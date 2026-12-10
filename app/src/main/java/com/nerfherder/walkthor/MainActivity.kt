@@ -1156,7 +1156,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
                         onDispose { com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false }
                     }
-                    // Behind the bubbles: the chosen game's art, your picture, or the dots.
+                    // Behind the bubbles: the chosen game's art, your picture, or the Lit glow.
                     LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Backdrop.load(context) }
                     val backdropMode by com.nerfherder.walkthor.ui.Backdrop.mode.collectAsState()
                     val backdropVersion by com.nerfherder.walkthor.ui.Backdrop.version.collectAsState()
@@ -1175,21 +1175,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     com.nerfherder.walkthor.ui.BackdropPicture(backdrop)
                     val lit = backdropMode == com.nerfherder.walkthor.ui.Backdrop.LIT
                     if (lit) com.nerfherder.walkthor.ui.LitBackdrop()
-                    else if (backdrop == null) Box(
-                        Modifier.fillMaxSize().drawBehind {
-                            val g = 17.dp.toPx() * zoom
-                            val dot = 0.8.dp.toPx() * (0.6f + 0.4f * zoom)
-                            val ox = ((size.width / 2) % g + g) % g
-                            val oy = ((size.height / 2) % g + g) % g
-                            val color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.10f)
-                            var y = oy - g
-                            while (y < size.height + g) {
-                                var x = ox - g
-                                while (x < size.width + g) { drawCircle(color, dot, androidx.compose.ui.geometry.Offset(x, y)); x += g }
-                                y += g
-                            }
-                        },
-                    )
+                    // Otherwise (the apps side, or no picture yet): plain true black, no dots.
                     androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides lit) {
                     Box(Modifier.fillMaxSize()) {
                         if (showGames) Box(Modifier.fillMaxSize().graphicsLayer { alpha = fadeFor(gamesAway.island()) }) {
