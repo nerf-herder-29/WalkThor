@@ -306,7 +306,7 @@ private fun ShotButtons(
 ) {
     val context = LocalContext.current
     Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 18.dp, bottom = 20.dp)) {
-        Column(Modifier.weight(0.47f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        Column(Modifier.weight(0.6f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
             // ---- screenshot ----
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 CaptureButton(enabled = ready && !busy, size = if (narrow) 52.dp else 60.dp, onClick = onShot)
@@ -341,9 +341,9 @@ private fun ShotButtons(
                 modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).clickable(onClick = onPreview).padding(vertical = 4.dp),
             )
         }
-        Box(Modifier.padding(horizontal = 26.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
+        Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
         // ---- this game's screenshots and clips ----
-        Column(Modifier.weight(0.53f).fillMaxHeight()) {
+        Column(Modifier.weight(0.4f).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
                 DrawerHeading("This game", modifier = Modifier.weight(1f))
                 DrawerHeading(
@@ -358,7 +358,7 @@ private fun ShotButtons(
                 Text("Your screenshots and clips of this game appear here.", color = Color(0xFF8A847A), fontSize = 13.sp)
             }
             LazyVerticalGrid(
-                columns = GridCells.Fixed(if (narrow) 2 else 3),
+                columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(bottom = 12.dp),
