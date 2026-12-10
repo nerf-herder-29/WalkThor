@@ -197,9 +197,9 @@ fun SettingRow(
     buttons: (@Composable RowScope.() -> Unit)? = null,
     /** How it's set now, for the top screen ("On"). */
     value: String? = null,
-    trailing: (@Composable RowScope.() -> Unit)? = null,
     /** Puts the buttons on their own line under the title (for longer sets), wrapping if need be. */
     wideButtons: Boolean = false,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     if (divider) HorizontalDivider(color = BookColors.Hairline.copy(alpha = 0.6f))
     // The top screen explains whichever row you touch or move to.
