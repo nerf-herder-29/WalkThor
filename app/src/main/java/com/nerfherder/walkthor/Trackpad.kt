@@ -256,43 +256,76 @@ object Trackpad {
 
         override fun getAccessibilityClassName(): CharSequence = "android.view.View"
 
+        private val corner = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.argb(128, 255, 255, 255) }
+        private val faint = paint(400, Color.rgb(62, 59, 64)).apply { textAlign = Paint.Align.CENTER }
+        private val label = paint(600, Color.rgb(94, 89, 82)).apply { textAlign = Paint.Align.CENTER; letterSpacing = 0.14f }
+        /** The pad's own area, marked by its four corners. */
+        private val padBox = RectF()
+        /** Once you've used it, the hint in the middle stays away. */
+        private var hintSeen = context.getSharedPreferences("trackpad", Context.MODE_PRIVATE).getBoolean("hint_seen", false)
+
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             u = minOf(w, h) / 100f
-            title.textSize = u * 2.0f
-            hint.textSize = u * 2.2f
-            chipText.textSize = u * 2.4f
-            chipEdge.strokeWidth = u * 0.14f
-            val ch = u * 5.8f
-            val gap = u * 1.9f
-            val widths = chips.map { chipText.measureText(it) + u * 4.8f }
-            var x = (w - widths.sum() - gap * (chips.size - 1)) / 2f
-            val bottomY = h - u * 4f
-            chips.indices.forEach { i -> chipBoxes[i].set(x, bottomY - ch, x + widths[i], bottomY); x += widths[i] + gap }
+            chipText.textSize = u * 2.0f
+            chipText.letterSpacing = 0.14f
+            label.textSize = u * 1.7f
+            faint.textSize = u * 2.0f
+            corner.strokeWidth = u * 0.28f
+            // Back, Keyboard, (TRACKPAD), Done: words spread along the bottom, each with room to tap.
+            val bottomY = h - u * 3.5f
+            val rowH = u * 7f
+            val left = u * 4.6f
+            val right = w - u * 4.6f
+            val slots = 4
+            val slotW = (right - left) / slots
+            // Words at the slots' left, middle-left, middle-right and right edges, like the mockup.
+            val centers = listOf(left + slotW * 0.3f, left + slotW * 1.3f, 0f, right - slotW * 0.3f)
+            chips.indices.forEach { i ->
+                val cx = centers[if (i == 2) 3 else i]
+                val half = chipText.measureText(chips[i].uppercase()) / 2 + u * 2.4f
+                chipBoxes[i].set(cx - half, bottomY - rowH, cx + half, bottomY)
+            }
+            padBox.set(u * 4.6f, u * 4.6f, w - u * 4.6f, bottomY - rowH - u * 3f)
         }
 
         override fun onDraw(canvas: Canvas) {
             canvas.drawColor(Color.BLACK)
-            val step = u * 4.1f
-            var y = step / 2
-            while (y < height) { var x = step / 2; while (x < width) { canvas.drawCircle(x, y, u * 0.15f, dot); x += step }; y += step }
-            canvas.drawText("TRACKPAD", u * 6f, u * 7.6f, title)
-            canvas.drawText("Slide to move · Tap to tap", u * 6f, u * 11.6f, hint)
-            canvas.drawText("Hold, then slide to drag · Two fingers to scroll", u * 6f, u * 14.6f, hint)
+            // The pad's four corners.
+            val r = u * 2.2f
+            val arm = u * 3.6f
+            val b = padBox
+            val path = Path().apply {
+                moveTo(b.left, b.top + arm); lineTo(b.left, b.top + r); arcTo(RectF(b.left, b.top, b.left + 2 * r, b.top + 2 * r), 180f, 90f); lineTo(b.left + arm, b.top)
+                moveTo(b.right - arm, b.top); lineTo(b.right - r, b.top); arcTo(RectF(b.right - 2 * r, b.top, b.right, b.top + 2 * r), 270f, 90f); lineTo(b.right, b.top + arm)
+                moveTo(b.right, b.bottom - arm); lineTo(b.right, b.bottom - r); arcTo(RectF(b.right - 2 * r, b.bottom - 2 * r, b.right, b.bottom), 0f, 90f); lineTo(b.right - arm, b.bottom)
+                moveTo(b.left + arm, b.bottom); lineTo(b.left + r, b.bottom); arcTo(RectF(b.left, b.bottom - 2 * r, b.left + 2 * r, b.bottom), 90f, 90f); lineTo(b.left, b.bottom - arm)
+            }
+            canvas.drawPath(path, corner)
+            if (!hintSeen) canvas.drawText(
+                "Slide to move \u00B7 tap \u00B7 hold to drag \u00B7 two fingers to scroll", b.centerX(), b.centerY(), faint,
+            )
+            // Your finger: a soft glow in your colour.
             if (fingerX >= 0) {
-                touch.style = Paint.Style.FILL; touch.color = (accent and 0x00FFFFFF) or 0x38000000
-                canvas.drawCircle(fingerX, fingerY, u * 4f, touch)
-                touch.style = Paint.Style.STROKE; touch.strokeWidth = u * 0.2f; touch.color = (accent and 0x00FFFFFF) or 0x99000000.toInt()
-                canvas.drawCircle(fingerX, fingerY, u * 4f, touch)
+                val rr = u * 6f
+                touch.style = Paint.Style.FILL
+                touch.shader = android.graphics.RadialGradient(
+                    fingerX, fingerY, rr,
+                    intArrayOf((accent and 0x00FFFFFF) or 0x55000000, (accent and 0x00FFFFFF) or 0x10000000, accent and 0x00FFFFFF),
+                    floatArrayOf(0f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP,
+                )
+                canvas.drawCircle(fingerX, fingerY, rr, touch)
+                touch.shader = null
             }
-            chips.forEachIndexed { i, label ->
-                val b = chipBoxes[i]
-                val r = b.height() / 2
-                canvas.drawRoundRect(b, r, r, chipFill)
-                chipEdge.color = if (label == "Done") accent else Color.argb(140, 255, 255, 255)
-                canvas.drawRoundRect(b, r, r, chipEdge)
-                chipText.color = if (label == "Done") accent else ink
-                canvas.drawText(label, b.centerX(), b.centerY() - (chipText.descent() + chipText.ascent()) / 2, chipText)
+            // The words along the bottom, and TRACKPAD quietly between them.
+            chips.forEachIndexed { i, text ->
+                val box = chipBoxes[i]
+                chipText.color = if (text == "Done") accent else ink
+                canvas.drawText(text.uppercase(), box.centerX(), box.centerY() - (chipText.descent() + chipText.ascent()) / 2, chipText)
             }
+            val left = u * 4.6f
+            val slotW = (width - 2 * left) / 4
+            val ly = chipBoxes[0].centerY() - (label.descent() + label.ascent()) / 2
+            canvas.drawText("TRACKPAD", left + slotW * 2.6f, ly, label)
         }
 
         // What the finger's doing.
@@ -381,7 +414,10 @@ object Trackpad {
                     }
                     val dx = e.x - lastX; val dy = e.y - lastY
                     val t = SystemClock.uptimeMillis()
-                    if (!moved && hypot(e.x - downX, e.y - downY) > slop) { moved = true; if (!dragging) removeCallbacks(holdForDrag) }
+                    if (!moved && hypot(e.x - downX, e.y - downY) > slop) {
+                        moved = true; if (!dragging) removeCallbacks(holdForDrag)
+                        if (!hintSeen) { hintSeen = true; context.getSharedPreferences("trackpad", Context.MODE_PRIVATE).edit().putBoolean("hint_seen", true).apply() }
+                    }
                     if (moved || dragging) {
                         // Faster flicks go further, so the whole top screen's in reach with one swipe.
                         val speed = hypot(dx, dy) / maxOf(1L, t - lastT) / u

@@ -657,9 +657,9 @@ sealed class RingShape {
  * when [round]): [out] outside it. Four arcs on the diagonals for a circle.
  */
 fun androidx.compose.ui.graphics.drawscope.DrawScope.cornerBrackets(
-    r: androidx.compose.ui.geometry.Rect, color: Color, out: Float, corner: Float, round: Boolean = false,
+    r: androidx.compose.ui.geometry.Rect, color: Color, out: Float, corner: Float, round: Boolean = false, width: Float? = null,
 ) {
-    val w = 3.dp.toPx()
+    val w = width ?: 3.dp.toPx()
     val st = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     if (round) {
         val rad = minOf(r.width, r.height) / 2f + out + w / 2f

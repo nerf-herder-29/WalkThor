@@ -118,23 +118,26 @@ internal fun GameCardsHome(
                 fontWeight = FontWeight.Bold, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, style = LocalShadowed, modifier = Modifier.padding(top = 6.dp),
             )
-            // The art shows in the gap; the cards take the rest of the height (never cut off).
-            Spacer(Modifier.weight(if (compact) 0.12f else 0.35f))
+            // The art shows in the gap; the buttons sit low, four across, clear of the swipe-up
+            // handle at the bottom edge (your apps are still a swipe up from there).
+            Spacer(Modifier.weight(1f))
             val pages = GameTab.PAGES
-            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val bw = if (compact) 92.dp else 120.dp
+            val bh = if (compact) 58.dp else 75.dp
+            Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 13.dp)) {
                 listOf(pages.take(4), pages.drop(4)).forEachIndexed { row, items ->
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         items.forEach { tab ->
-                            PageCard(tab.label, hints[tab].takeIf { !compact }, { TabIcon(tab, it) }, red = false, compact = compact, onClick = { onOpen(tab) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            PageCard(tab.label, null, { TabIcon(tab, it) }, red = false, compact = compact, onClick = { onOpen(tab) }, modifier = Modifier.size(bw, bh))
                         }
                         if (row == 1) {
                             // Asks once: a second press within a few seconds closes it.
                             var armed by remember { mutableStateOf(false) }
                             LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(3_000); armed = false } }
                             PageCard(
-                                if (compact) "Close" else "Close game", if (armed) (if (compact) "Again" else "Press again to close") else null, { CloseMark(it) }, red = true, compact = compact,
+                                if (armed) "Press again" else if (compact) "Close" else "Close game", null, { CloseMark(it) }, red = true, compact = compact,
                                 onClick = { if (armed) { armed = false; onClose() } else armed = true },
-                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                modifier = Modifier.size(bw, bh),
                             )
                         }
                     }
@@ -154,29 +157,25 @@ private val LocalShadowed: androidx.compose.ui.text.TextStyle
 private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> Unit, red: Boolean, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) {
     val accent = frontAccent()
     var focused by remember { mutableStateOf(false) }
-    Box(
+    Column(
         modifier
-            .bracketed(focused, accent, 10.dp, 3.dp)
+            // No outline: just four corners, like your games in the library; yours in your colour when you're on it.
+            .bracketed(true, if (focused) accent else Color.White.copy(alpha = 0.7f), 7.dp, 0.dp, width = if (focused) 2.5.dp else 1.5.dp)
             .onFocusChanged { focused = it.isFocused }
-            .clip(RoundedCornerShape(10.dp))
-            // No fill: a thin light outline straight over the art.
-            .border(1.dp, Color.White.copy(alpha = if (focused) 0.8f else 0.5f), RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 8.dp else 12.dp),
+            .clip(RoundedCornerShape(7.dp))
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Box(Modifier.align(Alignment.TopStart).size(20.dp).graphicsLayer {
-            if (compact) { scaleX = 0.8f; scaleY = 0.8f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f) }
-        }) { mark(if (red) CloseRed else if (focused) accent else Color.White) }
-        Column(Modifier.align(Alignment.BottomStart)) {
-            Text(
-                name, color = if (red) CloseRed else BookColors.Text, fontSize = if (compact) 12.sp else 15.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, style = LocalShadowed,
-            )
-            if (!hint.isNullOrBlank()) Text(
-                hint, color = if (focused) BookColors.Text else Color(0xFFDDD5CA), fontSize = 11.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, style = LocalShadowed, modifier = Modifier.padding(top = 3.dp),
-            )
+        Box(Modifier.size(if (compact) 16.dp else 20.dp)) {
+            Box(Modifier.size(20.dp).graphicsLayer {
+                if (compact) { scaleX = 0.8f; scaleY = 0.8f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f) }
+            }) { mark(if (focused) accent else if (red) CloseRed else Color.White) }
         }
+        Text(
+            name, color = if (red) CloseRed else BookColors.Text, fontSize = if (compact) 10.sp else 12.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, style = LocalShadowed, modifier = Modifier.padding(top = if (compact) 4.dp else 6.dp),
+        )
     }
 }
 
