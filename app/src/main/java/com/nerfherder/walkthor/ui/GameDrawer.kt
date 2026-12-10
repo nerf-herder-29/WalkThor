@@ -89,9 +89,9 @@ internal fun DrawerRule(modifier: Modifier = Modifier) {
 }
 
 /** Corner brackets in the accent round whatever this is on, when [on]. */
-internal fun Modifier.bracketed(on: Boolean, accent: Color, corner: Dp = 8.dp, out: Dp = 4.dp, width: Dp? = null): Modifier =
+internal fun Modifier.bracketed(on: Boolean, accent: Color, corner: Dp = 8.dp, out: Dp = 4.dp, width: Dp? = null, arm: Dp? = null): Modifier =
     if (!on) this else drawBehind {
-        cornerBrackets(Rect(0f, 0f, size.width, size.height), accent, out.toPx(), corner.toPx(), width = width?.toPx())
+        cornerBrackets(Rect(0f, 0f, size.width, size.height), accent, out.toPx(), corner.toPx(), width = width?.toPx(), armLength = arm?.toPx())
     }
 
 /** A label, its big value, and a thin slider under them. */

@@ -122,13 +122,12 @@ internal fun GameCardsHome(
             // handle at the bottom edge (your apps are still a swipe up from there).
             Spacer(Modifier.weight(1f))
             val pages = GameTab.PAGES
-            val bw = if (compact) 92.dp else 120.dp
             val bh = if (compact) 58.dp else 75.dp
             Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 13.dp)) {
                 listOf(pages.take(4), pages.drop(4)).forEachIndexed { row, items ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 30.dp)) {
                         items.forEach { tab ->
-                            PageCard(tab.label, null, { TabIcon(tab, it) }, red = false, compact = compact, onClick = { onOpen(tab) }, modifier = Modifier.size(bw, bh))
+                            PageCard(tab.label, null, { TabIcon(tab, it) }, red = false, compact = compact, onClick = { onOpen(tab) }, modifier = Modifier.weight(1f).height(bh))
                         }
                         if (row == 1) {
                             // Asks once: a second press within a few seconds closes it.
@@ -137,7 +136,7 @@ internal fun GameCardsHome(
                             PageCard(
                                 if (armed) "Press again" else if (compact) "Close" else "Close game", null, { CloseMark(it) }, red = true, compact = compact,
                                 onClick = { if (armed) { armed = false; onClose() } else armed = true },
-                                modifier = Modifier.size(bw, bh),
+                                modifier = Modifier.weight(1f).height(bh),
                             )
                         }
                     }
@@ -160,7 +159,7 @@ private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> U
     Column(
         modifier
             // No outline: just four corners, like your games in the library; yours in your colour when you're on it.
-            .bracketed(true, if (focused) accent else Color.White.copy(alpha = 0.7f), 7.dp, 0.dp, width = if (focused) 2.5.dp else 1.5.dp)
+            .bracketed(true, if (focused) accent else Color.White.copy(alpha = 0.7f), 7.dp, 0.dp, width = if (focused) 2.5.dp else 1.5.dp, arm = if (focused) 9.dp else 6.dp)
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(7.dp))
             .clickable(onClick = onClick),

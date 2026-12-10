@@ -657,7 +657,7 @@ sealed class RingShape {
  * when [round]): [out] outside it. Four arcs on the diagonals for a circle.
  */
 fun androidx.compose.ui.graphics.drawscope.DrawScope.cornerBrackets(
-    r: androidx.compose.ui.geometry.Rect, color: Color, out: Float, corner: Float, round: Boolean = false, width: Float? = null,
+    r: androidx.compose.ui.geometry.Rect, color: Color, out: Float, corner: Float, round: Boolean = false, width: Float? = null, armLength: Float? = null,
 ) {
     val w = width ?: 3.dp.toPx()
     val st = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
@@ -671,7 +671,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.cornerBrackets(
     val l = r.left - out - w / 2f; val t = r.top - out - w / 2f
     val rr = r.right + out + w / 2f; val b = r.bottom + out + w / 2f
     val cr = (corner + out + w / 2f).coerceAtMost(minOf(rr - l, b - t) / 2f)
-    val arm = (minOf(rr - l, b - t) * 0.26f).coerceIn(cr + 6.dp.toPx(), cr + 26.dp.toPx())
+    val arm = armLength?.let { cr + it } ?: (minOf(rr - l, b - t) * 0.26f).coerceIn(cr + 6.dp.toPx(), cr + 26.dp.toPx())
     val path = androidx.compose.ui.graphics.Path()
     val d = cr * 2f
     fun box(x: Float, y: Float) = androidx.compose.ui.geometry.Rect(x, y, x + d, y + d)
