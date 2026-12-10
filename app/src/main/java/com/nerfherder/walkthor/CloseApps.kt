@@ -50,10 +50,28 @@ object CloseApps {
      * and says so. Without the helper (or not knowing which app it is), Close all instead.
      */
     fun closeGame(context: Context, pkg: String?) {
-        if (pkg == null || pkg == context.packageName) { closeAllFromButton(context); return }
+        val app = context.applicationContext
+        if (pkg == null || pkg == app.packageName) { closeAllFromButton(context); return }
         runCatching { BrowserPad.appsClosed() }
         worker.execute {
-            val ok = runCatching { AynSystem.available() && AynSystem.forceStop(pkg) }.getOrDefault(false)
+            val helper = runCatching { AynSystem.available() }.getOrDefault(false)
+            val ok = helper && run {
+                // The game, and anything else still in front on a game screen (a second window of
+                // the same emulator, say), but never WalkThor, the home app or the keyboard.
+                val keep = buildSet {
+                    add(app.packageName); add("com.android.systemui")
+                    runCatching { app.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName }
+                        .getOrNull()?.let { add(it) }
+                    runCatching { android.provider.Settings.Secure.getString(app.contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/') }
+                        .getOrNull()?.let { add(it) }
+                }
+                val targets = (listOf(pkg) + runCatching { EmulatorWatch.fronts() }.getOrDefault(emptyList())).distinct().filter { it !in keep }
+                // Force-stopped (as Android's own Force stop does: every part of it ends), then
+                // checked; its card goes from recent apps too.
+                val stopped = targets.map { runCatching { AynSystem.forceStop(it) }.getOrDefault(false) }
+                runCatching { AynSystem.shell("am kill $pkg") }
+                stopped.firstOrNull() == true
+            }
             AynButton.note("close game $pkg \u2192 $ok")
             main.post {
                 if (ok) ScreenMessage.show("Closed the game")

@@ -140,12 +140,12 @@ fun ControlsScreen(
             // buttons, each at the spot of the Thor button that presses it.
             ScaledToFit(620f, 470f, Modifier.weight(1f).fillMaxWidth()) {
                 Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 18.dp, bottom = 24.dp)) {
-                    Column(Modifier.weight(0.42f).fillMaxHeight()) {
+                    Column(Modifier.weight(0.5f).fillMaxHeight()) {
                         DrawerHeading("This game\u2019s buttons")
-                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                        androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp).offset(x = (-7).dp)) {
+                        // The three ways games label the buttons, on one line.
+                        Row(Modifier.padding(top = 10.dp).fillMaxWidth().offset(x = (-9).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             FaceStyle.entries.filter { it != FaceStyle.THOR }.forEach { s ->
-                                WordChip(s.title, s == style, fontSize = 15) {
+                                WordChip(s.title.replace("A at ", "A "), s == style, fontSize = 15) {
                                     style = s
                                     ControlPrefs.setFaceStyle(context, game?.player, s)
                                 }
@@ -169,7 +169,7 @@ fun ControlsScreen(
                         }
                     }
                     Box(Modifier.padding(horizontal = 26.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
-                    Box(Modifier.weight(0.58f).fillMaxHeight()) {
+                    Box(Modifier.weight(0.5f).fillMaxHeight()) {
                         FaceDiagram(style, codes, pressed, null, accent = accent)
                     }
                 }

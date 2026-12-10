@@ -45,7 +45,7 @@ private val CardFill = Color(0xFF0B0A0D)
 private val CardEdge = Color(0xFF222026)
 private val MarkDim = Color(0xFF6A655E)
 private val HintColor = Color(0xFF8A847A)
-private val CloseRed = Color(0xFFE0483E)
+private val CloseRed = Color(0xFFFF8A80)
 
 /**
  * Home while a game plays: a band of the game's art across the top with its name, the time and
@@ -77,48 +77,47 @@ internal fun GameCardsHome(
     }
     val tint = rom?.let { SystemColors.color(it.system) } ?: frontAccent()
     Box(modifier.fillMaxSize().background(Color.Black)) {
-        // The art band, fading into the black the cards sit on.
-        Box(Modifier.fillMaxWidth().fillMaxHeight(0.37f)) {
-            if (hero != null) AsyncImage(
-                model = coil.request.ImageRequest.Builder(context).data(hero).crossfade(220).build(),
-                contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-            ) else Box(
-                // No art: a soft wash of the system's colour (or yours) instead.
-                Modifier.fillMaxSize().background(
-                    Brush.radialGradient(0f to tint.copy(alpha = 0.35f), 1f to Color.Transparent, center = Offset(900f, 60f), radius = 900f),
-                ),
-            )
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x66000000), 0.35f to Color.Transparent, 1f to Color.Black)))
-        }
-        // The emulator it's running in, top left.
-        if (!emulator.isNullOrBlank()) Text(
-            emulator.uppercase(), style = SystemNameStyle.copy(color = Color(0xFFCFC8BC), fontSize = 10.sp, letterSpacing = 1.4.sp),
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.TopStart).padding(top = 26.dp, start = 30.dp, end = 140.dp),
+        // The game's art fills the whole screen, a little dimmed (more at the top and bottom).
+        if (hero != null) AsyncImage(
+            model = coil.request.ImageRequest.Builder(context).data(hero).crossfade(220).build(),
+            contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+        ) else Box(
+            // No art: a soft wash of the system's colour (or yours) instead.
+            Modifier.fillMaxSize().background(
+                Brush.radialGradient(0f to tint.copy(alpha = 0.38f), 1f to Color.Transparent, center = Offset(1000f, 120f), radius = 1300f),
+            ),
         )
-        // The time and battery, top right.
-        val (time, battery) = rememberClock()
-        Column(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 30.dp), horizontalAlignment = Alignment.End) {
-            Text(time, color = BookColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (battery != null) Text("$battery%", color = Color(0xFFCFC8BC), fontSize = 11.sp, maxLines = 1)
-        }
-        Column(Modifier.fillMaxSize().padding(start = 25.dp, end = 25.dp, bottom = 25.dp)) {
-            Spacer(Modifier.height(64.dp))
-            Spacer(Modifier.weight(1f))
-            // The system, then the name on up to two lines.
-            Column(Modifier.padding(start = 5.dp, end = 30.dp)) {
-                if (!sub.isNullOrBlank()) Text(
-                    sub.uppercase(), style = SystemNameStyle.copy(color = Color(0xFFCFC8BC), fontSize = 10.sp, letterSpacing = 1.4.sp),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0f to Color(0x8C000000), 0.3f to Color(0x59000000), 0.6f to Color(0x59000000), 1f to Color(0x99000000)),
+            ),
+        )
+        Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 22.dp, bottom = 26.dp)) {
+            // The emulator top left, the time and battery top right.
+            val (time, battery) = rememberClock()
+            Row(verticalAlignment = Alignment.Top) {
                 Text(
-                    title, color = BookColors.Text, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
+                    emulator?.uppercase().orEmpty(), style = SystemNameStyle.copy(color = Color(0xFFE8E1D6), fontSize = 10.sp, letterSpacing = 1.4.sp, shadow = Soft),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(top = 4.dp, end = 16.dp),
                 )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(time, color = BookColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, style = LocalShadowed)
+                    if (battery != null) Text("$battery%", color = Color(0xFFE8E1D6), fontSize = 11.sp, maxLines = 1, style = LocalShadowed)
+                }
             }
-            Spacer(Modifier.height(18.dp))
+            // The system, then the name on up to two lines.
+            if (!sub.isNullOrBlank()) Text(
+                sub.uppercase(), style = SystemNameStyle.copy(color = Color(0xFFE8E1D6), fontSize = 10.sp, letterSpacing = 1.4.sp, shadow = Soft),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp),
+            )
+            Text(
+                title, color = BookColors.Text, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, style = LocalShadowed, modifier = Modifier.padding(top = 6.dp),
+            )
+            // The art shows in the gap; the cards take the rest of the height (never cut off).
+            Spacer(Modifier.weight(0.35f))
             val pages = GameTab.PAGES
-            Column(Modifier.height(276.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(pages.take(4), pages.drop(4)).forEachIndexed { row, items ->
                     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items.forEach { tab ->
@@ -141,6 +140,10 @@ internal fun GameCardsHome(
     }
 }
 
+/** A soft shadow behind words, so they read over any picture. */
+private val Soft = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 1f), 10f)
+private val LocalShadowed = androidx.compose.ui.text.TextStyle(shadow = Soft)
+
 /** One card: its mark at the top left, its name and hint at the bottom. */
 @Composable
 private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> Unit, red: Boolean, onClick: () -> Unit, modifier: Modifier) {
@@ -148,23 +151,23 @@ private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> U
     var focused by remember { mutableStateOf(false) }
     Box(
         modifier
-            .bracketed(focused, accent, 9.dp, 3.dp)
+            .bracketed(focused, accent, 10.dp, 3.dp)
             .onFocusChanged { focused = it.isFocused }
-            .clip(RoundedCornerShape(9.dp))
-            .background(CardFill)
-            .border(1.dp, CardEdge, RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(10.dp))
+            // No fill: a thin light outline straight over the art.
+            .border(1.dp, Color.White.copy(alpha = if (focused) 0.8f else 0.5f), RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Box(Modifier.align(Alignment.TopStart).size(20.dp)) { mark(if (focused) accent else MarkDim) }
+        Box(Modifier.align(Alignment.TopStart).size(20.dp)) { mark(if (red) CloseRed else if (focused) accent else Color.White) }
         Column(Modifier.align(Alignment.BottomStart)) {
             Text(
                 name, color = if (red) CloseRed else BookColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, style = LocalShadowed,
             )
             if (!hint.isNullOrBlank()) Text(
-                hint, color = if (focused) BookColors.Text else HintColor, fontSize = 11.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+                hint, color = if (focused) BookColors.Text else Color(0xFFDDD5CA), fontSize = 11.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, style = LocalShadowed, modifier = Modifier.padding(top = 3.dp),
             )
         }
     }

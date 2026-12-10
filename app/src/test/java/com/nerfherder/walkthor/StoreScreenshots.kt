@@ -720,11 +720,25 @@ class StoreScreenshots {
                     com.nerfherder.walkthor.ui.GameTab.CAPTIONS to "Ready",
                     com.nerfherder.walkthor.ui.GameTab.FACE to "This game\u2019s buttons",
                 ),
-                onOpen = {}, onClose = {},
+                onOpen = {}, onClose = {}, previewArt = fakeHero(),
             )
         }
         settle()
         shot("check-game-cards")
+    }
+
+    @Test
+    @Config(qualifiers = "w413dp-h360dp-land-xxhdpi")
+    fun gameCardsDense() {
+        content {
+            com.nerfherder.walkthor.ui.GameCardsHome(
+                title = "The Legend of the Ember Hollow: Lanterns of the Deep", sub = "GameCube", emulator = "Dolphin", rom = null,
+                hints = mapOf(com.nerfherder.walkthor.ui.GameTab.STATS to "59 FPS"),
+                onOpen = {}, onClose = {}, previewArt = fakeHero(),
+            )
+        }
+        settle()
+        shot("check-game-cards-dense")
     }
 
     @Test
