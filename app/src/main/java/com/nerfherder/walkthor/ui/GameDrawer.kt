@@ -78,7 +78,7 @@ internal fun WordChip(label: String, on: Boolean, enabled: Boolean = true, fontS
         label, color = if (on) BookColors.Text else Dim.copy(alpha = if (enabled) 1f else 0.5f),
         fontSize = fontSize.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false,
         modifier = Modifier.bracketed(on, accent, 6.dp, 2.dp).clip(RoundedCornerShape(6.dp))
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 7.dp, vertical = 4.dp),
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 9.dp, vertical = 5.dp),
     )
 }
 

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -314,10 +315,11 @@ fun MirrorScreen(
             else -> MirrorView(img, listOf(areas[selected.coerceIn(0, areas.lastIndex)]))
         }
 
-        // ---- top bar ----
+        // ---- top bar: over the mirror, on a soft dark fade so the words read ----
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)
-                .then(if (topBar != null) Modifier.padding(start = 8.dp) else Modifier),
+            Modifier.fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.75f), Color.Transparent)))
+                .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // With the tab bar above, back lives there.
@@ -372,29 +374,29 @@ fun MirrorScreen(
                 } else {
                     val one = selected != Mirror.ALL && areas.isNotEmpty()
                     if (one) {
-                        IconButton(onClick = {
+                        MirrorTool(onClick = {
                             draft = areas[selected].copyOf()
                             // Keep the shape locked if this area already has the bottom screen's shape.
                             val d = draft
                             keepShape = kotlin.math.abs((d[2] - d[0]) / (d[3] - d[1]).coerceAtLeast(0.001f) / shape - 1f) < 0.03f
                             editingIndex = selected
                         }) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Change this area", tint = Color.White.copy(alpha = 0.85f))
+                            MirrorWord("Edit")
                         }
                     }
                     if (one) {
-                        IconButton(onClick = {
+                        MirrorTool(onClick = {
                             val list = areas.toMutableList().also { it.removeAt(selected) }
                             save(list, (selected - 1).coerceAtLeast(0))
                             // Removed the only one: pick a new area straight away.
                             if (list.isEmpty()) { startBox(); editingIndex = 0 }
                         }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Remove this area", tint = Color.White.copy(alpha = 0.85f))
+                            MirrorWord("Remove")
                         }
                     }
                     if (areas.size < Mirror.MAX_AREAS) {
-                        IconButton(onClick = { startBox(); editingIndex = areas.size }) {
-                            Icon(Icons.Filled.Add, contentDescription = "Add another area", tint = Color.White.copy(alpha = 0.85f))
+                        MirrorTool(onClick = { startBox(); editingIndex = areas.size }) {
+                            MirrorWord("+ Add")
                         }
                     }
                 }
@@ -674,3 +676,17 @@ private fun fitRect(w: Float, h: Float, space: Size): Rect {
     return Rect(left, top, left + dw, top + dh)
 }
 
+/** One of the mirror's tools, as a small word in capitals. */
+@Composable
+private fun MirrorWord(text: String) {
+    Text(text.uppercase(), style = SystemNameStyle.copy(color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, letterSpacing = 1.6.sp), maxLines = 1)
+}
+
+/** A tool's word, tappable, with room round it. */
+@Composable
+private fun MirrorTool(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}

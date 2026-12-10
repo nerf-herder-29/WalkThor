@@ -469,7 +469,7 @@ fun GuidePickPanel(
     modifier: Modifier = Modifier,
 ) {
     val sorted = remember(books) { books.sortedByDescending { it.addedAt } }
-    Box(modifier.fillMaxSize().background(backdropOr(BookColors.Ink))) {
+    Box(modifier.fillMaxSize().background(Color.Black)) {
         if (sorted.isEmpty()) {
             Column(
                 Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
@@ -485,12 +485,16 @@ fun GuidePickPanel(
                 AddGuideButton(onAddGuide)
             }
         } else {
-            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Which guide?", color = BookColors.Text, fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, modifier = Modifier.weight(1f))
-                    AddGuideButton(onAddGuide)
+            Column(Modifier.fillMaxSize().padding(horizontal = 30.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    DrawerHeading("Pick this game\u2019s guide", modifier = Modifier.weight(1f))
+                    Text(
+                        "+ ADD GUIDE", style = SystemNameStyle.copy(color = BookColors.Text, fontSize = 11.sp, letterSpacing = 1.6.sp),
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onAddGuide).padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
                 }
-                LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 20.dp)) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
                     items(sorted, key = { it.id }) { book ->
                         GuideRow(book, remember(book.id, book.cover) { coverFile(book) }) { onPick(book) }
                     }

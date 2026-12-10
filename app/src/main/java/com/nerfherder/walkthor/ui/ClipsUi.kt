@@ -110,7 +110,7 @@ internal fun ClipControls(game: String, enabled: Boolean, narrow: Boolean, onSav
         }
         Row(
             Modifier.fillMaxWidth().padding(top = if (compact) 2.dp else 6.dp).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Clips.LENGTHS.forEach { s ->
                 SmallChip("$s s", s == seconds) {
@@ -153,7 +153,7 @@ internal fun ClipControls(game: String, enabled: Boolean, narrow: Boolean, onSav
             Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Quality", color = BookColors.TextMuted, fontSize = 11.sp, modifier = Modifier.padding(end = 8.dp))
+            Text("Quality", color = BookColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(end = 10.dp))
             Clips.Quality.entries.forEach { q ->
                 SmallChip(q.label, q == quality, enabled = !keeping && !recording) {
                     quality = q

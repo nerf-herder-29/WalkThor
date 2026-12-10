@@ -982,9 +982,8 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     val listening by com.nerfherder.walkthor.data.Captions.on.collectAsState()
                     com.nerfherder.walkthor.ui.GameCardsHome(
                         title = launchedHome?.title ?: front?.name ?: "Playing",
-                        sub = launchedHome?.let { r ->
-                            listOfNotNull(com.nerfherder.walkthor.data.RomLibrary.system(r.system)?.name ?: r.system, front?.name).joinToString(" \u00B7 ")
-                        },
+                        sub = launchedHome?.let { r -> com.nerfherder.walkthor.data.RomLibrary.system(r.system)?.name ?: r.system },
+                        emulator = front?.name?.takeIf { launchedHome != null },
                         rom = launchedHome,
                         hints = mapOf(
                             GameTab.DRAWER to "Levels, lights, fan",

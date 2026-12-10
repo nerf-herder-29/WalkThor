@@ -305,7 +305,7 @@ private fun ShotButtons(
     onShot: () -> Unit, onArea: (Boolean) -> Unit, onPreview: () -> Unit, onSaved: (String) -> Unit, onView: (Any) -> Unit,
 ) {
     val context = LocalContext.current
-    Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 26.dp, top = 12.dp, bottom = 16.dp)) {
+    Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 18.dp, bottom = 20.dp)) {
         Column(Modifier.weight(0.47f).fillMaxHeight().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
             // ---- screenshot ----
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -315,12 +315,12 @@ private fun ShotButtons(
                     DrawerHeading(saved ?: "Screenshot", color = if (saved != null) BookColors.Text else Color(0xFF8A847A))
                     Row(Modifier.padding(top = 6.dp).offset(x = (-7).dp)) {
                         ModeChip("Whole screen", !useArea) { onArea(false) }
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(10.dp))
                         ModeChip("Area", useArea) { onArea(true) }
                     }
                 }
             }
-            Box(Modifier.padding(vertical = 18.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
+            Box(Modifier.padding(vertical = 22.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
             // ---- clips ----
             Column(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -341,7 +341,7 @@ private fun ShotButtons(
                 modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50)).clickable(onClick = onPreview).padding(vertical = 4.dp),
             )
         }
-        Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
+        Box(Modifier.padding(horizontal = 26.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
         // ---- this game's screenshots and clips ----
         Column(Modifier.weight(0.53f).fillMaxHeight()) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
@@ -507,7 +507,7 @@ private fun StartShots(error: String?, onStart: () -> Unit) {
             Text(
                 "Save the whole top screen, or just the part you frame, without leaving your game. Or record clips " +
                     "with the game's sound: keep the last few seconds and save them after something happens, or record " +
-                    "from now until you stop. Android asks for screen access each time. Nothing is saved until you press " +
+                    "from now until you stop. Android asks for screen access each time, unless Mirror without asking is on in Settings. Nothing is saved until you press " +
                     "a button: screenshots go to Pictures/WalkThor, clips to Movies/WalkThor.",
                 color = BookColors.TextMuted, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
             )

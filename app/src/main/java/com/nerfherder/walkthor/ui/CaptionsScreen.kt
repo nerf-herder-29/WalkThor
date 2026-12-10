@@ -108,7 +108,7 @@ fun CaptionsScreen(onStartCapture: () -> Unit, topBar: (@Composable () -> Unit)?
     val muted = Color(0xFF8A847A)
     Column(Modifier.fillMaxSize().background(Color.Black)) {
         topBar?.invoke()
-        Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 10.dp, bottom = 26.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 18.dp, bottom = 30.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (on && problem == null) {
                     Box(Modifier.size(6.dp).background(accent, androidx.compose.foundation.shape.CircleShape))

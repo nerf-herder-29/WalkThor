@@ -316,7 +316,7 @@ fun GameTabBar(
             // Back to Home (B does the same).
             Text(
                 "\u2039  Home", color = tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
-                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable(onClick = onBack)
+                modifier = Modifier.padding(start = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable(onClick = onBack)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             )
         },
@@ -328,7 +328,7 @@ fun GameTabBar(
 }
 
 /** The room "‹ Home" takes at the left of a page's bar (kept on the right too, to centre the name). */
-private val HomeSlot = 96.dp
+private val HomeSlot = 110.dp
 
 /**
  * The bar's frame: a back slot, the middle (tabs, or the guide's search box) taking the rest, and

@@ -58,6 +58,8 @@ private val CloseRed = Color(0xFFE0483E)
 internal fun GameCardsHome(
     title: String,
     sub: String?,
+    /** The emulator it's running in, top left. */
+    emulator: String? = null,
     rom: Rom?,
     hints: Map<GameTab, String>,
     onOpen: (GameTab) -> Unit,
@@ -88,6 +90,12 @@ internal fun GameCardsHome(
             )
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0x66000000), 0.35f to Color.Transparent, 1f to Color.Black)))
         }
+        // The emulator it's running in, top left.
+        if (!emulator.isNullOrBlank()) Text(
+            emulator.uppercase(), style = SystemNameStyle.copy(color = Color(0xFFCFC8BC), fontSize = 10.sp, letterSpacing = 1.4.sp),
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.TopStart).padding(top = 26.dp, start = 30.dp, end = 140.dp),
+        )
         // The time and battery, top right.
         val (time, battery) = rememberClock()
         Column(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 30.dp), horizontalAlignment = Alignment.End) {
@@ -95,22 +103,24 @@ internal fun GameCardsHome(
             if (battery != null) Text("$battery%", color = Color(0xFFCFC8BC), fontSize = 11.sp, maxLines = 1)
         }
         Column(Modifier.fillMaxSize().padding(start = 25.dp, end = 25.dp, bottom = 25.dp)) {
-            Spacer(Modifier.weight(0.25f))
-            Column(Modifier.padding(start = 5.dp, end = 90.dp)) {
+            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.weight(1f))
+            // The system, then the name on up to two lines.
+            Column(Modifier.padding(start = 5.dp, end = 30.dp)) {
                 if (!sub.isNullOrBlank()) Text(
                     sub.uppercase(), style = SystemNameStyle.copy(color = Color(0xFFCFC8BC), fontSize = 10.sp, letterSpacing = 1.4.sp),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    title, color = BookColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+                    title, color = BookColors.Text, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             val pages = GameTab.PAGES
-            Column(Modifier.weight(0.75f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Column(Modifier.height(276.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(pages.take(4), pages.drop(4)).forEachIndexed { row, items ->
-                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items.forEach { tab ->
                             PageCard(tab.label, hints[tab], { TabIcon(tab, it) }, red = false, onClick = { onOpen(tab) }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
@@ -144,7 +154,7 @@ private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> U
             .background(CardFill)
             .border(1.dp, CardEdge, RoundedCornerShape(9.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 11.dp),
+            .padding(horizontal = 14.dp, vertical = 13.dp),
     ) {
         Box(Modifier.align(Alignment.TopStart).size(20.dp)) { mark(if (focused) accent else MarkDim) }
         Column(Modifier.align(Alignment.BottomStart)) {
@@ -153,8 +163,8 @@ private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> U
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (!hint.isNullOrBlank()) Text(
-                hint, color = if (focused) BookColors.Text else HintColor, fontSize = 10.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),
+                hint, color = if (focused) BookColors.Text else HintColor, fontSize = 11.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
             )
         }
     }

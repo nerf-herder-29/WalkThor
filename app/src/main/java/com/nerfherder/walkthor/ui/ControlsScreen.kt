@@ -139,7 +139,7 @@ fun ControlsScreen(
             // Left: which system's labels, and the last button pressed. Right: the four face
             // buttons, each at the spot of the Thor button that presses it.
             ScaledToFit(620f, 470f, Modifier.weight(1f).fillMaxWidth()) {
-                Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 26.dp, top = 10.dp, bottom = 20.dp)) {
+                Row(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 18.dp, bottom = 24.dp)) {
                     Column(Modifier.weight(0.42f).fillMaxHeight()) {
                         DrawerHeading("This game\u2019s buttons")
                         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -168,7 +168,7 @@ fun ControlsScreen(
                             if (l != null) Text("sent as ${keyName(l)}", color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
-                    Box(Modifier.padding(horizontal = 22.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
+                    Box(Modifier.padding(horizontal = 26.dp).width(1.dp).fillMaxHeight().background(Color(0xFF1E1C21)))
                     Box(Modifier.weight(0.58f).fillMaxHeight()) {
                         FaceDiagram(style, codes, pressed, null, accent = accent)
                     }

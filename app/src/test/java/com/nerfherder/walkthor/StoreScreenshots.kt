@@ -710,7 +710,7 @@ class StoreScreenshots {
     fun gameCards() {
         content {
             com.nerfherder.walkthor.ui.GameCardsHome(
-                title = "Lanterns of Emberfall", sub = "GameCube \u00B7 Dolphin", rom = null,
+                title = "The Legend of the Ember Hollow: Lanterns of the Deep", sub = "GameCube", emulator = "Dolphin", rom = null,
                 hints = mapOf(
                     com.nerfherder.walkthor.ui.GameTab.DRAWER to "Levels, lights, fan",
                     com.nerfherder.walkthor.ui.GameTab.GUIDE to "Lanterns of Emberfall - Complete Walkthrough",
