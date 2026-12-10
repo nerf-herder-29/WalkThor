@@ -135,6 +135,8 @@ data class Spotlight(
 )
 
 object Frontend {
+    /** Which folder the top screen's slideshow is showing, and which of its games (for the bottom screen's art). */
+    val folderSlide = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Int>?>(null)
     /** The game chosen on the bottom screen, for the top screen. */
     val spotlight = MutableStateFlow<Spotlight?>(null)
     /** 0–1 while a game is launching (the top screen sweeps and fades along), else null. */
@@ -2026,6 +2028,8 @@ private fun FolderSlides(spot: Spotlight, tilt: Tilt) {
     // (Held on the first with the top screen's movement off, as a game's page holds still.)
     LaunchedEffect(Unit) { Frontend.loadTopMotion(context) }
     val motionOn by Frontend.topMotion.collectAsState()
+    // Tells the bottom screen which game the slideshow's on (its game-art background follows).
+    LaunchedEffect(f.id, at) { Frontend.folderSlide.value = f.id to at }
     LaunchedEffect(f.id, slides.size, awake, motionOn) {
         if (slides.size < 2 || !awake || !motionOn) return@LaunchedEffect
         while (true) { kotlinx.coroutines.delay(4_200); at = (at + 1) % slides.size }

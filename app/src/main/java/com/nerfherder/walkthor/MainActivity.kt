@@ -1160,8 +1160,14 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     val backdropMode by com.nerfherder.walkthor.ui.Backdrop.mode.collectAsState()
                     val backdropVersion by com.nerfherder.walkthor.ui.Backdrop.version.collectAsState()
                     val spotForBackdrop by com.nerfherder.walkthor.ui.Frontend.spotlight.collectAsState()
+                    val folderSlide by com.nerfherder.walkthor.ui.Frontend.folderSlide.collectAsState()
                     val backdrop: Any? = when (backdropMode) {
-                        com.nerfherder.walkthor.ui.Backdrop.GAME -> if (onGamesHalf) spotForBackdrop?.hero else null
+                        com.nerfherder.walkthor.ui.Backdrop.GAME -> if (!onGamesHalf) null else spotForBackdrop?.let { sp ->
+                            // A folder: the art of whichever game its slideshow on the top screen is showing.
+                            val f = sp.folder
+                            if (f != null && folderSlide?.first == f.id) sp.folderSpots.getOrNull(folderSlide!!.second)?.hero ?: sp.hero
+                            else sp.hero
+                        }
                         com.nerfherder.walkthor.ui.Backdrop.PICTURE -> remember(backdropVersion) { com.nerfherder.walkthor.ui.Backdrop.file(context) }.takeIf { it.exists() }
                         else -> null
                     }
