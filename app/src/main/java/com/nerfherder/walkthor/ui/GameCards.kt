@@ -123,7 +123,7 @@ internal fun GameCardsHome(
             Spacer(Modifier.weight(1f))
             val pages = GameTab.PAGES
             val bh = if (compact) 58.dp else 75.dp
-            Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 13.dp)) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 20.dp)) {
                 listOf(pages.take(4), pages.drop(4)).forEachIndexed { row, items ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 30.dp)) {
                         items.forEach { tab ->
@@ -159,7 +159,7 @@ private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> U
     Column(
         modifier
             // No outline: just four corners, like your games in the library; yours in your colour when you're on it.
-            .bracketed(true, if (focused) accent else Color.White.copy(alpha = 0.7f), 7.dp, 0.dp, width = if (focused) 2.5.dp else 1.5.dp, arm = if (focused) 9.dp else 6.dp)
+            .bracketed(true, if (focused) accent else Color.White.copy(alpha = 0.7f), 5.dp, 0.dp, width = if (focused) 2.5.dp else 1.5.dp, arm = if (focused) 7.dp else 3.dp)
             .onFocusChanged { focused = it.isFocused }
             .clip(RoundedCornerShape(7.dp))
             .clickable(onClick = onClick),
