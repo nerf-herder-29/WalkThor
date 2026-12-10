@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -76,6 +77,8 @@ internal fun GameCardsHome(
         rom?.let { art.picture(it, GameArt.Kind.HERO) ?: art.picture(it, GameArt.Kind.COVER) }
     }
     val tint = rom?.let { SystemColors.color(it.system) } ?: frontAccent()
+    // On a short screen (a larger display size): a smaller name, and the cards without hints.
+    val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     Box(modifier.fillMaxSize().background(Color.Black)) {
         // The game's art fills the whole screen, a little dimmed (more at the top and bottom).
         if (hero != null) AsyncImage(
@@ -108,27 +111,28 @@ internal fun GameCardsHome(
             // The system, then the name on up to two lines.
             if (!sub.isNullOrBlank()) Text(
                 sub.uppercase(), style = SystemNameStyle.copy(color = Color(0xFFE8E1D6), fontSize = 10.sp, letterSpacing = 1.4.sp, shadow = Soft),
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.dp),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (compact) 6.dp else 14.dp),
             )
             Text(
-                title, color = BookColors.Text, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                title, color = BookColors.Text, fontSize = if (compact) 19.sp else 26.sp, lineHeight = if (compact) 23.sp else 30.sp,
+                fontWeight = FontWeight.Bold, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, style = LocalShadowed, modifier = Modifier.padding(top = 6.dp),
             )
             // The art shows in the gap; the cards take the rest of the height (never cut off).
-            Spacer(Modifier.weight(0.35f))
+            Spacer(Modifier.weight(if (compact) 0.12f else 0.35f))
             val pages = GameTab.PAGES
             Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(pages.take(4), pages.drop(4)).forEachIndexed { row, items ->
                     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         items.forEach { tab ->
-                            PageCard(tab.label, hints[tab], { TabIcon(tab, it) }, red = false, onClick = { onOpen(tab) }, modifier = Modifier.weight(1f).fillMaxHeight())
+                            PageCard(tab.label, hints[tab].takeIf { !compact }, { TabIcon(tab, it) }, red = false, compact = compact, onClick = { onOpen(tab) }, modifier = Modifier.weight(1f).fillMaxHeight())
                         }
                         if (row == 1) {
                             // Asks once: a second press within a few seconds closes it.
                             var armed by remember { mutableStateOf(false) }
                             LaunchedEffect(armed) { if (armed) { kotlinx.coroutines.delay(3_000); armed = false } }
                             PageCard(
-                                "Close game", if (armed) "Press again to close" else null, { CloseMark(it) }, red = true,
+                                if (compact) "Close" else "Close game", if (armed) (if (compact) "Again" else "Press again to close") else null, { CloseMark(it) }, red = true, compact = compact,
                                 onClick = { if (armed) { armed = false; onClose() } else armed = true },
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                             )
@@ -142,11 +146,12 @@ internal fun GameCardsHome(
 
 /** A soft shadow behind words, so they read over any picture. */
 private val Soft = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 1f), 10f)
-private val LocalShadowed = androidx.compose.ui.text.TextStyle(shadow = Soft)
+private val LocalShadowed: androidx.compose.ui.text.TextStyle
+    @Composable get() = androidx.compose.material3.LocalTextStyle.current.copy(shadow = Soft)
 
 /** One card: its mark at the top left, its name and hint at the bottom. */
 @Composable
-private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> Unit, red: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> Unit, red: Boolean, onClick: () -> Unit, modifier: Modifier, compact: Boolean = false) {
     val accent = frontAccent()
     var focused by remember { mutableStateOf(false) }
     Box(
@@ -157,12 +162,14 @@ private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> U
             // No fill: a thin light outline straight over the art.
             .border(1.dp, Color.White.copy(alpha = if (focused) 0.8f else 0.5f), RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = if (compact) 8.dp else 12.dp),
     ) {
-        Box(Modifier.align(Alignment.TopStart).size(20.dp)) { mark(if (red) CloseRed else if (focused) accent else Color.White) }
+        Box(Modifier.align(Alignment.TopStart).size(20.dp).graphicsLayer {
+            if (compact) { scaleX = 0.8f; scaleY = 0.8f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f) }
+        }) { mark(if (red) CloseRed else if (focused) accent else Color.White) }
         Column(Modifier.align(Alignment.BottomStart)) {
             Text(
-                name, color = if (red) CloseRed else BookColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                name, color = if (red) CloseRed else BookColors.Text, fontSize = if (compact) 12.sp else 15.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = LocalShadowed,
             )
             if (!hint.isNullOrBlank()) Text(

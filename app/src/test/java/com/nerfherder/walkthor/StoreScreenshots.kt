@@ -720,7 +720,7 @@ class StoreScreenshots {
                     com.nerfherder.walkthor.ui.GameTab.CAPTIONS to "Ready",
                     com.nerfherder.walkthor.ui.GameTab.FACE to "This game\u2019s buttons",
                 ),
-                onOpen = {}, onClose = {}, previewArt = fakeHero(),
+                onOpen = {}, onClose = {}, previewArt = android.graphics.BitmapFactory.decodeFile(Uri.parse(fakeHero()).path),
             )
         }
         settle()
@@ -734,7 +734,7 @@ class StoreScreenshots {
             com.nerfherder.walkthor.ui.GameCardsHome(
                 title = "The Legend of the Ember Hollow: Lanterns of the Deep", sub = "GameCube", emulator = "Dolphin", rom = null,
                 hints = mapOf(com.nerfherder.walkthor.ui.GameTab.STATS to "59 FPS"),
-                onOpen = {}, onClose = {}, previewArt = fakeHero(),
+                onOpen = {}, onClose = {}, previewArt = android.graphics.BitmapFactory.decodeFile(Uri.parse(fakeHero()).path),
             )
         }
         settle()
