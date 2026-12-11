@@ -9,6 +9,7 @@
  * Built with exlaunch (https://github.com/shadowninja108/exlaunch); see companion/README.md.
  */
 #include "lib.hpp"
+#include "nn.hpp"
 
 /* The game's own network functions, looked up when the mod loads. Declared weak so that if the
  * game doesn't have one, it's simply null (and the mod does nothing) instead of failing to load. */
@@ -62,7 +63,7 @@ namespace {
 
     void Run(void*) {
         /* Let the game get going first. */
-        nn::os::SleepThread(nn::TimeSpan::FromSeconds(10));
+        svcSleepThread(10LL * 1000000000LL);
         if (!nn::socket::Initialize || !nn::socket::Socket || !nn::socket::Connect || !nn::socket::Send || !nn::socket::Close) return;
         /* If the game already set up its network, this fails harmlessly and the rest still works. */
         nn::socket::Initialize(g_socketPool, sizeof(g_socketPool), 0x20000, 4);
@@ -80,14 +81,14 @@ namespace {
                 if (SendText(fd, "HELLO botw 1.6.0 walkthor-companion 1\n") > 0) {
                     char line[48];
                     while (true) {
-                        nn::os::SleepThread(nn::TimeSpan::FromSeconds(1));
+                        svcSleepThread(1LL * 1000000000LL);
                         PingLine(line, ++beat);
                         if (SendText(fd, line) <= 0) break;
                     }
                 }
             }
             if (fd >= 0) nn::socket::Close(fd);
-            nn::os::SleepThread(nn::TimeSpan::FromSeconds(3));
+            svcSleepThread(3LL * 1000000000LL);
         }
     }
 }
