@@ -235,17 +235,6 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 com.nerfherder.walkthor.ControllerLock.locked.value?.let { Body("Controller locked to the ${it.label}") }
                 com.nerfherder.walkthor.ControllerLock.lastNote?.let { Body("Controller lock: $it") }
                 Body("Notifications on the bottom screen: ${com.nerfherder.walkthor.BottomNotifications.lastNote}")
-                // Game companions (a mod inside the game talking to WalkThor).
-                run {
-                    val c by com.nerfherder.walkthor.GameCompanion.status.collectAsState()
-                    Body(
-                        "Game companion: " + when {
-                            c.problem != null -> c.problem!!
-                            c.connected -> "connected" + (c.hello?.let { " ($it)" } ?: "") + " \u00B7 ${c.beats} heartbeat${if (c.beats == 1L) "" else "s"}"
-                            c.hello != null -> "was connected (${c.hello}), not right now"
-                            c.listening -> "none connected yet (listening on this device, port ${com.nerfherder.walkthor.GameCompanion.PORT})"
-                            else -> "not listening"
-                        }
                     )
                 }
                 run {
