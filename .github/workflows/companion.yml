@@ -1,0 +1,50 @@
+name: Companion mod
+
+# Builds the game companions in companion/ (Switch mods made with exlaunch) and commits the
+# zipped result to companion/dist on the same branch.
+on:
+  push:
+    branches: ["screenshots/**", "main"]
+    paths: ["companion/**", ".github/workflows/companion.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  botw:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - name: Tools
+        run: |
+          apt-get update -qq && apt-get install -y -qq git python3 zip >/dev/null
+      - uses: actions/checkout@v4
+      - name: Get exlaunch
+        run: |
+          git clone -q https://github.com/shadowninja108/exlaunch /tmp/exlaunch
+          cd /tmp/exlaunch && git checkout -q f9f4b0dd07b68f97958cb9c79228bbca22ca80d5
+      - name: Build
+        run: |
+          cp companion/botw/main.cpp /tmp/exlaunch/source/program/main.cpp
+          cp companion/botw/config.mk /tmp/exlaunch/config.mk
+          cd /tmp/exlaunch && make -j4
+          ls -la deploy
+      - name: Package
+        run: |
+          mkdir -p "/tmp/pkg/WalkThor Companion/exefs"
+          cp /tmp/exlaunch/deploy/subsdk9 "/tmp/pkg/WalkThor Companion/exefs/"
+          mkdir -p companion/dist
+          cd /tmp/pkg && rm -f "$GITHUB_WORKSPACE/companion/dist/WalkThor-Companion-BotW.zip" && zip -qr "$GITHUB_WORKSPACE/companion/dist/WalkThor-Companion-BotW.zip" "WalkThor Companion"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WalkThor-Companion-BotW
+          path: companion/dist/WalkThor-Companion-BotW.zip
+      - name: Commit the built mod
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add companion/dist
+          git commit -m "Built companion mod [skip ci]" || echo "No changes"
+          git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push

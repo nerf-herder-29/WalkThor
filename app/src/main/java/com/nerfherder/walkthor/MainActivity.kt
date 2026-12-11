@@ -120,6 +120,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         // Joy-Cons join by themselves when both connect (Settings › Controllers).
         com.nerfherder.walkthor.controls.JoyCons.watch(this)
         CrashLog.install(this)
+        GameCompanion.start()
         CrashLog.watchMain(this)
         // Accessibility access lost when Android last closed WalkThor: switch it back on.
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {

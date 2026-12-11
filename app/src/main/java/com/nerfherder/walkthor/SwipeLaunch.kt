@@ -195,6 +195,8 @@ class SwipeGestureService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
+        // Game companions (mods in a game) can reach WalkThor from here on.
+        runCatching { GameCompanion.start() }
         super.onServiceConnected()
         instance = java.lang.ref.WeakReference(this)
         CrashLog.install(this)
