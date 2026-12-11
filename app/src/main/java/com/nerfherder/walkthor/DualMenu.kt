@@ -26,9 +26,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * while the menu is open. The copy is set up when the game starts but draws nothing (and costs
  * nothing) until Start; it stops again the moment you go back to the game.
  *
- * (A still of the game covering the top screen would be nicer than dimming it, but Android's
- * screen copy takes in everything on the top screen, a cover included, so the menu would vanish
- * from the bottom screen too.)
+ * The top screen: a still of your last moment of play covers it. Android's screen copy takes in
+ * that cover too (Android 13 can't leave it out), so to see the menu underneath, the cover goes
+ * see-through for a few frames now and then (just after each button press, and about once a
+ * second) while one picture is taken, then comes straight back. That's a "peek".
  */
 object DualMenu {
     enum class Mode { OFF, MENU, KEPT }
@@ -61,7 +62,21 @@ object DualMenu {
     private var worker: Handler? = null
     private var reader: ImageReader? = null
     private var display: VirtualDisplay? = null
-    private var topBefore: Float? = null
+    /** The still covering the top screen, and the window holding it. */
+    private var still: android.widget.ImageView? = null
+    private var stillWm: android.view.WindowManager? = null
+    /** The first picture after Start: your last moment of play (becomes the still). */
+    @Volatile private var wantStill = false
+    /** A peek is on: the cover's see-through and a picture of the menu is wanted after [peekFrom]. */
+    @Volatile private var peeking = false
+    @Volatile private var peekFrom = 0L
+    private val peekEvery = object : Runnable {
+        override fun run() {
+            if (mode.value != Mode.MENU) return
+            peek()
+            main.postDelayed(this, 1_000)
+        }
+    }
     private var bottomWasOff = false
     /** Three pictures taken in turn, so the one on screen is never being written to. */
     private val pool = arrayOfNulls<Bitmap>(3)
@@ -117,6 +132,10 @@ object DualMenu {
     /** Every controller press goes by here (never kept: the game gets it too). */
     fun onKey(c: Context, e: KeyEvent) {
         if (!armed || e.action != KeyEvent.ACTION_DOWN || e.repeatCount != 0) return
+        if (mode.value == Mode.MENU && e.keyCode != KeyEvent.KEYCODE_BUTTON_START) {
+            // The menu's changed: look again once it's had a moment to draw.
+            main.removeCallbacks(peekSoon); main.postDelayed(peekSoon, 140)
+        }
         when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_START -> { popUp = false; main.post { toggle(c.applicationContext) } }
             // In the menu, A on an item opens a little pop-up (Equip, Drop...) and B closes just
@@ -127,6 +146,8 @@ object DualMenu {
             }
         }
     }
+    private val peekSoon = Runnable { peek() }
+
     /** A pop-up inside the game's menu is open (from A), so B only closes that. */
     @Volatile private var popUp = false
 
@@ -153,13 +174,15 @@ object DualMenu {
             bottomWasOff = BottomOff.off.value
             if (bottomWasOff) runCatching { BottomOff.turnOn(s) }
         }
-        if (ScreenControls.canSetTop(c)) {
-            topBefore = ScreenControls.top(c)
-            ScreenControls.setTop(c, 0f)
-        }
         keptAt.value = SystemClock.elapsedRealtime()
         mode.value = Mode.MENU
+        // The first picture is your last moment of play: it becomes the still up top. Then a
+        // first look at the menu once it's faded in, and a look about every second after.
+        wantStill = true
+        peeking = false
         runCatching { display?.surface = reader?.surface }
+        main.postDelayed(peekSoon, 450)
+        main.postDelayed(peekEvery, 1_450)
         // WalkThor up on the bottom screen to show it (the drawer, if WalkThor itself isn't there).
         if (!appVisible && !Drawer.shown.value) {
             SwipeGestureService.instance?.get()?.let { s ->
@@ -169,6 +192,8 @@ object DualMenu {
     }
 
     private fun close(c: Context) {
+        main.removeCallbacks(peekSoon); main.removeCallbacks(peekEvery)
+        peeking = false; wantStill = false
         runCatching { display?.surface = null }
         keptAt.value = SystemClock.elapsedRealtime()
         resumeTop(c)
@@ -180,8 +205,59 @@ object DualMenu {
     }
 
     private fun resumeTop(c: Context) {
-        topBefore?.let { ScreenControls.setTop(c, it) }
-        topBefore = null
+        main.removeCallbacks(peekSoon); main.removeCallbacks(peekEvery)
+        hideStill()
+    }
+
+    /** Makes the cover see-through for a moment, so the next pictures show the menu under it. */
+    private fun peek() {
+        if (mode.value != Mode.MENU || wantStill) return
+        val v = still
+        if (v == null) { peeking = true; peekFrom = SystemClock.uptimeMillis(); return }
+        v.alpha = 0f
+        peekFrom = SystemClock.uptimeMillis() + 34
+        peeking = true
+        // Never left see-through for long, whatever happens.
+        main.postDelayed({ if (peeking) { peeking = false; still?.alpha = 1f } }, 250)
+    }
+
+    /** Puts [bmp] over the whole top screen (on the main thread). */
+    private fun showStill(bmp: Bitmap) {
+        val s = SwipeGestureService.instance?.get() ?: return
+        val top = topDisplay(s) ?: return
+        still?.let { it.setImageBitmap(bmp); it.alpha = 1f; return }
+        runCatching {
+            val ctx = s.createDisplayContext(top).createWindowContext(android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null)
+            val wm = ctx.getSystemService(android.view.WindowManager::class.java)
+            val v = android.widget.ImageView(ctx).apply {
+                scaleType = android.widget.ImageView.ScaleType.FIT_XY
+                setImageBitmap(bmp)
+                setBackgroundColor(android.graphics.Color.BLACK)
+            }
+            val params = android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT,
+            ).apply { title = "WalkThor still" }
+            wm.addView(v, params)
+            still = v; stillWm = wm
+        }.onFailure { AynButton.note("dual menu still failed: ${it.javaClass.simpleName}") }
+    }
+
+    private fun hideStill() {
+        val v = still ?: return
+        runCatching { stillWm?.removeView(v) }
+        still = null; stillWm = null
+    }
+
+    private fun topDisplay(c: Context): Display? {
+        val bottom = runCatching { DisplayHelper.bottomDisplay(c)?.displayId }.getOrNull()
+        return c.getSystemService(DisplayManager::class.java)?.displays
+            ?.filter { it.displayId != bottom && it.state != Display.STATE_OFF }
+            ?.maxByOrNull { it.mode.physicalWidth.toLong() * it.mode.physicalHeight }
     }
 
     /** The copy of the top screen: made once, at half size, drawing only while the menu's open. */
@@ -214,7 +290,10 @@ object DualMenu {
         val img = runCatching { r.acquireLatestImage() }.getOrNull() ?: return
         try {
             val now = SystemClock.uptimeMillis()
-            if (now - lastFrameAt < 30) return
+            // Only two pictures matter: the very first (the still) and one taken while peeking.
+            val first = wantStill
+            if (!first && !(peeking && now >= peekFrom)) return
+            if (now - lastFrameAt < 15) return
             lastFrameAt = now
             val plane = img.planes[0]
             val pixelStride = plane.pixelStride
@@ -229,8 +308,17 @@ object DualMenu {
             plane.buffer.rewind()
             bmp.copyPixelsFromBuffer(plane.buffer)
             val shown = if (rowWidth == img.width) bmp else Bitmap.createBitmap(bmp, 0, 0, img.width, img.height)
-            frame.value = shown
-            version.value = version.value + 1
+            if (first) {
+                // Your last moment of play: kept apart (the pool's bitmaps get reused) and put up top.
+                wantStill = false
+                val copy = shown.copy(Bitmap.Config.ARGB_8888, false)
+                main.post { if (mode.value == Mode.MENU) showStill(copy) }
+            } else {
+                peeking = false
+                main.post { still?.alpha = 1f }
+                frame.value = shown
+                version.value = version.value + 1
+            }
         } catch (_: Throwable) {
         } finally {
             runCatching { img.close() }
