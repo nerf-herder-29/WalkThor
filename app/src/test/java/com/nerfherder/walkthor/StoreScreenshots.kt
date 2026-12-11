@@ -707,6 +707,17 @@ class StoreScreenshots {
     }
 
     @Test
+    fun dualMenu() {
+        com.nerfherder.walkthor.DualMenu.frame.value = android.graphics.BitmapFactory.decodeFile(Uri.parse(fakeHero()).path)
+        com.nerfherder.walkthor.DualMenu.mode.value = com.nerfherder.walkthor.DualMenu.Mode.MENU
+        content { com.nerfherder.walkthor.ui.DualMenuPage() }
+        settle()
+        shot("check-dual-menu")
+        com.nerfherder.walkthor.DualMenu.mode.value = com.nerfherder.walkthor.DualMenu.Mode.OFF
+        com.nerfherder.walkthor.DualMenu.frame.value = null
+    }
+
+    @Test
     fun gameCards() {
         content {
             com.nerfherder.walkthor.ui.GameCardsHome(

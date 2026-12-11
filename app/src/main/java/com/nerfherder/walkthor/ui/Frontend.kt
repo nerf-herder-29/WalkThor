@@ -1229,6 +1229,17 @@ fun FrontendScreen(
                 menuFor = null
                 com.nerfherder.walkthor.data.PinnedShortcuts.remove(context, rom.file)
             })
+            // The dual-screen menu: Start shows the game's menu on the bottom screen.
+            if (!shortcut) {
+                var dual by remember(rom.id) { mutableStateOf(com.nerfherder.walkthor.DualMenu.enabled(context, rom.id)) }
+                add(GameMenuItem(
+                    androidx.compose.material.icons.Icons.Filled.PlayArrow, "Dual-screen menu",
+                    if (dual) "On \u00B7 Start shows the game\u2019s menu on the bottom screen" else "Off",
+                ) {
+                    dual = !dual
+                    com.nerfherder.walkthor.DualMenu.setEnabled(context, rom.id, dual)
+                })
+            }
             // Folders: into one (or a new one), or out of the one you're in.
             val its = folders.filter { rom.id in it.games }
             add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Add, "Add to a folder", its.joinToString(", ") { it.name }.ifBlank { null }) { menuFor = null; folderPickFor = rom })

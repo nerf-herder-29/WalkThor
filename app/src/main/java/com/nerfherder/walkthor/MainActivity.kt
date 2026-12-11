@@ -397,7 +397,13 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         super.onPause()
     }
 
+    override fun onStart() {
+        super.onStart()
+        DualMenu.appVisible = true
+    }
+
     override fun onStop() {
+        DualMenu.appVisible = false
         // Closed on purpose (close, swipe away, back out): stays closed.
         if (isFinishing) Revive.closedOnPurpose(this)
         super.onStop()
@@ -852,6 +858,15 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
             counting = driverFps != true && current == null && (gameTab == GameTab.STATS || (gameTab == GameTab.ALL && GameTab.STATS in multiPanels)),
         )
         val toHome = { openId = null; gameTab = GameTab.HOME; fromAll = false }
+        // The dual-screen menu: on for this game if it's switched on in its X menu.
+        LaunchedEffect(launchedHome?.id) { DualMenu.arm(context, launchedHome?.id, launchedHome?.title) }
+        DisposableEffect(Unit) { onDispose { DualMenu.arm(context, null, null) } }
+        val dualWants by DualMenu.wantsCapture.collectAsState()
+        val captureNow by Mirror.projection.collectAsState()
+        LaunchedEffect(dualWants, captureNow) {
+            if (dualWants && captureNow == null) host.requestMirror()
+            if (captureNow != null) DualMenu.wantsCapture.value = false
+        }
         // Back from a page: to Home, where the cards are.
         val back = toHome
         val bar: @Composable () -> Unit = {
@@ -1008,6 +1023,9 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                   onAllApps = { selectTab(GameTab.APPS) },
               )
           }
+          // The dual-screen menu: the game's menu, live (or kept), over everything else here.
+          val dualMode by DualMenu.mode.collectAsState()
+          if (dualMode != DualMenu.Mode.OFF) com.nerfherder.walkthor.ui.DualMenuPage()
         }
     } else if (current != null) {
         Reader(current, onBack = { openId = null }, tabs = null)

@@ -366,7 +366,7 @@ class SwipeGestureService : AccessibilityService() {
         if (on && !can) return false
         val flag = android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
         // Also kept on while the AYN button opens WalkThor, or a button test is running.
-        val keep = on || AynButton.on || ButtonTest.active || Shortcuts.wantsKeys(this) || CloseCountdown.active
+        val keep = on || AynButton.on || ButtonTest.active || Shortcuts.wantsKeys(this) || CloseCountdown.active || DualMenu.armed
         val wanted = if (keep) info.flags or flag else info.flags and flag.inv()
         if (wanted != info.flags) {
             info.flags = wanted
@@ -379,6 +379,8 @@ class SwipeGestureService : AccessibilityService() {
     override fun onKeyEvent(event: android.view.KeyEvent): Boolean {
         com.nerfherder.walkthor.ui.UserIdle.poke()
         runCatching { ButtonTest.onKey(event) }
+        // The dual-screen menu watches for Start (passed straight on to the game as usual).
+        runCatching { DualMenu.onKey(this, event) }
         // The AYN button opens WalkThor instead of AYN's drawer (when that's switched on). Only
         // that button is ever kept from going on; everything else passes straight through.
         // The controller's Home button (not the AYN button): whatever it does goes on as usual (in

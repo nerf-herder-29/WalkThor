@@ -113,6 +113,8 @@ object Mirror {
     /** Ends the capture session (and the service holding it). */
     fun stop(context: Context) {
         com.nerfherder.walkthor.data.Clips.stopAll()
+        // The dual-screen menu still needs the session while its game plays.
+        if (DualMenu.armed) return
         projection.value?.let { runCatching { it.stop() } }
         projection.value = null
         runCatching { context.stopService(Intent(context, MirrorService::class.java)) }
