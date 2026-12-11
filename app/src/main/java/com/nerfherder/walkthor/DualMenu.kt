@@ -116,11 +116,19 @@ object DualMenu {
 
     /** Every controller press goes by here (never kept: the game gets it too). */
     fun onKey(c: Context, e: KeyEvent) {
-        if (!armed) return
-        if (e.keyCode == KeyEvent.KEYCODE_BUTTON_START && e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) {
-            main.post { toggle(c.applicationContext) }
+        if (!armed || e.action != KeyEvent.ACTION_DOWN || e.repeatCount != 0) return
+        when (e.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_START -> { popUp = false; main.post { toggle(c.applicationContext) } }
+            // In the menu, A on an item opens a little pop-up (Equip, Drop...) and B closes just
+            // that; A again picks from it (closing it too). Otherwise B closes the whole menu.
+            KeyEvent.KEYCODE_BUTTON_A -> if (mode.value == Mode.MENU) popUp = !popUp
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> if (mode.value == Mode.MENU) {
+                if (popUp) popUp = false else main.post { if (mode.value == Mode.MENU) close(c.applicationContext) }
+            }
         }
     }
+    /** A pop-up inside the game's menu is open (from A), so B only closes that. */
+    @Volatile private var popUp = false
 
     /** Leaves the kept menu (back to WalkThor's own pages on the bottom screen). */
     fun putAway() {
