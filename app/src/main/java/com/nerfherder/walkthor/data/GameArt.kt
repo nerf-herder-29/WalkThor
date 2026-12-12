@@ -233,6 +233,8 @@ class GameArt private constructor(private val context: Context) {
         }
         return when {
             pic.ref.startsWith("file:") -> Uri.fromFile(File(pic.ref.removePrefix("file:")))
+            // In WalkThor's folder (see DataFolder).
+            pic.ref.startsWith("data:") -> DataFolder.uri(context, pic.ref)
             else -> _folder.value?.let { DocumentsContract.buildDocumentUriUsingTree(it, pic.ref.removePrefix("doc:")) }
         }
     }
@@ -325,7 +327,9 @@ class GameArt private constructor(private val context: Context) {
 
     /** A picture was downloaded for [rom]. */
     @Synchronized fun addScraped(rom: Rom, kind: Kind, file: File) {
-        val row = listOf(rom.system, kind.name, rom.file.substringBeforeLast('.').lowercase(), "file:${file.absolutePath}", "100")
+        // Into WalkThor's folder, if you chose one.
+        val ref = DataFolder.store(context, "artwork/scraped/${rom.system}/${kind.name}/${file.name}", file) ?: "file:${file.absolutePath}"
+        val row = listOf(rom.system, kind.name, rom.file.substringBeforeLast('.').lowercase(), ref, "100")
         scrapedRows = scrapedRows + listOf(row)
         runCatching { scrapedFile.appendText((if (scrapedFile.length() > 0) "\n" else "") + row.joinToString("\t")) }
     }
@@ -343,12 +347,14 @@ class GameArt private constructor(private val context: Context) {
             context.contentResolver.openInputStream(source)?.use { input -> to.outputStream().use { input.copyTo(it) } } != null && to.length() > 0
         }.getOrDefault(false)
         if (!ok) { to.delete(); return@withContext false }
+        // Into WalkThor's folder, if you chose one.
+        val ref = DataFolder.store(context, "artwork/custom/${rom.system}/${kind.name}/${to.name}", to) ?: "file:${to.absolutePath}"
         synchronized(this@GameArt) {
             // The one you chose before for this game and kind goes.
             customRows.filter { it[0] == rom.system && it[1] == kind.name && it[2] == name }
-                .forEach { File(it[3].removePrefix("file:")).delete() }
+                .forEach { DataFolder.delete(context, it[3]) }
             customRows = customRows.filterNot { it[0] == rom.system && it[1] == kind.name && it[2] == name } +
-                listOf(listOf(rom.system, kind.name, name, "file:${to.absolutePath}", "-10"))
+                listOf(listOf(rom.system, kind.name, name, ref, "-10"))
             runCatching { customFile.writeText(customRows.joinToString("\n") { it.joinToString("\t") }) }
         }
         build()
@@ -373,7 +379,7 @@ class GameArt private constructor(private val context: Context) {
         synchronized(this) {
             val mine = customRows.filter { it[0] == rom.system && it[1] == kind.name && it[2] == name }
             if (mine.isEmpty()) return
-            mine.forEach { File(it[3].removePrefix("file:")).delete() }
+            mine.forEach { DataFolder.delete(context, it[3]) }
             customRows = customRows - mine.toSet()
             runCatching { customFile.writeText(customRows.joinToString("\n") { it.joinToString("\t") }) }
         }
@@ -384,7 +390,7 @@ class GameArt private constructor(private val context: Context) {
     fun clearCustom(rom: Rom) {
         val name = rom.file.substringBeforeLast('.').lowercase()
         synchronized(this) {
-            customRows.filter { it[0] == rom.system && it[2] == name }.forEach { File(it[3].removePrefix("file:")).delete() }
+            customRows.filter { it[0] == rom.system && it[2] == name }.forEach { DataFolder.delete(context, it[3]) }
             customRows = customRows.filterNot { it[0] == rom.system && it[2] == name }
             runCatching { customFile.writeText(customRows.joinToString("\n") { it.joinToString("\t") }) }
         }
@@ -397,12 +403,53 @@ class GameArt private constructor(private val context: Context) {
     /** Throws away every downloaded picture. */
     fun clearScraped() {
         scrapedDir().deleteRecursively()
+        DataFolder.deleteDir(context, "artwork/scraped")
         scrapedFile.delete()
         scrapedRows = emptyList()
         build()
     }
 
     val scrapedCount: Int get() = scrapedRows.size
+
+    /**
+     * Moves the downloaded pictures and your own into WalkThor's folder [to]: from inside WalkThor,
+     * or from the folder you had before ([from]). Returns how many moved. Off the main thread.
+     */
+    fun moveInto(c: Context, from: Uri?, to: Uri): Int {
+        var moved = 0
+        var total = 0
+        fun move(row: List<String>, base: String): List<String> {
+            val ref = row[3]
+            val name = if (ref.startsWith("file:")) File(ref.removePrefix("file:")).name else ref.substringAfterLast('/')
+            val rel = "$base/${row[0]}/${row[1]}/$name"
+            val now = when {
+                ref.startsWith("file:") -> {
+                    val f = File(ref.removePrefix("file:"))
+                    if (!f.exists()) null else DataFolder.put(c, to, rel) { f.inputStream() }?.also { f.delete() }
+                }
+                ref.startsWith("data:") && from != null -> {
+                    val old = DataFolder.uriIn(from, ref.removePrefix("data:"))
+                    DataFolder.put(c, to, rel) { c.contentResolver.openInputStream(old) }
+                        ?.also { runCatching { DocumentsContract.deleteDocument(c.contentResolver, old) } }
+                }
+                else -> null
+            }
+            total++
+            if (total % 25 == 0) DataFolder.moving.value = "Moving artwork: $total done"
+            return if (now == null) row else { moved++; row.toMutableList().also { it[3] = now } }
+        }
+        synchronized(this) {
+            scrapedRows = scrapedRows.map { move(it, "artwork/scraped") }
+            runCatching { scrapedFile.writeText(scrapedRows.joinToString("\n") { it.joinToString("\t") }) }
+            customRows = customRows.map { move(it, "artwork/custom") }
+            runCatching { customFile.writeText(customRows.joinToString("\n") { it.joinToString("\t") }) }
+        }
+        // The folders left empty inside WalkThor (anything that couldn't move stays).
+        runCatching { scrapedDir().walkBottomUp().filter { it.isDirectory && it.listFiles().isNullOrEmpty() }.forEach { it.delete() } }
+        runCatching { File(context.filesDir, "custom").walkBottomUp().filter { it.isDirectory && it.listFiles().isNullOrEmpty() }.forEach { it.delete() } }
+        build()
+        return moved
+    }
 
     /** The game's description from ES-DE's gamelist, if there is one. */
     fun description(rom: Rom): String? = descs[rom.system]?.get(rom.file.lowercase())

@@ -126,6 +126,8 @@ class LibraryActions(
     val onLinkArt: () -> Unit = {},
     /** Pick a folder of music to play on your games. */
     val onLinkMusic: () -> Unit = {},
+    /** Choose WalkThor's folder. */
+    val onPickDataFolder: () -> Unit = {},
     /** Reached from the games screen: back to it. */
     val onBackToGames: (() -> Unit)? = null,
 )
@@ -506,6 +508,32 @@ private fun SettingsScreen(
                     ) { want ->
                         if (want) modelScope.launch { com.nerfherder.walkthor.data.SpeechModel.download(context) }
                         else { com.nerfherder.walkthor.data.Captions.stop(); com.nerfherder.walkthor.data.SpeechModel.delete(context) }
+                    }
+                }
+                SettingsGroup("WalkThor’s folder") {
+                    val dataTree by com.nerfherder.walkthor.data.DataFolder.tree.collectAsState()
+                    val dataMoving by com.nerfherder.walkthor.data.DataFolder.moving.collectAsState()
+                    LaunchedEffect(Unit) { com.nerfherder.walkthor.data.DataFolder.load(context) }
+                    val tree = dataTree
+                    if (tree != null) {
+                        SettingRow(
+                            "WalkThor’s folder",
+                            dataMoving ?: com.nerfherder.walkthor.data.DataFolder.describe(tree),
+                            value = "Artwork (downloaded and your own), a copy of your settings without your logins, and WalkThor’s logs. Open it with Files to see, back up or change them.",
+                            divider = false,
+                            buttons = {
+                                PillButton("Open") { com.nerfherder.walkthor.data.DataFolder.open(context) }
+                                PillButton("Change", quiet = true) { actions.onPickDataFolder() }
+                            },
+                        )
+                    } else {
+                        SettingRow(
+                            "WalkThor’s folder",
+                            dataMoving ?: "Keep WalkThor’s artwork, a copy of its settings and its logs in a folder you can open with Files",
+                            value = "Choose or make a folder (Internal storage › WalkThor, say). The artwork WalkThor has moves there; your logins never do.",
+                            divider = false,
+                            buttons = { PillButton("Choose…") { actions.onPickDataFolder() } },
+                        )
                     }
                 }
                 SettingsGroup("If Android closes WalkThor") {

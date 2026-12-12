@@ -8,6 +8,7 @@ object SettingsIndex {
 
     val all: List<Entry> = listOf(
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Accessibility access", "For the drawer, the button shortcuts, the performance overlay and the keyboard, and it keeps games at full speed"),
+    SettingsIndex.Entry(SettingsSection.GENERAL, "WalkThor’s folder", "WalkThor’s folder", "Artwork, a copy of your settings and logs in a folder you can open with Files"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "WalkThor keyboard", "In place of AYN's, everywhere: numbers and letters filling the bottom screen, with the action key in your stick-light colour"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Stick lights", "The lights around the sticks. Their colour and brightness are in the drawer"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Light up button presses", "On the Buttons page in a game, the button you press lights up"),

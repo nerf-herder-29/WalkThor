@@ -97,6 +97,10 @@ class MainActivity : ComponentActivity(), WalkThorHost {
     private val musicFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) com.nerfherder.walkthor.data.MenuMusic.link(this, uri)
     }
+    /** WalkThor's folder: where it keeps its artwork and copies of its settings and logs. */
+    private val dataFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) com.nerfherder.walkthor.data.DataFolder.choose(this, uri)
+    }
     /** Your art folder: covers and pictures for your games. */
     private val artFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) onArtFolderPicked(this, lifecycleScope, uri)
@@ -398,6 +402,8 @@ class MainActivity : ComponentActivity(), WalkThorHost {
     }
 
     override fun onStop() {
+        // A fresh copy of your settings and logs in WalkThor's folder, if you chose one.
+        runCatching { com.nerfherder.walkthor.data.DataFolder.saveCopies(this) }
         // Closed on purpose (close, swipe away, back out): stays closed.
         if (isFinishing) Revive.closedOnPurpose(this)
         super.onStop()
@@ -449,6 +455,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
     override fun pickRomFolder() = romFolderPicker.launch(null)
     override fun pickArtFolder() = artFolderPicker.launch(null)
     override fun pickMusicFolder() = musicFolderPicker.launch(null)
+    override fun pickDataFolder() = dataFolderPicker.launch(null)
 
     override fun swapScreen(bookId: String?) = DisplayHelper.moveToOtherScreen(this, bookId)
 
@@ -762,6 +769,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     onBackToGame = if (gameOn) ({ libraryOpen = false }) else null,
                     onLinkArt = host::pickArtFolder,
                     onLinkMusic = host::pickMusicFolder,
+                    onPickDataFolder = host::pickDataFolder,
                     onBackToGames = backToGames,
                 )
 

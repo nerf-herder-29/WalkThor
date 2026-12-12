@@ -29,6 +29,8 @@ interface WalkThorHost {
     fun pickRomFolder()
     fun pickArtFolder()
     fun pickMusicFolder()
+    /** Choose WalkThor's folder (see DataFolder). */
+    fun pickDataFolder()
     fun swapScreen(bookId: String?)
 }
 
