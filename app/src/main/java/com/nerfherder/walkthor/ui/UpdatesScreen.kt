@@ -251,6 +251,8 @@ private fun PagePanel(e: Updates.Entry, onClose: () -> Unit) {
                 .background(BookColors.Surface)
                 .border(1.dp, BookColors.Hairline, RoundedCornerShape(20.dp))
                 .keepTaps()
+                // Scrolls when the keyboard leaves it little room, so the box stays in reach.
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(18.dp),
         ) {
             Text("${e.name}'s release page", color = BookColors.Text, fontSize = 20.sp, fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold)
