@@ -286,7 +286,7 @@ internal fun systemName(key: String): String =
  */
 internal fun arrangeGroup(c: Context, a: Arrange, rom: Rom): Pair<Int, String> = if (rom.system == com.nerfherder.walkthor.data.GameFolders.SYSTEM) (-1 to "Folders") else when (a) {
     Arrange.AZ -> Frontend.letter(rom.title).code to Frontend.letter(rom.title).toString()
-    Arrange.SYSTEM -> 0 to systemName(rom.system)
+    Arrange.SYSTEM -> 0 to systemName(rom.look)
 }
 
 /** A made-up cover for a game with no picture: colours and shapes from its name, and the name. */
@@ -503,12 +503,12 @@ fun FrontendScreen(
                 val name = compareBy<Rom>({ Frontend.letter(it.title) }, { it.title.lowercase().removePrefix("the ") })
                 when (arrange) {
                     Arrange.AZ -> visible.sortedWith(name)
-                    Arrange.SYSTEM -> visible.sortedWith(compareBy<Rom> { systemName(it.system).lowercase() }.then(name))
+                    Arrange.SYSTEM -> visible.sortedWith(compareBy<Rom> { systemName(it.look).lowercase() }.then(name))
                 }
             }
             Shelf.Recent -> roms.filter { GamePlays.lastPlayed(context, it) > 0 }.sortedByDescending { GamePlays.lastPlayed(context, it) }
             Shelf.Favorites -> GamePlays.favorites(context).let { f -> roms.filter { it.id in f }.sortedBy { it.title.lowercase() } }
-            is Shelf.System -> roms.filter { it.system == shelf.key }.sortedBy { it.title.lowercase() }
+            is Shelf.System -> roms.filter { it.look == shelf.key }.sortedBy { it.title.lowercase() }
         }
         // Each game once (the same title can be in two folders of a system).
         base.filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) }
@@ -604,8 +604,8 @@ fun FrontendScreen(
     /** What the top screen shows for game [rom]. */
     fun spotFor(rom: Rom, details: List<Pair<String, String>>? = null) = Spotlight(
         rom = rom,
-        system = RomLibrary.system(rom.system)?.name
-            ?: if (rom.system == com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM) {
+        system = RomLibrary.system(rom.look)?.name
+            ?: if (rom.look == com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM) {
                 com.nerfherder.walkthor.data.PinnedShortcuts.find(context, rom)?.appLabel ?: "Shortcut"
             } else rom.system,
         hero = art.picture(rom, GameArt.Kind.HERO),
@@ -1247,7 +1247,7 @@ fun FrontendScreen(
         }
         GameMenuPage(
             title = rom.title,
-            systemName = RomLibrary.system(rom.system)?.name,
+            systemName = RomLibrary.system(rom.look)?.name,
             systemColor = SystemColors.color(rom.look),
             cover = cover, hero = hero, items = items,
             onClose = { menuFor = null },

@@ -163,7 +163,7 @@ fun LibraryScreen(
     var chosenSection by remember { mutableStateOf(previewSection ?: LibrarySection.load(libContext)) }
     // A system folder that's gone (relinked, rescanned): back to all games.
     val section = chosenSection.takeIf { s ->
-        s == LibrarySection.ALL || s == LibrarySection.GUIDES || s == LibrarySection.UPDATES || roms.any { it.system == s }
+        s == LibrarySection.ALL || s == LibrarySection.GUIDES || s == LibrarySection.UPDATES || roms.any { com.nerfherder.walkthor.data.PinnedShortcuts.looksLike(it) == s }
     } ?: LibrarySection.ALL
     val showGames = roms.isNotEmpty() && section != LibrarySection.GUIDES && section != LibrarySection.UPDATES
     // Turning accessibility access on always goes through the disclosure first.
@@ -271,7 +271,7 @@ fun LibraryScreen(
                 UpdatesScreen(header = false)
             } else if (showGames) {
                 GamesList(
-                    roms = if (section == LibrarySection.ALL) roms else roms.filter { it.system == section },
+                    roms = if (section == LibrarySection.ALL) roms else roms.filter { com.nerfherder.walkthor.data.PinnedShortcuts.looksLike(it) == section },
                     books = books,
                     showSystem = section == LibrarySection.ALL,
                     actions = actions,

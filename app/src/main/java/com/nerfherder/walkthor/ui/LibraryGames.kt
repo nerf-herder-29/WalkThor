@@ -90,7 +90,7 @@ internal fun Rom.asGame() = LaunchedGame(title, file, RomLibrary.system(system)?
 fun LibraryRail(roms: List<Rom>, guides: Int, section: String, onSection: (String) -> Unit) {
     val narrow = LocalConfiguration.current.screenWidthDp < 520
     val systems = remember(roms) {
-        roms.groupingBy { it.system }.eachCount().entries
+        roms.groupingBy { com.nerfherder.walkthor.data.PinnedShortcuts.looksLike(it) }.eachCount().entries
             .map { (key, n) -> Triple(key, railName(key), n) }
             .sortedBy { it.second.lowercase() }
     }
