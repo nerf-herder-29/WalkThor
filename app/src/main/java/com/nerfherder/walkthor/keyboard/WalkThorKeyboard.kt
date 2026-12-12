@@ -49,9 +49,27 @@ class WalkThorKeyboard : InputMethodService() {
      */
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        val shown = runCatching { showOnBottom() }.getOrDefault(false)
+        // Typing in something on the bottom screen (the frontend, say): the keys go in the usual
+        // window there, under the text box, so it stays in sight. Only for something on the top
+        // screen do they take the whole bottom screen.
+        val shown = if (typingOnBottom()) { hideOnBottom(); false } else runCatching { showOnBottom() }.getOrDefault(false)
         keys?.visibility = if (shown) View.GONE else View.VISIBLE
         (onBottom?.second ?: keys)?.start(info)
+    }
+
+    /** Whether the text box being typed in is on the bottom screen (where Android puts these keys). */
+    private fun typingOnBottom(): Boolean {
+        val bottom = runCatching { DisplayHelper.bottomDisplay(this)?.displayId }.getOrNull() ?: return false
+        // The text box itself, as WalkThor's service sees it; otherwise the screen Android put these keys on.
+        val here = runCatching {
+            com.nerfherder.walkthor.SwipeGestureService.instance?.get()
+                ?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)?.window?.displayId
+                ?.takeIf { it >= 0 }
+        }.getOrNull()
+            ?: runCatching { display?.displayId }.getOrNull()
+            ?: window?.window?.decorView?.display?.displayId
+            ?: return false
+        return here == bottom
     }
 
     private fun showOnBottom(): Boolean {
@@ -287,7 +305,8 @@ private class KeysView(context: Context, private val service: WalkThorKeyboard, 
         @Suppress("DEPRECATION")
         val here = display?.displayId ?: runCatching { context.getSystemService(WindowManager::class.java)?.defaultDisplay?.displayId }.getOrNull()
         val bottom = runCatching { DisplayHelper.bottomDisplay(context)?.displayId }.getOrNull()
-        val h = if (here != null && here == bottom) screen else (screen * 0.46f).toInt()
+        // Never the whole screen: on the bottom screen it would cover the text box being typed in.
+        val h = if (here != null && here == bottom) (screen * 0.52f).toInt() else (screen * 0.46f).toInt()
         setMeasuredDimension(w, h)
     }
 
