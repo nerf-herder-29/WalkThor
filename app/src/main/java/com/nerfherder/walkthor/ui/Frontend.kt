@@ -1155,7 +1155,7 @@ fun FrontendScreen(
         enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) +
             androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(240), initialScale = 0.97f),
         exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
-    ) { menuShown?.let { rom ->
+    ) { menuShown?.let menu@{ rom ->
         // A folder's own page: open it, rename it, change its colour, or let it go.
         folderOf(rom)?.let { f ->
             val inside = gamesIn(f)
@@ -1178,7 +1178,7 @@ fun FrontendScreen(
                 ),
                 onClose = { menuFor = null },
             )
-            return@let
+            return@menu
         }
         val shortcut = rom.system == com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM
         val emulatorNow = remember(rom.id) { if (shortcut) null else com.nerfherder.walkthor.data.GameLaunch.emulatorName(context, rom) }
