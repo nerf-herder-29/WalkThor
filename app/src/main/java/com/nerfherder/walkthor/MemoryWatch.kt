@@ -63,6 +63,10 @@ object MemoryWatch {
     /** Protection comes back once free memory is over this, with no critical warning for [CALM_MS]. */
     private const val RECOVERED_MB = 2_500L
     private const val CALM_MS = 20_000L
+    /** The bottom screen is only given up for the game if free memory is still under this... */
+    private const val STEP_OFF_MB = 1_000L
+    /** ...this long after memory first got critical. */
+    private const val STEP_OFF_WAIT_MS = 4_000L
 
     // What the last game looked like, for the summary.
     @Volatile private var gameSince = 0L
@@ -302,11 +306,21 @@ object MemoryWatch {
         // renewed, and Android ranks the bottom screen's apps afresh on its own as things change.
         // WalkThor lets go of what it can (within its own process).
         trim(c, "the game comes first")
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            // Off the bottom screen before Android closes WalkThor for the memory.
-            runCatching { SwipeGestureService.instance?.get()?.let { BottomOff.pauseForMemory(it) } }
-            runCatching { Drawer.trimIfHidden() }
-        }
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        main.post { runCatching { Drawer.trimIfHidden() } }
+        // Off the bottom screen (it goes black) only if memory's still really short a moment
+        // later. Android's warnings and brief dips came often in heavy games with nothing at risk,
+        // and stepping off for those was too early: by then, freeing WalkThor's own memory and no
+        // longer shielding the bottom screen's apps has usually been enough.
+        main.postDelayed({
+            if (!yielding || !gameInFront()) return@postDelayed
+            val mi = memInfo(c)
+            val free = mi.availMem / (1024 * 1024)
+            if (mi.lowMemory || free < STEP_OFF_MB) {
+                note(c, "Still short of memory (free $free MB" + (if (mi.lowMemory) ", Android closing apps" else "") + "): off the bottom screen")
+                runCatching { SwipeGestureService.instance?.get()?.let { BottomOff.pauseForMemory(it) } }
+            } else note(c, "Memory steadied (free $free MB): the bottom screen stays")
+        }, STEP_OFF_WAIT_MS)
         note(c, "Memory critical ($why): the game comes first. The bottom screen's apps aren't protected until it recovers")
     }
 
