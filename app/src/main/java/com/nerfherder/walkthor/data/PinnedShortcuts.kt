@@ -87,6 +87,21 @@ object PinnedShortcuts {
         save(c, _all.value.filterNot { it.key == key })
     }
 
+    /**
+     * The system a shortcut's games really are, from the app that made it, so they look like their
+     * system's games (ring, label, game card) while still starting through the shortcut. Peanuts
+     * Native (and BananaNative, which it's built on) turn Switch games into apps of their own.
+     */
+    fun systemOfApp(pkg: String): String? = when {
+        pkg.startsWith("dev.nxnative.") -> "switch"
+        else -> null
+    }
+
+    /** The system [rom] looks like: its own, or for a shortcut, its games' real one where known. */
+    fun looksLike(rom: Rom): String =
+        if (rom.system != SYSTEM) rom.system
+        else _all.value.firstOrNull { it.key == rom.file }?.let { systemOfApp(it.pkg) } ?: SYSTEM
+
     /** Your shortcuts as games, for the games screen. */
     fun asRoms(list: List<Pinned>): List<Rom> = list.map { Rom(SYSTEM, it.key, it.label) }
 
@@ -107,3 +122,6 @@ object PinnedShortcuts {
             .getOrElse { e -> "${p.appLabel} couldn't open it (${e.javaClass.simpleName}: ${e.message?.take(80)})" }
     }
 }
+
+/** The system this game looks like (see [PinnedShortcuts.looksLike]). */
+val Rom.look: String get() = PinnedShortcuts.looksLike(this)

@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor.ui
 
+import com.nerfherder.walkthor.data.look
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Info
@@ -523,9 +524,9 @@ fun FrontendScreen(
     /** A folder's stand-in: the folder. */
     fun folderOf(r: Rom?) = r?.let { com.nerfherder.walkthor.data.GameFolders.of(it) }
     /** Its colour: the folder's, or the system's. */
-    fun colorOf(r: Rom): Color = folderOf(r)?.let { Color(it.color) } ?: SystemColors.color(r.system)
+    fun colorOf(r: Rom): Color = folderOf(r)?.let { Color(it.color) } ?: SystemColors.color(r.look)
     /** Under its name: FOLDER · 6 GAMES for a folder, the system's name for a game. */
-    fun labelOf(r: Rom): String = folderOf(r)?.let { "FOLDER · " + it.games.count { g -> byId.containsKey(g) } } ?: SystemColors.label(r.system)
+    fun labelOf(r: Rom): String = folderOf(r)?.let { "FOLDER · " + it.games.count { g -> byId.containsKey(g) } } ?: SystemColors.label(r.look)
     /** A folder's games (the ones still in your library). */
     fun gamesIn(f: com.nerfherder.walkthor.data.GameFolder) = f.games.mapNotNull { byId[it] }
     // The game you were on, kept for next time WalkThor opens (it opens right where you left it).
@@ -716,9 +717,9 @@ fun FrontendScreen(
         launchDown = false
         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
         // With a disc or cartridge: it comes down from the top screen to wait in the middle here.
-        if (mediaFor(rom.system) != null) {
+        if (mediaFor(rom.look) != null) {
             dropped = rom
-            val media = mediaFor(rom.system)
+            val media = mediaFor(rom.look)
             scope.launch {
                 dropAnim.snapTo(0f)
                 dropAnim.animateTo(1f, androidx.compose.animation.core.tween(DROP_MS, easing = androidx.compose.animation.core.LinearEasing))
@@ -996,11 +997,11 @@ fun FrontendScreen(
                         val ring = frontAccent()
                         val here = shown.getOrNull(selected)
                         val launchRom = shown.getOrNull(selected)
-                        val launchMedia = launchRom?.let { mediaFor(it.system) }
+                        val launchMedia = launchRom?.let { mediaFor(it.look) }
                         val launchCover = remember(launchRom?.id, artVersion) { launchRom?.let { art.picture(it, GameArt.Kind.COVER) } }
                         val launchReal = remember(launchRom?.id, artVersion) { launchRom?.let { art.picture(it, GameArt.Kind.MEDIA) } }
                         val launchPiece: (@Composable (Float) -> Unit)? =
-                            if (launchRom != null && launchMedia != null) { { t -> LaunchPiece(launchMedia, launchCover, launchRom.title, launchReal, t, launchRom.system) } } else null
+                            if (launchRom != null && launchMedia != null) { { t -> LaunchPiece(launchMedia, launchCover, launchRom.title, launchReal, t, launchRom.look) } } else null
                         // After resting on a game for a second, its name and system fade in under it.
                         var plateOn by remember { mutableStateOf(false) }
                         LaunchedEffect(selected, shown.getOrNull(selected)?.id) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
@@ -1043,7 +1044,7 @@ fun FrontendScreen(
                                     modifier = Modifier.fillMaxSize().background(BookColors.SurfaceHigh),
                                 )
                             } else {
-                                BubbleStandIn(rom.title, SystemColors.color(rom.system))
+                                BubbleStandIn(rom.title, SystemColors.color(rom.look))
                             }
                         } else BubbleCloud(
                             step = 84.dp * bubbleScale,
@@ -1075,7 +1076,7 @@ fun FrontendScreen(
                                     modifier = Modifier.fillMaxSize().background(BookColors.SurfaceHigh),
                                 )
                             } else {
-                                BubbleStandIn(rom.title, SystemColors.color(rom.system))
+                                BubbleStandIn(rom.title, SystemColors.color(rom.look))
                             }
                         }
                         // Everything else, in one quiet line along the top (not while moving between islands).
@@ -1110,7 +1111,7 @@ fun FrontendScreen(
                             visible = holding == null && dropped == null && launchAnim.value == 0f && !CloudSwap.moving.value,
                         )
                         dropped?.let { dr ->
-                            val m = mediaFor(dr.system)
+                            val m = mediaFor(dr.look)
                             if (m != null) DroppedPiece(
                                 dr, m,
                                 cover = remember(dr.id, artVersion) { art.picture(dr, GameArt.Kind.COVER) },
@@ -1188,7 +1189,7 @@ fun FrontendScreen(
             if (!shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", emulatorNow) { menuFor = null; emulatorFor = rom })
             add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, if (guideFor[rom.id] != null) "Change its guide" else "Add a guide", guideFor[rom.id]?.title) { menuFor = null; choosingFor = rom })
             // Each of its pictures, with a preview: A chooses one of your own, X goes back to the usual one.
-            val media = mediaFor(rom.system)
+            val media = mediaFor(rom.look)
             val logo = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.LOGO) }
             val real = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.MEDIA) }
             fun artRow(kind: GameArt.Kind, label: String, pic: android.net.Uri?, fit: Boolean, standIn: String?, thumb: (@Composable () -> Unit)? = null) {
@@ -1212,7 +1213,7 @@ fun FrontendScreen(
             artRow(GameArt.Kind.BOX, "Box", box, fit = true, standIn = "None yet")
             artRow(GameArt.Kind.HERO, "Hero picture", hero, fit = false, standIn = "None yet")
             artRow(GameArt.Kind.LOGO, "Logo", logo, fit = true, standIn = "None yet")
-            if (!shortcut && media != null) artRow(
+            if (media != null) artRow(
                 GameArt.Kind.MEDIA,
                 when (media) { Media.DISC -> "Disc"; Media.CART -> "Cartridge"; Media.CARD -> "Game card" },
                 real, fit = true, standIn = "Made from the icon",
@@ -1220,7 +1221,7 @@ fun FrontendScreen(
                 thumb = if (real != null) null else ({
                     when (media) {
                         Media.DISC -> GameDisc(cover, rom.title, 36.dp, 0f)
-                        else -> GameCart(cover, rom.title, if (media == Media.CARD) 28.dp else 38.dp, media == Media.CARD, system = rom.system)
+                        else -> GameCart(cover, rom.title, if (media == Media.CARD) 28.dp else 38.dp, media == Media.CARD, system = rom.look)
                     }
                 }),
             )
@@ -1247,7 +1248,7 @@ fun FrontendScreen(
         GameMenuPage(
             title = rom.title,
             systemName = RomLibrary.system(rom.system)?.name,
-            systemColor = SystemColors.color(rom.system),
+            systemColor = SystemColors.color(rom.look),
             cover = cover, hero = hero, items = items,
             onClose = { menuFor = null },
         )
@@ -1404,10 +1405,10 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
     // A game with a disc, cartridge or card: that goes in.
-    val media = spot?.let { mediaFor(it.rom.system) }
+    val media = spot?.let { mediaFor(it.rom.look) }
     if (launching != null && spot != null) {
         // It lifted off the bottom screen: it lands here, then the screen goes dark for the game.
-        MediaArrive(media, spot.cover, spot.rom.title, launching!!, spot.media, spot.rom.system)
+        MediaArrive(media, spot.cover, spot.rom.title, launching!!, spot.media, spot.rom.look)
     } else launching?.let { t ->
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = t)) }
     }
@@ -1445,7 +1446,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
     }
     val drift = if (moving) 1f else 0f
     // Resting on a game for a moment brings up its case and description.
-    val media = spot?.let { mediaFor(it.rom.system) }
+    val media = spot?.let { mediaFor(it.rom.look) }
     val rest = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(900)
@@ -1818,7 +1819,7 @@ private fun DroppedPiece(
         // Your games dim as it comes down.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.6f * dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }.background(Color.Black))
         MediaPiece(
-            media, cover, rom.title, picture, size, rom.system,
+            media, cover, rom.title, picture, size, rom.look,
             Modifier.align(Alignment.Center)
                 .pointerInput(Unit) {
                     val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
@@ -1899,7 +1900,7 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
         val place = Modifier.offset(restX - pieceSize / 2, restY - pieceH / 2)
         // Its reflection in the glossy floor: upside down just under it, fading out.
         if (dropping == null) MediaPiece(
-            media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.system,
+            media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.look,
             place
                 .graphicsLayer {
                     alpha = a * 0.28f
@@ -1917,7 +1918,7 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
                 },
         )
         MediaPiece(
-            media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.system,
+            media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.look,
             place.graphicsLayer {
                 val s = (dropping ?: 0f) * DROP_MS / 1000f
                 val lift = dropRamp(s, 0f, DROP_SLIDE)
@@ -1977,7 +1978,7 @@ private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: Game
             model = coil.request.ImageRequest.Builder(context).data(picture).crossfade(180).build(),
             contentDescription = null, contentScale = ContentScale.Crop,
             modifier = modifier.background(BookColors.SurfaceHigh),
-        ) else if (rom != null) Box(modifier) { BubbleStandIn(rom.title, SystemColors.color(rom.system)) }
+        ) else if (rom != null) Box(modifier) { BubbleStandIn(rom.title, SystemColors.color(rom.look)) }
         else Box(modifier.background(color.copy(alpha = 0.18f)))
     }
     if (round) {

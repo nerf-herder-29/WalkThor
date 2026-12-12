@@ -898,7 +898,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     val guideFor = launchedHome?.asGame() ?: game
                     com.nerfherder.walkthor.ui.DrawerTab(
                         gameName = launchedHome?.title ?: front?.name,
-                        systemColor = launchedHome?.let { com.nerfherder.walkthor.ui.SystemColors.color(it.system) },
+                        systemColor = launchedHome?.let { com.nerfherder.walkthor.ui.SystemColors.color(com.nerfherder.walkthor.data.PinnedShortcuts.looksLike(it)) },
                         opensOn = opens.label,
                         guide = remember(books, guideFor) { com.nerfherder.walkthor.data.GameGuides.pick(context, books, guideFor)?.title },
                         onOpensOn = {

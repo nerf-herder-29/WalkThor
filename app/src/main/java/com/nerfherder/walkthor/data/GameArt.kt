@@ -223,8 +223,9 @@ class GameArt private constructor(private val context: Context) {
     /** The game's picture of this kind, as a link to load, or null. */
     fun picture(rom: Rom, kind: Kind): Uri? {
         val pic = find(rom, kind) ?: run {
-            // A shortcut: its icon is its cover (and its picture up top).
-            if (rom.system == PinnedShortcuts.SYSTEM && kind != Kind.LOGO) {
+            // A shortcut: its icon is its cover (and its picture up top). Not its cartridge or game
+            // card: that's made from the icon, unless you pick a picture of your own.
+            if (rom.system == PinnedShortcuts.SYSTEM && kind != Kind.LOGO && kind != Kind.MEDIA) {
                 val f = PinnedShortcuts.iconFile(context, rom.file)
                 if (f.exists()) return Uri.fromFile(f)
             }

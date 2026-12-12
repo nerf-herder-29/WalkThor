@@ -76,7 +76,7 @@ internal fun GameCardsHome(
     val hero = previewArt ?: remember(rom?.id, artVersion) {
         rom?.let { art.picture(it, GameArt.Kind.HERO) ?: art.picture(it, GameArt.Kind.COVER) }
     }
-    val tint = rom?.let { SystemColors.color(it.system) } ?: frontAccent()
+    val tint = rom?.let { SystemColors.color(com.nerfherder.walkthor.data.PinnedShortcuts.looksLike(it)) } ?: frontAccent()
     // On a short screen (a larger display size): a smaller name, and the cards without hints.
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     Box(modifier.fillMaxSize().background(Color.Black)) {
