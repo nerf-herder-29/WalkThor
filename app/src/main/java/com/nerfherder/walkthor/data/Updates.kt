@@ -187,7 +187,7 @@ object Updates {
                         is Fetch.Found -> {
                             reached = true
                             val o = JSONObject()
-                                .put("page", page).put("latest", r.tag).put("notes", r.notes.take(6000))
+                                .put("page", page).put("latest", r.tag).put("title", r.title).put("notes", r.notes.take(6000))
                                 .put("published", r.published).put("apkUrl", r.apkUrl ?: "").put("apkSize", r.apkSize)
                             cache.put(pkg, o)
                             fromCache(app, pkg, name, o)
@@ -228,7 +228,7 @@ object Updates {
 
 
     private sealed class Fetch {
-        class Found(val tag: String, val notes: String, val published: Long, val apkUrl: String?, val apkSize: Long) : Fetch()
+        class Found(val tag: String, val notes: String, val published: Long, val apkUrl: String?, val apkSize: Long, val title: String = "") : Fetch()
         object NotFound : Fetch()
         object Offline : Fetch()
         class Failed(val why: String) : Fetch()
@@ -272,7 +272,7 @@ object Updates {
                 if (s > bestScore) { bestScore = s; best = a }
             }
             val published = runCatching { java.time.Instant.parse(o.optString("published_at")).toEpochMilli() }.getOrDefault(0L)
-            Fetch.Found(tag, o.optString("body"), published, best?.optString("browser_download_url"), best?.optLong("size") ?: 0L)
+            Fetch.Found(tag, o.optString("body"), published, best?.optString("browser_download_url"), best?.optLong("size") ?: 0L, o.optString("name"))
         } catch (e: java.net.UnknownHostException) {
             Fetch.Offline
         } catch (e: java.net.ConnectException) {
@@ -417,8 +417,12 @@ object Updates {
         val latest = o.optString("latest").ifBlank { null }
         val apkUrl = o.optString("apkUrl").ifBlank { null }
         val published = o.optLong("published")
+        // The release's name can be its version when its tag isn't quite (Peanuts Native: tag
+        // v1.2.1-1, name v1.2.1): matching either is up to date.
+        val title = o.optString("title")
         val newer = latest != null && ((if (page == DOLPHIN_PAGE) dolphinNewer(latest, installed) else null)
-            ?: isNewer(latest, installed, published, installedAt(c, pkg)))
+            ?: (isNewer(latest, installed, published, installedAt(c, pkg)) &&
+                (title.isBlank() || numbers(title).size < 2 || isNewer(title, installed, published, installedAt(c, pkg)))))
         val signer = prefs(c).getString("wrongSigner.$pkg", null)
         val state = when {
             !newer -> State.UP_TO_DATE
@@ -442,12 +446,23 @@ object Updates {
         if (a.isNotEmpty() && b.isNotEmpty() && a.size >= 2 && b.size >= 2) {
             for (i in 0 until maxOf(a.size, b.size)) {
                 val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
-                if (x != y) return x > y
+                if (x != y) {
+                    // A rebuild of the same version (tag v1.2.1-1 for an installed 1.2.1): the
+                    // extra number after a dash isn't in the app's own version, so it's the same.
+                    if (i >= b.size && sameBeforeDash(tag, installed ?: "")) return false
+                    return x > y
+                }
             }
             return false
         }
         if (installed != null && tag.trimStart('v', 'V') == installed.trimStart('v', 'V')) return false
         return published > 0 && installedAt > 0 && published > installedAt + 60 * 60 * 1000L
+    }
+
+    /** Whether [tag] is [installed] plus a dash and more (v1.2.1-1 against 1.2.1). */
+    private fun sameBeforeDash(tag: String, installed: String): Boolean {
+        val core = tag.trimStart('v', 'V').substringBefore('-')
+        return '-' in tag && core.isNotEmpty() && numbers(core) == numbers(installed.substringBefore('-'))
     }
 
     private fun numbers(s: String): List<Long> =
