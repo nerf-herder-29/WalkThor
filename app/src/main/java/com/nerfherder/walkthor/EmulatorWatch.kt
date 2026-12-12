@@ -359,6 +359,9 @@ object EmulatorWatch {
     /** The app last seen in front on [displayId], for Diagnostics. */
     fun frontOn(displayId: Int): String? = frontByDisplay[displayId]
 
+    /** The screens [pkg] was last seen in front on. */
+    fun screensOf(pkg: String): Set<Int> = frontByDisplay.filterValues { it == pkg }.keys.toSet()
+
     /** The apps in front on each screen, as last seen. */
     fun fronts(): List<String> = frontByDisplay.values.distinct()
 
@@ -381,6 +384,14 @@ object EmulatorWatch {
 
     @Volatile private var launcherCache: Pair<Long, Set<String>>? = null
 
+    /**
+     * Android Settings' stand-in home screen (shown only for a moment while the Thor starts up).
+     * It makes Settings look like a home app, which it isn't: Settings opened on a screen is an
+     * app you opened, not a home screen left behind.
+     */
+    fun isFallbackHome(info: android.content.pm.ActivityInfo): Boolean =
+        info.name.endsWith("FallbackHome") || info.packageName == "com.android.settings"
+
     /** Every app that can be a home screen (looked up again at most once a minute). */
     private fun launchers(context: Context): Set<String> {
         val now = android.os.SystemClock.elapsedRealtime()
@@ -388,7 +399,7 @@ object EmulatorWatch {
         val set = runCatching {
             context.packageManager.queryIntentActivities(
                 android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0,
-            ).mapNotNull { it.activityInfo?.packageName }.toSet()
+            ).filterNot { it.activityInfo?.let(::isFallbackHome) == true }.mapNotNull { it.activityInfo?.packageName }.toSet()
         }.getOrDefault(emptySet())
         launcherCache = now to set
         return set

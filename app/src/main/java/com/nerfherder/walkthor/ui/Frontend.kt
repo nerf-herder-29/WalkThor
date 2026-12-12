@@ -230,6 +230,9 @@ object Frontend {
     private var launcherCache: Set<String>? = null
     private fun launchers(c: Context): Set<String> = launcherCache ?: runCatching {
         c.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            // Not Android's Settings: it has a stand-in home screen of its own (for the first
+            // moments after start-up), so it would count, and its window would be covered.
+            .filterNot { com.nerfherder.walkthor.EmulatorWatch.isFallbackHome(it.activityInfo) }
             .map { it.activityInfo.packageName }.toSet() + setOf("com.android.launcher3", "com.android.systemui")
     }.getOrDefault(emptySet()).also { launcherCache = it }
 

@@ -52,24 +52,27 @@ class WalkThorKeyboard : InputMethodService() {
         // Typing in something on the bottom screen (the frontend, say): the keys go in the usual
         // window there, under the text box, so it stays in sight. Only for something on the top
         // screen do they take the whole bottom screen.
-        val shown = if (typingOnBottom()) { hideOnBottom(); false } else runCatching { showOnBottom() }.getOrDefault(false)
+        val shown = if (typingOnBottom(info)) { hideOnBottom(); false } else runCatching { showOnBottom() }.getOrDefault(false)
         keys?.visibility = if (shown) View.GONE else View.VISIBLE
         (onBottom?.second ?: keys)?.start(info)
     }
 
-    /** Whether the text box being typed in is on the bottom screen (where Android puts these keys). */
-    private fun typingOnBottom(): Boolean {
+    /**
+     * Whether the text box being typed in is on the bottom screen. Goes by the app it's in and
+     * which screen that app is on: on the Thor, Android puts this keyboard's own window on the
+     * bottom screen whichever screen you're typing on, so where the keyboard is says nothing.
+     * Not sure: the top screen (the whole bottom screen as keys, as it always was).
+     */
+    private fun typingOnBottom(info: EditorInfo?): Boolean {
+        val pkg = info?.packageName ?: return false
         val bottom = runCatching { DisplayHelper.bottomDisplay(this)?.displayId }.getOrNull() ?: return false
-        // The text box itself, as WalkThor's service sees it; otherwise the screen Android put these keys on.
-        val here = runCatching {
-            com.nerfherder.walkthor.SwipeGestureService.instance?.get()
-                ?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)?.window?.displayId
-                ?.takeIf { it >= 0 }
-        }.getOrNull()
-            ?: runCatching { display?.displayId }.getOrNull()
-            ?: window?.window?.decorView?.display?.displayId
-            ?: return false
-        return here == bottom
+        if (pkg == packageName) {
+            // WalkThor itself: its app screen, or its drawer, on the bottom screen.
+            return com.nerfherder.walkthor.AppState.resumedDisplayId == bottom ||
+                (com.nerfherder.walkthor.Drawer.shown.value && com.nerfherder.walkthor.AppState.drawerDisplayId == bottom)
+        }
+        // Another app: only if it's in front on the bottom screen and not on the top one too.
+        return com.nerfherder.walkthor.EmulatorWatch.screensOf(pkg) == setOf(bottom)
     }
 
     private fun showOnBottom(): Boolean {
