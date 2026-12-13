@@ -76,7 +76,7 @@ object Backdrop {
  * from one game's to the next.
  */
 @Composable
-fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
+internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
     Crossfade(picture, animationSpec = tween(450), label = "backdrop") { p ->
         if (p != null) Box(Modifier.fillMaxSize()) {
             AsyncImage(
