@@ -66,6 +66,8 @@ class GameMenuItem(
     val detail: String? = null,
     val thumb: (@Composable () -> Unit)? = null,
     val onX: (() -> Unit)? = null,
+    /** What X does on this row, for the hint at the bottom (going back to the usual one, if not said). */
+    val xLabel: String? = null,
     val action: () -> Unit,
 )
 
@@ -191,7 +193,7 @@ fun GameMenuPage(
             }
         }
         Text(
-            if (items.getOrNull(focusedAt)?.onX != null) "A choose  ·  X back to the usual one  ·  B closes" else "B closes",
+            items.getOrNull(focusedAt)?.takeIf { it.onX != null }?.let { "A choose  ·  X ${it.xLabel ?: "back to the usual one"}  ·  B closes" } ?: "B closes",
             color = Color(0xFF6D665E), fontSize = 11.sp,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = 12.dp),
         )

@@ -252,6 +252,8 @@ class GameArt private constructor(private val context: Context) {
             Kind.MEDIA -> listOf(Kind.MEDIA)
         }
         for (k in kinds) {
+            // You removed it: not shown (and not downloaded again).
+            if (isHidden(rom, k)) continue
             val files = index[rom.system]?.get(k)
             (files?.get(name) ?: files?.get(alt) ?: loose[rom.system]?.get(k)?.get(tidy) ?: closest(rom, k))?.let { return it }
         }
@@ -312,6 +314,8 @@ class GameArt private constructor(private val context: Context) {
 
     /** Whether the game already has this kind of picture (so it isn't downloaded again). */
     fun has(rom: Rom, kind: Kind): Boolean {
+        // Removed: as good as there, so it isn't downloaded again.
+        if (isHidden(rom, kind)) return true
         // A box stands in for an icon (so an icon isn't fetched where a box is already there).
         if (kind == Kind.COVER && hasOnly(rom, Kind.BOX)) return true
         return hasOnly(rom, kind)
@@ -347,6 +351,8 @@ class GameArt private constructor(private val context: Context) {
             context.contentResolver.openInputStream(source)?.use { input -> to.outputStream().use { input.copyTo(it) } } != null && to.length() > 0
         }.getOrDefault(false)
         if (!ok) { to.delete(); return@withContext false }
+        // A picture of your own: whatever you'd removed is no longer removed.
+        if (isHidden(rom, kind)) unhide(rom, kind)
         // Into WalkThor's folder, if you chose one.
         val ref = DataFolder.store(context, "artwork/custom/${rom.system}/${kind.name}/${to.name}", to) ?: "file:${to.absolutePath}"
         synchronized(this@GameArt) {
@@ -359,6 +365,47 @@ class GameArt private constructor(private val context: Context) {
         }
         build()
         true
+    }
+
+    // ---- pictures you removed ----
+
+    private val hiddenPrefs by lazy { context.getSharedPreferences("art_hidden", Context.MODE_PRIVATE) }
+    @Volatile private var hidden: Set<String>? = null
+    private fun hiddenKey(rom: Rom, kind: Kind) = "${rom.system}|${kind.name}|${rom.file.substringBeforeLast('.').lowercase()}"
+    private fun hiddenSet(): Set<String> = hidden ?: hiddenPrefs.getStringSet("keys", emptySet()).orEmpty().toSet().also { hidden = it }
+
+    /** Whether you removed [rom]'s [kind] of picture. */
+    fun isHidden(rom: Rom, kind: Kind): Boolean = hiddenKey(rom, kind) in hiddenSet()
+
+    /**
+     * Removes [rom]'s [kind] of picture (a downloaded one, or one from your art folder): it's shown
+     * as it would be without one (a disc, cartridge or card made from the cover), and isn't
+     * downloaded again. A downloaded file is deleted; your art folder's files are left as they are.
+     */
+    fun hide(rom: Rom, kind: Kind) {
+        val name = rom.file.substringBeforeLast('.').lowercase()
+        synchronized(this) {
+            val now = hiddenSet() + hiddenKey(rom, kind)
+            hiddenPrefs.edit().putStringSet("keys", now).apply()
+            hidden = now
+            val gone = scrapedRows.filter { it[0] == rom.system && it[1] == kind.name && it[2] == name }
+            if (gone.isNotEmpty()) {
+                gone.forEach { DataFolder.delete(context, it[3]) }
+                scrapedRows = scrapedRows - gone.toSet()
+                runCatching { scrapedFile.writeText(scrapedRows.joinToString("\n") { it.joinToString("\t") }) }
+            }
+        }
+        build()
+    }
+
+    /** Undoes [hide]: a picture can be shown (and downloaded) again. */
+    fun unhide(rom: Rom, kind: Kind) {
+        synchronized(this) {
+            val now = hiddenSet() - hiddenKey(rom, kind)
+            hiddenPrefs.edit().putStringSet("keys", now).apply()
+            hidden = now
+        }
+        build()
     }
 
     /** Whether you chose any pictures for [rom]. */

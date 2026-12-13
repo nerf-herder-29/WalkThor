@@ -1195,8 +1195,11 @@ fun FrontendScreen(
             val media = mediaFor(rom.look)
             val logo = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.LOGO) }
             val real = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.MEDIA) }
-            fun artRow(kind: GameArt.Kind, label: String, pic: android.net.Uri?, fit: Boolean, standIn: String?, thumb: (@Composable () -> Unit)? = null) {
+            fun artRow(kind: GameArt.Kind, label: String, pic: android.net.Uri?, fit: Boolean, standIn: String?, thumb: (@Composable () -> Unit)? = null, removable: Boolean = false) {
                 val mine = art.hasCustom(rom, kind)
+                // A disc, cartridge or card's picture (not yours) can be removed, and that undone.
+                val removed = removable && !mine && art.isHidden(rom, kind)
+                val canRemove = removable && !mine && !removed && pic != null
                 val preview: (@Composable () -> Unit)? = thumb ?: if (pic == null) null else ({
                     coil.compose.AsyncImage(
                         model = coil.request.ImageRequest.Builder(context).data(pic).build(), contentDescription = null,
@@ -1206,9 +1209,15 @@ fun FrontendScreen(
                 })
                 add(GameMenuItem(
                     androidx.compose.material.icons.Icons.Filled.Edit, label,
-                    detail = when { mine -> "Your own"; pic == null -> standIn; else -> null },
+                    detail = when { mine -> "Your own"; removed -> "Removed: $standIn"; pic == null -> standIn; else -> null },
                     thumb = preview,
-                    onX = if (mine) ({ art.clearCustom(rom, kind) }) else null,
+                    onX = when {
+                        mine -> ({ art.clearCustom(rom, kind) })
+                        canRemove -> ({ art.hide(rom, kind) })
+                        removed -> ({ art.unhide(rom, kind) })
+                        else -> null
+                    },
+                    xLabel = when { canRemove -> "removes it"; removed -> "undoes the removal"; else -> null },
                 ) { pick(kind) })
             }
             artRow(GameArt.Kind.COVER, "Icon", cover, fit = false, standIn = "None yet")
@@ -1227,6 +1236,7 @@ fun FrontendScreen(
                         else -> GameCart(cover, rom.title, if (media == Media.CARD) 28.dp else 38.dp, media == Media.CARD, system = rom.look)
                     }
                 }),
+                removable = true,
             )
             if (art.hasCustom(rom)) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Refresh, "Go back to its usual pictures") { menuFor = null; art.clearCustom(rom) })
             if (shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, "Remove this shortcut") {
