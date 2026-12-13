@@ -88,11 +88,11 @@ jobs:
           draft: true
           make_latest: false
 
-      # A "Release X.Y.Z" commit on main publishes itself: the vX.Y.Z tag moves to it and its GitHub
-      # release gets these notes and this APK (made as a pre-release the first time; a release that
-      # exists keeps whatever you set it to). No deleting and re-making tags or releases by hand.
-      # (Tags pushed from here don't start this workflow again.)
-      - name: Publish the release (Release commits on main)
+      # A "Release X.Y.Z" commit on main updates that version's DRAFT release: this APK and these
+      # notes, pointed at this commit. Only drafts are ever made or changed here; publishing is
+      # done by hand on GitHub. A version already published is left alone (tag and all): make a new
+      # version for new changes. (Tags pushed from here don't start this workflow again.)
+      - name: Update the draft release (Release commits on main)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release ')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -102,20 +102,26 @@ jobs:
           tag="v$ver"
           notes="release-notes/$tag.md"
           if [ -z "$WALKTHOR_KEYSTORE_FILE" ]; then
-            echo "::error title=Signing key missing::Not publishing $tag: the APK isn't signed with the WalkThor key."; exit 1
+            echo "::error title=Signing key missing::Not making the $tag draft: the APK isn't signed with the WalkThor key."; exit 1
           fi
           if [ ! -f "$notes" ]; then
             echo "::error title=No release notes::$notes is missing."; exit 1
           fi
-          git tag -f "$tag"
-          git push -f origin "refs/tags/$tag"
-          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release edit "$tag" --title "WalkThor $tag" --notes-file "$notes"
-            gh release upload "$tag" "$apk" --clobber
-            echo "::notice title=Release updated::$tag now points at $(git rev-parse --short HEAD) with its new APK and notes."
-          else
-            gh release create "$tag" "$apk" --title "WalkThor $tag" --notes-file "$notes" --prerelease --target "$GITHUB_SHA"
-            echo "::notice title=Release created::$tag made as a pre-release from $(git rev-parse --short HEAD)."
+          published=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$tag\" and .draft == false)] | length")
+          if [ "$published" != "0" ]; then
+            echo "::warning title=$tag is already published::Left as it is. New changes need a new version (and its own draft)."; exit 0
           fi
-
+          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$tag\" and .draft == true)][0].id // empty")
+          # A tag of that name only belongs to the draft: it follows this commit.
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            git tag -f "$tag" && git push -f origin "refs/tags/$tag"
+          fi
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          if [ -n "$draft" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$draft" -f name="WalkThor $tag" -f target_commitish="$GITHUB_SHA" -F body=@"$notes" -F draft=true >/dev/null
+            gh release upload "$tag" "$apk" --clobber
+            echo "::notice title=Draft updated::$tag draft now has the APK and notes from $(git rev-parse --short HEAD)."
+          else
+            gh release create "$tag" "$apk" --draft --title "WalkThor $tag" --notes-file "$notes" --target "$GITHUB_SHA"
+            echo "::notice title=Draft made::$tag draft made from $(git rev-parse --short HEAD)."
+          fi
