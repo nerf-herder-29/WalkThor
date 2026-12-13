@@ -260,13 +260,13 @@ internal fun androidx.compose.foundation.layout.BoxScope.SystemNameInside(
     val pill = RoundedCornerShape(50)
     Box(
         Modifier.align(Alignment.BottomCenter)
-            .padding(horizontal = if (round) size * 2f else size * 0.6f)
+            .padding(horizontal = if (round) size * 0.9f else size * 0.5f)
             .padding(bottom = if (round) size * 1.3f else size * 0.6f)
             .clip(pill)
             .background(Color(0xFF0E0C14).copy(alpha = 0.55f))
             .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 1f to Color.White.copy(alpha = 0.04f)))
             .border(0.5.dp, Color.White.copy(alpha = 0.18f), pill)
-            .padding(horizontal = size * 0.9f, vertical = size * 0.32f),
+            .padding(horizontal = size * 0.7f, vertical = size * 0.3f),
     ) {
         androidx.compose.material3.Text(
             text.uppercase(),
