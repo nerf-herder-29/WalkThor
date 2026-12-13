@@ -411,7 +411,7 @@ fun AppsScreen(
                     step = 84.dp * bubbleScale,
                     baseSize = 72.dp * bubbleScale,
                     plate = if (plateApp != null && plateAlpha > 0f && whereFor == null) {
-                        { NamePlate(plateApp.label, "App", Modifier.graphicsLayer { alpha = plateAlpha }) }
+                        { NamePlate(plateApp.label, "Android", Modifier.graphicsLayer { alpha = plateAlpha }) }
                     } else null,
                     count = list.size,
                     selected = selected,
