@@ -87,3 +87,35 @@ jobs:
           # then Publish release) once it's good.
           draft: true
           make_latest: false
+
+      # A "Release X.Y.Z" commit on main publishes itself: the vX.Y.Z tag moves to it and its GitHub
+      # release gets these notes and this APK (made as a pre-release the first time; a release that
+      # exists keeps whatever you set it to). No deleting and re-making tags or releases by hand.
+      # (Tags pushed from here don't start this workflow again.)
+      - name: Publish the release (Release commits on main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release ')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          ver=$(printf '%s' "$MESSAGE" | head -1 | awk '{print $2}')
+          tag="v$ver"
+          notes="release-notes/$tag.md"
+          if [ -z "$WALKTHOR_KEYSTORE_FILE" ]; then
+            echo "::error title=Signing key missing::Not publishing $tag: the APK isn't signed with the WalkThor key."; exit 1
+          fi
+          if [ ! -f "$notes" ]; then
+            echo "::error title=No release notes::$notes is missing."; exit 1
+          fi
+          git tag -f "$tag"
+          git push -f origin "refs/tags/$tag"
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "WalkThor $tag" --notes-file "$notes"
+            gh release upload "$tag" "$apk" --clobber
+            echo "::notice title=Release updated::$tag now points at $(git rev-parse --short HEAD) with its new APK and notes."
+          else
+            gh release create "$tag" "$apk" --title "WalkThor $tag" --notes-file "$notes" --prerelease --target "$GITHUB_SHA"
+            echo "::notice title=Release created::$tag made as a pre-release from $(git rev-parse --short HEAD)."
+          fi
+
