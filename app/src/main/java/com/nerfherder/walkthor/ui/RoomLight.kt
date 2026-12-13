@@ -119,40 +119,43 @@ fun roomLightModifier(): Modifier {
 }
 
 /**
- * Waking the Thor from sleep (not starting up): this screen fades up from black as a soft band of
- * light sweeps across it, the top screen first, then the bottom ([delayMs]), as one sweep down
- * the two. Under a second; nothing at all otherwise.
+ * Waking the Thor from sleep (not starting up): light opens outward from where the two screens
+ * meet, up the top screen ([hingeAtBottom]) and down the bottom one at the same time, with a
+ * faint warm glow at the seam that fades as it opens. About two seconds; nothing otherwise.
  */
 @Composable
-fun WakeGreeting(delayMs: Int = 0) {
+fun WakeGreeting(hingeAtBottom: Boolean) {
     val awake by rememberScreenAwake()
     val wasAwake = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
     val t = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
     androidx.compose.runtime.LaunchedEffect(awake) {
         if (awake && !wasAwake.value) {
             t.snapTo(0f)
-            kotlinx.coroutines.delay(delayMs.toLong())
-            t.animateTo(1f, androidx.compose.animation.core.tween(750, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            t.animateTo(1f, androidx.compose.animation.core.tween(1_800, easing = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.25f, 1f)))
         }
         wasAwake.value = awake
     }
-    val v = t.value
-    if (v >= 1f) return
+    val p = t.value
+    if (p >= 1f) return
     androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
-        // Black lifting away...
-        drawRect(Color.Black.copy(alpha = (1f - v * 1.4f).coerceIn(0f, 1f)))
-        // ...as a band of light passes, from the top left down to the bottom right.
-        val w = size.width; val h = size.height
-        val c = -0.3f + v * 1.6f
-        val band = androidx.compose.ui.graphics.Brush.linearGradient(
-            0f to Color.Transparent,
-            (c - 0.12f).coerceIn(0f, 1f) to Color.Transparent,
-            c.coerceIn(0f, 1f) to Color.White.copy(alpha = 0.16f * (1f - v)),
-            (c + 0.12f).coerceIn(0f, 1f) to Color.Transparent,
-            1f to Color.Transparent,
-            start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(w, h),
+        // How far the light has opened from the seam (0 at the seam, 1 the far edge), with a soft edge.
+        val open = p * 1.3f - 0.3f
+        val soft = 0.3f
+        // Fractions measured from the seam, turned into this screen's top-to-bottom.
+        fun y(fromSeam: Float) = (if (hingeAtBottom) 1f - fromSeam else fromSeam).coerceIn(0f, 1f)
+        val clearTo = open.coerceIn(0f, 1f)
+        val blackFrom = (open + soft).coerceIn(0f, 1f)
+        val stops = if (hingeAtBottom) arrayOf(
+            0f to Color.Black, y(blackFrom) to Color.Black, y(clearTo) to Color.Transparent, 1f to Color.Transparent,
+        ) else arrayOf(
+            0f to Color.Transparent, y(clearTo) to Color.Transparent, y(blackFrom) to Color.Black, 1f to Color.Black,
         )
-        drawRect(band)
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops))
+        // The warm glow at the seam, strongest halfway through.
+        val warmth = 0.22f * kotlin.math.sin(Math.PI.toFloat() * p)
+        val glow = Color(0xFFFFBE78).copy(alpha = warmth)
+        val glowStops = if (hingeAtBottom) arrayOf(0f to Color.Transparent, 0.65f to Color.Transparent, 1f to glow)
+            else arrayOf(0f to glow, 0.35f to Color.Transparent, 1f to Color.Transparent)
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*glowStops))
     }
 }
-

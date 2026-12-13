@@ -260,8 +260,8 @@ class MainActivity : ComponentActivity(), WalkThorHost {
                     ) { WalkThorRoot(initialBookId = initialBook, boot = boot, host = this@MainActivity) }
                 }
             }
-            // Waking the Thor: the sweep of light carries on down here, just after the top screen's.
-            com.nerfherder.walkthor.ui.WakeGreeting(delayMs = 180)
+            // Waking the Thor: light opens down from the seam with the top screen.
+            com.nerfherder.walkthor.ui.WakeGreeting(hingeAtBottom = false)
             }
         }
     }

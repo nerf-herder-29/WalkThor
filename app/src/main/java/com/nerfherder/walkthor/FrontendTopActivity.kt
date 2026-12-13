@@ -60,8 +60,8 @@ class FrontendTopActivity : ComponentActivity() {
                     library -> com.nerfherder.walkthor.ui.LibrarySpotlight(libraryGame)
                     else -> TopSpotlight(spot)
                 }
-                // Waking the Thor: a sweep of light, starting here.
-                com.nerfherder.walkthor.ui.WakeGreeting()
+                // Waking the Thor: light opens up from the seam with the bottom screen.
+                com.nerfherder.walkthor.ui.WakeGreeting(hingeAtBottom = true)
             }
           }
             }
