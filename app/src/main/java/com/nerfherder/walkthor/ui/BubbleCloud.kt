@@ -392,7 +392,7 @@ fun BubbleCloud(
                     .drawBehind {
                         val rr = size.minDimension / 2f
                         drawCircle(
-                            androidx.compose.ui.graphics.lerp(sysColor ?: Color(0xFF3A3640), Color.Black, 0.62f),
+                            Color(0xFF16141C),
                             radius = rr, center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f + (if (isSel) 4.dp else 3.dp).toPx()),
                         )
                     }
@@ -403,11 +403,10 @@ fun BubbleCloud(
                         )
                     },
             ) {
-                // The picture, inside the system's ring with a little black between.
+                // The picture, filling the bubble (no outline), the system's name inside at the bottom.
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .padding(if (sysColor != null) 6.dp else 0.dp)
                         .graphicsLayer { alpha = 1f - swap }
                         .clip(CircleShape)
                         .litGloss(lit, spotKey, i, round = true),
@@ -430,60 +429,12 @@ fun BubbleCloud(
                             ),
                         )
                     }
+                    if (label != null && sysColor != null) SystemNameInside(label, sysColor, 6.5.dp, round = true)
                 }
                 if (swap > 0f && launchPiece != null && launching != null) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = swap }, contentAlignment = androidx.compose.ui.Alignment.Center) { launchPiece(launching) }
                 }
-                if ((sysColor != null || isSel) && swap < 1f) {
-                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - swap }) {
-                        val w = 2.5.dp.toPx()
-                        val r = size.minDimension / 2f
-                        if (sysColor != null) {
-                            val rr = r - w / 2f
-                            val box = androidx.compose.ui.geometry.Rect(center.x - rr, center.y - rr, center.x + rr, center.y + rr)
-                            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                            // A bevel on the ring: light along the top, darker along the bottom.
-                            val bevel = androidx.compose.ui.graphics.Brush.verticalGradient(
-                                0f to Color.White.copy(alpha = 0.5f), 0.4f to Color.Transparent, 0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.45f),
-                                startY = center.y - rr, endY = center.y + rr,
-                            )
-                            if (label == null) {
-                                drawCircle(sysColor, radius = rr, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
-                                drawCircle(bevel, radius = rr, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.55f))
-                            } else {
-                                // An open arc, like a gauge: a gap at the bottom where the system's name sits.
-                                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                                    // The system's colour, lifted a little so darker ones read on black.
-                                    color = androidx.compose.ui.graphics.lerp(sysColor, Color.White, 0.3f).toArgb()
-                                    textSize = 6.5.dp.toPx()
-                                    // Space Grotesk, as everywhere else in WalkThor.
-                                    typeface = labelFont
-                                    letterSpacing = 0.12f
-                                }
-                                val textW = paint.measureText(label)
-                                val gap = Math.toDegrees(((textW + 7.dp.toPx()) / rr).toDouble()).toFloat().coerceIn(30f, 150f)
-                                drawArc(
-                                    sysColor, startAngle = 90f + gap / 2f, sweepAngle = 360f - gap, useCenter = false,
-                                    topLeft = box.topLeft, size = box.size, style = stroke,
-                                )
-                                drawArc(
-                                    bevel, startAngle = 90f + gap / 2f, sweepAngle = 360f - gap, useCenter = false,
-                                    topLeft = box.topLeft, size = box.size, style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.55f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                                )
-                                drawIntoCanvas { canvas ->
-                                    // Along the bottom of the ring, reading upright.
-                                    val path = android.graphics.Path().apply {
-                                        addArc(box.left, box.top, box.right, box.bottom, 90f + gap / 2f, -gap)
-                                    }
-                                    val length = android.graphics.PathMeasure(path, false).length
-                                    val start = ((length - textW) / 2f).coerceAtLeast(0f)
-                                    canvas.nativeCanvas.drawTextOnPath(label, path, start, paint.textSize * 0.36f, paint)
-                                }
-                            }
-                        }
-                        // (The chosen one's corner brackets, in your accent, are drawn over the cloud: SelectionRing.)
-                    }
-                }
+                // (The chosen one's corner brackets, in your accent, are drawn over the cloud: SelectionRing.)
             }
         }
         // The corners fall away to black.

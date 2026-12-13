@@ -1,5 +1,7 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.animation.core.VectorConverter
+import kotlinx.coroutines.launch
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Context
@@ -311,6 +313,17 @@ fun AppsScreen(
                     selectedPkg = it.packageName
                 }
             }
+            // The end of a row: the apps give a little that way and spring back, with a knock (as in the games).
+            val bump = remember { androidx.compose.animation.core.Animatable(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset.VectorConverter) }
+            val bumpScope = androidx.compose.runtime.rememberCoroutineScope()
+            val bumpPx = with(androidx.compose.ui.platform.LocalDensity.current) { 9.dp.toPx() }
+            fun bumpEdge(dx: Int, dy: Int) {
+                com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.EDGE, Lit.panOf("apps", selected, appsScreenPx))
+                bumpScope.launch {
+                    bump.snapTo(androidx.compose.ui.geometry.Offset(dx * bumpPx, dy * bumpPx))
+                    bump.animateTo(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.animation.core.spring(dampingRatio = 0.32f, stiffness = 700f))
+                }
+            }
             /** The app [dx], [dy] away in this layout, or null at an edge. */
             fun move(dx: Int, dy: Int): Int? =
                 if (layout == GamesLayout.BUBBLES) BubbleLayout.neighbor(selected, list.size, dx, dy)
@@ -326,10 +339,10 @@ fun AppsScreen(
                 if (k.action != android.view.KeyEvent.ACTION_DOWN) return k.keyCode in keys
                 when (k.keyCode) {
                     // (Off the left edge stays put: L1 / R1 go between games and apps.)
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> move(-1, 0)?.let(::select)
-                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> move(1, 0)?.let(::select)
-                    android.view.KeyEvent.KEYCODE_DPAD_UP -> move(0, -1)?.let(::select)
-                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> move(0, 1)?.let(::select)
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> move(-1, 0)?.let(::select) ?: run { if (k.repeatCount == 0 && list.isNotEmpty()) bumpEdge(-1, 0) }
+                    android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> move(1, 0)?.let(::select) ?: run { if (k.repeatCount == 0 && list.isNotEmpty()) bumpEdge(1, 0) }
+                    android.view.KeyEvent.KEYCODE_DPAD_UP -> move(0, -1)?.let(::select) ?: run { if (k.repeatCount == 0 && list.isNotEmpty()) bumpEdge(0, -1) }
+                    android.view.KeyEvent.KEYCODE_DPAD_DOWN -> move(0, 1)?.let(::select) ?: run { if (k.repeatCount == 0 && list.isNotEmpty()) bumpEdge(0, 1) }
                     android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER ->
                         if (k.repeatCount == 0) {
                             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
@@ -368,6 +381,7 @@ fun AppsScreen(
                         app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
                     }
                 }
+                Box(Modifier.fillMaxSize().graphicsLayer { translationX = bump.value.x; translationY = bump.value.y }) {
                 if (layout != GamesLayout.BUBBLES) GameLayout(
                     layout = layout,
                     spotKey = "apps",
@@ -413,6 +427,7 @@ fun AppsScreen(
                     ringColor = { SystemColors.ANDROID },
                     item = appPiece,
                 )
+                }
                 if (LocalLit.current) LitShade()
                 SelectionRing("apps", layout, ring = frontAccent(), visible = whereFor == null && !CloudSwap.moving.value)
                 // Everything else, in one quiet line along the top (not while moving between islands).

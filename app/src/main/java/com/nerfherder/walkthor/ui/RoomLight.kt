@@ -126,14 +126,15 @@ fun roomLightModifier(): Modifier {
 @Composable
 fun WakeGreeting(hingeAtBottom: Boolean) {
     val awake by rememberScreenAwake()
-    val wasAwake = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
     val t = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
     androidx.compose.runtime.LaunchedEffect(awake) {
-        if (awake && !wasAwake.value) {
+        if (!awake) {
+            // Black already as the screen goes off, so the first thing it shows on waking is black
+            // (it used to show the screen as it was for a moment, then go black, then open).
             t.snapTo(0f)
+        } else if (t.value < 1f) {
             t.animateTo(1f, androidx.compose.animation.core.tween(1_800, easing = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.25f, 1f)))
         }
-        wasAwake.value = awake
     }
     val p = t.value
     if (p >= 1f) return

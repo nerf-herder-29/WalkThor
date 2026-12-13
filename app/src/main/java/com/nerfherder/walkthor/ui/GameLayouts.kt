@@ -198,9 +198,9 @@ fun Modifier.stackBehind(on: Boolean, color: Color?, corner: androidx.compose.ui
     }
 
 /**
- * A game's picture in the bubbles' outline, made to [shape]'s corners: the system's colour round
- * it with a little black between, the system's name in a gap at the bottom (when [labelSize] is
- * given), and, when [selected], your accent just outside.
+ * A game's picture, made to [shape]'s corners, with no outline: the system's name (when
+ * [labelSize] is given) inside along the bottom, in the system's colour softened, over a faint
+ * shade so it reads on any art. When [selected], your accent just outside.
  */
 @Composable
 internal fun SystemFrame(
@@ -216,83 +216,65 @@ internal fun SystemFrame(
     lifted: Boolean = selected,
     content: @Composable () -> Unit,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val font = androidx.compose.runtime.remember { com.nerfherder.walkthor.WalkThorFont.get(context.applicationContext, 700) }
-    val inset = if (color != null) stroke + 3.5.dp else 0.dp
     Box(
         modifier.litShadow(lifted).drawWithContent {
             // Its thickness: a darker edge showing just below, like a tile seen from a little above.
             val edge = (if (lifted) 4.dp else 3.dp).toPx()
             drawRoundRect(
-                androidx.compose.ui.graphics.lerp(color ?: Color(0xFF3A3640), Color.Black, 0.62f),
+                Color(0xFF16141C),
                 topLeft = androidx.compose.ui.geometry.Offset(0f, edge),
                 size = size,
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx() + inset.toPx()),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx()),
             )
             drawContent()
-            val w = stroke.toPx()
-            if (color != null) {
-                val half = w / 2f
-                val l = half; val t = half; val r = size.width - half; val b = size.height - half
-                val rad = (corner.toPx() + inset.toPx() - half).coerceAtMost(minOf(r - l, b - t) / 2f)
-                // Clockwise from the middle of the bottom edge, so the gap sits there.
-                val path = android.graphics.Path().apply {
-                    moveTo((l + r) / 2f, b)
-                    lineTo(l + rad, b)
-                    arcTo(android.graphics.RectF(l, b - 2 * rad, l + 2 * rad, b), 90f, 90f)
-                    lineTo(l, t + rad)
-                    arcTo(android.graphics.RectF(l, t, l + 2 * rad, t + 2 * rad), 180f, 90f)
-                    lineTo(r - rad, t)
-                    arcTo(android.graphics.RectF(r - 2 * rad, t, r, t + 2 * rad), 270f, 90f)
-                    lineTo(r, b - rad)
-                    arcTo(android.graphics.RectF(r - 2 * rad, b - 2 * rad, r, b), 0f, 90f)
-                    close()
-                }
-                val text = if (labelSize != null && !label.isNullOrBlank()) label else null
-                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    // The system's colour, lifted a little so darker ones read on black.
-                    this.color = androidx.compose.ui.graphics.lerp(color, Color.White, 0.3f).toArgb()
-                    textSize = (labelSize ?: 0.dp).toPx()
-                    typeface = font
-                    letterSpacing = 0.12f
-                    textAlign = android.graphics.Paint.Align.CENTER
-                }
-                val gap = if (text != null) (paint.measureText(text) + 14.dp.toPx()).coerceAtMost((r - l) * 0.9f) else 0f
-                val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = color.toArgb(); style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = w; strokeCap = android.graphics.Paint.Cap.ROUND
-                }
-                // A bevel on the ring: catching the light along the top, darker along the bottom.
-                val bevel = android.graphics.Paint(line).apply {
-                    strokeWidth = w * 0.55f
-                    shader = android.graphics.LinearGradient(
-                        0f, 0f, 0f, size.height,
-                        intArrayOf(0x80FFFFFF.toInt(), 0x00FFFFFF, 0x00000000, 0x73000000),
-                        floatArrayOf(0f, 0.4f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP,
-                    )
-                }
-                drawIntoCanvas { canvas ->
-                    val drawn = if (gap <= 0f) path else android.graphics.Path().also { part ->
-                        android.graphics.PathMeasure(path, true).let { it.getSegment(gap / 2f, it.length - gap / 2f, part, true) }
-                    }
-                    canvas.nativeCanvas.drawPath(drawn, line)
-                    canvas.nativeCanvas.drawPath(drawn, bevel)
-                    if (gap > 0f) canvas.nativeCanvas.drawText(text!!, (l + r) / 2f, b + paint.textSize * 0.36f, paint)
-                }
-            }
             if (selected) {
+                val w = stroke.toPx()
                 val o = 5.dp.toPx() + w / 2f
                 drawRoundRect(
                     ring, topLeft = androidx.compose.ui.geometry.Offset(-o, -o),
                     size = androidx.compose.ui.geometry.Size(size.width + 2 * o, size.height + 2 * o),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx() + inset.toPx() + o),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx() + o),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(w),
                 )
             }
         },
     ) {
-        Box(Modifier.fillMaxSize().padding(inset).clip(RoundedCornerShape(corner))) { content() }
+        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(corner))) {
+            content()
+            val text = label?.takeIf { labelSize != null && it.isNotBlank() }
+            if (text != null && color != null) SystemNameInside(text, color, labelSize!!, round = false)
+        }
     }
+}
+
+/**
+ * The system's name inside a game's picture, along the bottom: small spaced capitals in the
+ * system's colour (softened, lifted a little so dark ones read), over a faint shade.
+ */
+@Composable
+internal fun androidx.compose.foundation.layout.BoxScope.SystemNameInside(
+    text: String, color: Color, size: androidx.compose.ui.unit.Dp, round: Boolean,
+) {
+    Box(
+        Modifier.matchParentSize().background(
+            Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f)),
+        ),
+    )
+    val fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
+    androidx.compose.material3.Text(
+        text.uppercase(),
+        style = SystemNameStyle.copy(
+            color = androidx.compose.ui.graphics.lerp(color, Color.White, 0.3f).copy(alpha = 0.85f),
+            fontSize = fontSize,
+            letterSpacing = fontSize * 0.14f,
+        ),
+        maxLines = 1,
+        softWrap = false,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+        modifier = Modifier.align(Alignment.BottomCenter)
+            .padding(horizontal = if (round) size * 2.4f else size * 0.8f)
+            .padding(bottom = if (round) size * 1.5f else size * 0.75f),
+    )
 }
 
 /**
@@ -455,7 +437,12 @@ fun GameLayout(
                                         fontSize = 17.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     )
-                                    Text(facts.system(i).uppercase(), style = SystemNameStyle, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                                    // The system's name in its colour, softened (as inside the pictures elsewhere).
+                                    Text(
+                                        facts.system(i).uppercase(),
+                                        style = SystemNameStyle.let { st -> facts.color(i)?.let { st.copy(color = androidx.compose.ui.graphics.lerp(it, Color.White, 0.3f).copy(alpha = 0.85f)) } ?: st },
+                                        maxLines = 1, modifier = Modifier.padding(top = 2.dp),
+                                    )
                                 }
                                 facts.played(i)?.let { Text(it, color = Color(0xFF6D665E), fontSize = 12.sp, maxLines = 1) }
                             }
@@ -517,15 +504,14 @@ fun GameLayout(
                         val x = cx + radius * cos(angle).toFloat()
                         val y = cy + radius * kotlin.math.sin(angle).toFloat()
                         val alpha = (1f - 0.14f * (abs(d) - 1f).coerceAtLeast(0f)).coerceIn(0.15f, 1f)
-                        val inset = 2.5.dp + 3.5.dp
                         SystemFrame(
-                            facts.color(i), null, big / 2f - inset, false, ring,
+                            facts.color(i), facts.system(i).takeIf { facts.named }, big / 2f, false, ring,
                             Modifier.offset(x - big / 2f, y - big / 2f).size(big)
                                 .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
                                 // (Inside its tap, so the stack's back layers lift and fade with it between games and apps.)
                                 .tap(i, light = false, gloss = true, round = true)
                                 .stackBehind(facts.stack(i), facts.color(i), 0.dp, StackKind.ROUND),
-                            lifted = i == selected,
+                            lifted = i == selected, labelSize = 7.5.dp,
                         ) { item(i) }
                     }
                     // The pointer, and the name of the one at it.
