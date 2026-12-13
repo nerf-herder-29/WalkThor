@@ -1028,7 +1028,12 @@ private fun SettingsScreen(
                             if (scraping != null) {
                                 PillButton("Stop") { com.nerfherder.walkthor.data.ArtScraper.stop() }
                             } else {
-                                PillButton("Download") { com.nerfherder.walkthor.data.ArtScraper.start(context, roms, heroes = true) }
+                                PillButton("Download") {
+                                    // Your shortcuts too: the ones to games of a real system are looked up as those.
+                                    com.nerfherder.walkthor.data.PinnedShortcuts.load(context)
+                                    val shortcuts = com.nerfherder.walkthor.data.PinnedShortcuts.asRoms(com.nerfherder.walkthor.data.PinnedShortcuts.all.value)
+                                    com.nerfherder.walkthor.data.ArtScraper.start(context, roms + shortcuts, heroes = true)
+                                }
                                 if (artLib.scrapedCount > 0) PillButton("Delete downloads", quiet = true) { artLib.clearScraped() }
                             }
                         },

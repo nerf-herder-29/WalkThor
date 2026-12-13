@@ -97,6 +97,19 @@ object PinnedShortcuts {
         else -> null
     }
 
+    /**
+     * How the art sites should know [rom], a shortcut to a game of a real system (a Peanuts Native
+     * one: Switch): that system, and its name as a file of it. Null for any other shortcut (and
+     * anything that isn't a shortcut). Its pictures are still kept as the shortcut's own.
+     */
+    fun lookupRom(rom: Rom): Rom? {
+        if (rom.system != SYSTEM) return null
+        val system = looksLike(rom).takeIf { it != SYSTEM } ?: return null
+        val name = rom.title.replace(Regex("""[\\/:*?"<>|]"""), " ").trim().ifEmpty { return null }
+        return Rom(system, name + (EXTENSIONS[system] ?: ""), rom.title)
+    }
+    private val EXTENSIONS = mapOf("switch" to ".nsp")
+
     /** The system [rom] looks like: its own, or for a shortcut, its games' real one where known. */
     fun looksLike(rom: Rom): String =
         if (rom.system != SYSTEM) rom.system

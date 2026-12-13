@@ -164,13 +164,16 @@ object ArtScraper {
             // With ScreenScraper, descriptions too, for games it hasn't been asked about.
             val infos = ArtAccounts.hasScreenScraper(c)
             GameInfo.load(c)
+            // Shortcuts to games of a real system (Peanuts Native's, Switch) too: looked up as
+            // that system's game by its name. Other shortcuts keep their icons.
             val wanted = roms.filter {
-                RomLibrary.isGame(it) && it.system != PinnedShortcuts.SYSTEM &&
+                val ask = PinnedShortcuts.lookupRom(it) ?: it
+                RomLibrary.isGame(it) && (it.system != PinnedShortcuts.SYSTEM || ask !== it) &&
                     (kinds.any { k -> !art.has(it, k) } ||
                         // PC games: from Steam's store.
                         (it.system in PC && !GameInfo.steamChecked(c, it.id)) ||
-                        (infos && RomLibrary.system(it.system)?.screenScraperId?.let { id -> id > 0 } == true &&
-                            (!GameInfo.checked(c, it.id) || (!GameInfo.mediaChecked(c, it.id) && !art.has(it, GameArt.Kind.MEDIA)))))
+                        (infos && RomLibrary.system(ask.system)?.screenScraperId?.let { id -> id > 0 } == true &&
+                            (!GameInfo.checked(c, ask.id) || (!GameInfo.mediaChecked(c, ask.id) && !art.has(it, GameArt.Kind.MEDIA)))))
             }
             var descriptions = 0
             var covers = 0
@@ -191,11 +194,13 @@ object ArtScraper {
                         async {
                             gate.withPermit {
                                 // The sites with your accounts first (icons, heroes, logos), then the free ones.
-                                val knewIt = GameInfo.get(c, rom.id)?.description != null
-                                val fromAccounts = if (accounts) runCatching { fetchAccounts(c, art, rom, kinds) }.getOrDefault(emptyMap()) else emptyMap()
-                                val got = runCatching { fetch(c, art, rom, heroes, listings) }.getOrDefault(0 to 0)
+                                val ask = PinnedShortcuts.lookupRom(rom) ?: rom
+                                val knewIt = GameInfo.get(c, ask.id)?.description != null
+                                val fromAccounts = if (accounts) runCatching { fetchAccounts(c, art, rom, kinds, ask) }.getOrDefault(emptyMap()) else emptyMap()
+                                // (The free collections go by file names: not for shortcuts.)
+                                val got = if (ask !== rom) 0 to 0 else runCatching { fetch(c, art, rom, heroes, listings) }.getOrDefault(0 to 0)
                                 if (rom.system in PC && !GameInfo.steamChecked(c, rom.id)) runCatching { steamInfo(c, rom) }
-                                if (!knewIt && GameInfo.get(c, rom.id)?.description != null) synchronized(this@ArtScraper) { descriptions++ }
+                                if (!knewIt && GameInfo.get(c, ask.id)?.description != null) synchronized(this@ArtScraper) { descriptions++ }
                                 synchronized(this@ArtScraper) {
                                     covers += got.first + (fromAccounts[GameArt.Kind.COVER] ?: 0) + (fromAccounts[GameArt.Kind.BOX] ?: 0)
                                     shots += got.second + (fromAccounts[GameArt.Kind.HERO] ?: 0)
@@ -236,8 +241,11 @@ object ArtScraper {
     /** ScreenScraper allows only so many requests at once. */
     private val ssGate = Semaphore(1)
 
-    /** What came from SteamGridDB and ScreenScraper for [rom]: kind → how many (0 or 1). */
-    private suspend fun fetchAccounts(c: Context, art: GameArt, rom: Rom, kinds: Set<GameArt.Kind>): Map<GameArt.Kind, Int> {
+    /**
+     * What came from SteamGridDB and ScreenScraper for [rom]: kind → how many (0 or 1). The sites
+     * are asked about [ask] (for a shortcut, the game it opens), and what they have is kept as [rom]'s.
+     */
+    private suspend fun fetchAccounts(c: Context, art: GameArt, rom: Rom, kinds: Set<GameArt.Kind>, ask: Rom = rom): Map<GameArt.Kind, Int> {
         val got = HashMap<GameArt.Kind, Int>()
         fun missing() = kinds.filter { !art.has(rom, it) }.toSet()
         val dir = File(art.scrapedDir(), rom.system)
@@ -254,14 +262,14 @@ object ArtScraper {
         if (sgdbStop == null && ArtAccounts.hasSteamGridDb(c) && (missing() - GameArt.Kind.MEDIA).isNotEmpty()) {
             try {
                 val steam = if (rom.system == "windows") steamId(c, rom) else null
-                take(ArtAccounts.steamGridDb(c, rom, steam, missing() - GameArt.Kind.MEDIA))
+                take(ArtAccounts.steamGridDb(c, ask, steam, missing() - GameArt.Kind.MEDIA))
             } catch (e: ArtAccounts.Stop) { sgdbStop = e.message }
         }
-        val askMedia = !GameInfo.mediaChecked(c, rom.id) && !art.has(rom, GameArt.Kind.MEDIA)
+        val askMedia = !GameInfo.mediaChecked(c, ask.id) && !art.has(rom, GameArt.Kind.MEDIA)
         val ssKinds = (missing() - GameArt.Kind.MEDIA) + (if (askMedia) setOf(GameArt.Kind.MEDIA) else emptySet())
-        if (ssStop == null && ArtAccounts.hasScreenScraper(c) && (ssKinds.isNotEmpty() || !GameInfo.checked(c, rom.id))) {
+        if (ssStop == null && ArtAccounts.hasScreenScraper(c) && (ssKinds.isNotEmpty() || !GameInfo.checked(c, ask.id))) {
             try {
-                ssGate.withPermit { take(ArtAccounts.screenScraper(c, rom, ssKinds)) }
+                ssGate.withPermit { take(ArtAccounts.screenScraper(c, ask, ssKinds)) }
             } catch (e: ArtAccounts.Stop) { ssStop = e.message }
         }
         return got
