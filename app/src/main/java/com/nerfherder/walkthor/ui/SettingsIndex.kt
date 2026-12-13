@@ -34,7 +34,7 @@ object SettingsIndex {
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "The chosen game on the top screen", "Its picture, title and play time, big, while you choose"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Behind your games", "On the bottom screen: the art of the game you’re on (changing as you move), a picture you choose that stays the same, or Lit: true black, with a halo round the one you’re on in its system’s colour"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Arrange your games", "Which games sit around the one you’re on. On the Games tab, L3 changes it and R3 jumps to the next letter or system, and L2 / R2 step through the games in it"),
-    SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Movement on the top screen", "Each game settles in as you move to it, its picture drifts slowly and its logo floats. Off keeps it still"),
+    SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Depth when you tilt", "Tilting the Thor moves the game’s art on both screens one way and its logo and your games the other. Nothing moves on its own"),
     SettingsIndex.Entry(SettingsSection.ARTWORK, "Artwork", "Art folder", "Covers and pictures you already have: Cocoon’s data folder, ES-DE’s folder, or any folder with one folder per system"),
     SettingsIndex.Entry(SettingsSection.ARTWORK, "Artwork", "Art site accounts", null),
     SettingsIndex.Entry(SettingsSection.ARTWORK, "Artwork", "Download missing pictures and descriptions", null),

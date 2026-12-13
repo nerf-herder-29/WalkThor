@@ -76,13 +76,17 @@ object Backdrop {
  * from one game's to the next.
  */
 @Composable
-fun BackdropPicture(picture: Any?) {
+fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
     Crossfade(picture, animationSpec = tween(450), label = "backdrop") { p ->
         if (p != null) Box(Modifier.fillMaxSize()) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(p).build(),
                 contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f },
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    alpha = 0.5f
+                    // The far layer, moving with the top screen's picture as you tilt.
+                    if (tilt != null) heroMotion(this, 0f, 1f, tilt)
+                },
             )
             Box(
                 Modifier.fillMaxSize().background(

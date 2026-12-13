@@ -1180,13 +1180,20 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         com.nerfherder.walkthor.ui.Backdrop.PICTURE -> remember(backdropVersion) { com.nerfherder.walkthor.ui.Backdrop.file(context) }.takeIf { it.exists() }
                         else -> null
                     }
-                    com.nerfherder.walkthor.ui.BackdropPicture(backdrop)
+                    // Tilting the Thor: the art here moves with the top screen's, the games in front of it the other way.
+                    val bottomTilt = com.nerfherder.walkthor.ui.rememberTilt(enabled = backdrop != null)
+                    com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt)
                     val lit = backdropMode == com.nerfherder.walkthor.ui.Backdrop.LIT
                     if (lit) com.nerfherder.walkthor.ui.LitBackdrop()
                     // Otherwise (the apps side, or no picture yet): plain true black, no dots.
                     androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides lit) {
                     Box(Modifier.fillMaxSize()) {
-                        if (showGames) Box(Modifier.fillMaxSize().graphicsLayer { alpha = fadeFor(gamesAway.island()) }) {
+                        if (showGames) Box(Modifier.fillMaxSize().graphicsLayer {
+                            alpha = fadeFor(gamesAway.island())
+                            // In front of the art: a little the other way as you tilt.
+                            translationX = -bottomTilt.x.floatValue * 6.dp.toPx()
+                            translationY = -bottomTilt.y.floatValue * 4.dp.toPx()
+                        }) {
                             androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalCascade provides gamesAway) {
                             com.nerfherder.walkthor.ui.FrontendScreen(
                         roms = gamesAndShortcuts,

@@ -158,7 +158,7 @@ object Frontend {
         _enabled.value = on
         if (!on) hideTop()
     }
-    /** The top screen moves: each game settles in, its picture drifts, its logo floats. */
+    /** Depth when you tilt the Thor: the art (both screens) and the logo and games in front move apart. */
     val topMotion = MutableStateFlow(true)
     fun loadTopMotion(c: Context) { topMotion.value = prefs(c).getBoolean("motion", true) }
     fun setTopMotion(c: Context, on: Boolean) {
@@ -1437,26 +1437,10 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
     val moving = motionOn && systemAnims && spot != null
-    // Seconds since this game came up. Read only while drawing (in graphicsLayer), so the
-    // moving top screen redraws each frame without recomposing. It stops while the top screen
-    // isn't showing (a game is in front of it).
-    val clock = remember { androidx.compose.runtime.mutableFloatStateOf(if (moving) 0f else 99f) }
-    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
-    // Not while this screen's off or asleep (see rememberScreenAwake): it holds still meanwhile.
-    val awake = rememberMotionAllowed()
-    LaunchedEffect(moving, awake) {
-        if (!moving) { clock.floatValue = 99f; return@LaunchedEffect }
-        if (!awake) return@LaunchedEffect
-        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            var last = -1L
-            while (true) {
-                androidx.compose.runtime.withFrameNanos { now ->
-                    if (last >= 0) clock.floatValue += ((now - last) / 1e9f).coerceAtMost(0.1f)
-                    last = now
-                }
-            }
-        }
-    }
+    // Nothing moves on its own any more (no settling in, drifting or floating): only tilting
+    // the Thor moves things, so nothing redraws while it's held still. The clock's left at the
+    // end of the old entrances, so everything simply shows.
+    val clock = remember { androidx.compose.runtime.mutableFloatStateOf(99f) }
     val drift = if (moving) 1f else 0f
     // Resting on a game for a moment brings up its case and description.
     val media = spot?.let { mediaFor(it.rom.look) }
@@ -1631,19 +1615,19 @@ internal class Tilt {
  * tilting it moves things. Nothing is kept.
  */
 @Composable
-private fun rememberTilt(): Tilt {
+internal fun rememberTilt(enabled: Boolean = true): Tilt {
     val tilt = remember { Tilt() }
     val context = LocalContext.current
     val motionOn by Frontend.topMotion.collectAsState()
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(motionOn, lifecycle) {
+    DisposableEffect(motionOn, enabled, lifecycle) {
         val sm = context.getSystemService(android.hardware.SensorManager::class.java)
         val sensor = sm?.getDefaultSensor(android.hardware.Sensor.TYPE_GRAVITY)
             ?: sm?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
         val systemAnims = android.provider.Settings.Global.getFloat(
             context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
         ) > 0f
-        if (sm == null || sensor == null || !motionOn || !systemAnims) {
+        if (sm == null || sensor == null || !motionOn || !systemAnims || !enabled) {
             tilt.x.floatValue = 0f; tilt.y.floatValue = 0f
             return@DisposableEffect onDispose { }
         }
@@ -1698,30 +1682,22 @@ private fun rememberTilt(): Tilt {
 private fun easeOut(x: Float): Float { val c = 1f - x.coerceIn(0f, 1f); return 1f - c * c * c }
 
 /**
- * The picture: settles in from a slight zoom when the game comes up (1.3 s), then drifts slowly,
- * zooming and panning back and forth, so it's never quite still. Always zoomed in enough that the
- * pan never shows an edge.
+ * The picture: the far layer. Tilting the Thor moves it a little (and the bottom screen's art
+ * the same way, so the two screens look into one scene); zoomed in just enough that it never
+ * shows an edge. Still otherwise.
  */
-private fun heroMotion(g: androidx.compose.ui.graphics.GraphicsLayerScope, t: Float, drift: Float, tilt: Tilt) {
-    val settle = 0.14f * (1f - easeOut(t / 1.3f))
-    val tau = 2f * Math.PI.toFloat()
-    val zoom = 0.04f * (0.5f - 0.5f * kotlin.math.cos(tau * t / 40f)) * drift
-    val s = 1.09f * drift + (1f - drift) + settle + zoom
+internal fun heroMotion(g: androidx.compose.ui.graphics.GraphicsLayerScope, @Suppress("UNUSED_PARAMETER") t: Float, drift: Float, tilt: Tilt) {
+    val s = 1f + 0.07f * drift
     g.scaleX = s; g.scaleY = s
-    // Tilting the Thor moves the picture a little, the far layer of the window.
-    g.translationX = (kotlin.math.sin(tau * t / 50f) * 0.018f + tilt.x.floatValue * 0.022f) * g.size.width * drift
-    g.translationY = (kotlin.math.sin(tau * t / 34f) * 0.012f + tilt.y.floatValue * 0.022f) * g.size.height * drift
+    g.translationX = tilt.x.floatValue * 0.025f * g.size.width * drift
+    g.translationY = tilt.y.floatValue * 0.025f * g.size.height * drift
 }
 
-/** The logo: glides in from the right as the game comes up, then floats gently. */
-private fun logoMotion(g: androidx.compose.ui.graphics.GraphicsLayerScope, t: Float, drift: Float, tilt: Tilt) {
-    val slide = 1f - easeOut(t / 0.8f)
-    // The logo is the near layer: it moves the other way, further, so the picture looks deep.
-    val tiltPx = with(g) { 26.dp.toPx() }
-    g.translationX = slide * g.size.width * 1.4f +
-        (-kotlin.math.sin(t * 0.9f) * with(g) { 4.dp.toPx() } - tilt.x.floatValue * tiltPx) * drift
-    g.translationY = (kotlin.math.sin(t * 1.3f) * with(g) { 5.dp.toPx() } - tilt.y.floatValue * tiltPx * 0.7f) * drift
-    g.alpha = (t / 0.35f).coerceIn(0f, 1f)
+/** The logo (or name): the near layer, moving the other way as you tilt, so the picture looks deep. */
+private fun logoMotion(g: androidx.compose.ui.graphics.GraphicsLayerScope, @Suppress("UNUSED_PARAMETER") t: Float, drift: Float, tilt: Tilt) {
+    val px = with(g) { 14.dp.toPx() }
+    g.translationX = -tilt.x.floatValue * px * drift
+    g.translationY = -tilt.y.floatValue * px * 0.7f * drift
 }
 
 /** The words: each rises into place a moment after the picture, one after another. */

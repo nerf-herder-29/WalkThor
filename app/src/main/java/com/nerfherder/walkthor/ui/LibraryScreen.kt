@@ -920,12 +920,12 @@ private fun SettingsScreen(
                             },
                         )
                     }
-                    if (topOn) {
+                    run {
                         LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Frontend.loadTopMotion(context) }
                         val topMotion by com.nerfherder.walkthor.ui.Frontend.topMotion.collectAsState()
                         SettingSwitch(
-                            "Movement on the top screen",
-                            "Each game settles in as you move to it, its picture drifts slowly and its logo floats. Off keeps it still",
+                            "Depth when you tilt",
+                            "Tilting the Thor moves the game’s art on both screens one way and its logo and your games the other, like looking into the picture. Nothing moves on its own. Off keeps it all still",
                             checked = topMotion,
                         ) { com.nerfherder.walkthor.ui.Frontend.setTopMotion(context, it) }
                     }
