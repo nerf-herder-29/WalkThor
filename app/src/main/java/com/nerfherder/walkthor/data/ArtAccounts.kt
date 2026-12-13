@@ -120,11 +120,50 @@ object ArtAccounts {
         }
     }
 
+    /** Systems whose games ScreenScraper is also searched for by name (no ROM file it would know). */
+    private val BY_NAME = setOf("windows", "pc", "switch", "switch2")
+
+    /**
+     * ScreenScraper's id for the game called [title] on the system [systemId], from its search:
+     * the result whose name is clearly [title] (the first such, as the search ranks them).
+     */
+    private fun searchByName(c: Context, systemId: Int, title: String): String? {
+        val want = Matcher.words(title).toSet()
+        if (want.isEmpty() || title.all { it.isDigit() || it.isWhitespace() }) return null
+        val (code, body) = get("$SS/jeuRecherche.php?${ssAuth(c)}&systemeid=$systemId&recherche=${enc(title)}")
+        when (code) {
+            200 -> {}
+            400, 401, 403 -> throw Stop("ScreenScraper didn't accept the login")
+            429, 430, 431 -> throw Stop("ScreenScraper's daily limit was reached (an account of your own raises it)")
+            else -> return null
+        }
+        val games = runCatching { JSONObject(body).getJSONObject("response").getJSONArray("jeux") }.getOrNull() ?: return null
+        var best: String? = null
+        var bestScore = 0f
+        for (i in 0 until games.length()) {
+            val g = games.optJSONObject(i) ?: continue
+            val id = g.optString("id").takeIf { it.isNotBlank() && it != "0" } ?: continue
+            val names = g.optJSONArray("noms") ?: continue
+            for (j in 0 until names.length()) {
+                val score = Matcher.closeness(want, Matcher.words(names.optJSONObject(j)?.optString("text").orEmpty()).toSet())
+                if (score > bestScore) { bestScore = score; best = id }
+            }
+        }
+        return best.takeIf { bestScore >= 0.8f }
+    }
+
     /** ScreenScraper's pictures for [rom], by its system and file name: kind → link. */
     fun screenScraper(c: Context, rom: Rom, kinds: Set<GameArt.Kind>): Map<GameArt.Kind, String> {
         if (!hasScreenScraper(c)) return emptyMap()
         val system = RomLibrary.system(rom.system)?.takeIf { it.screenScraperId > 0 } ?: return emptyMap()
-        val (code, body) = get("$SS/jeuInfos.php?${ssAuth(c)}&systemeid=${system.screenScraperId}&romtype=rom&romnom=${enc(rom.file)}")
+        var (code, body) = get("$SS/jeuInfos.php?${ssAuth(c)}&systemeid=${system.screenScraperId}&romtype=rom&romnom=${enc(rom.file)}")
+        // PC games (and shortcuts' Switch games) have no ROM file of the kind ScreenScraper knows
+        // ("Elden Ring.steam"): by its name instead, then the game found.
+        if (code == 404 && rom.system in BY_NAME) {
+            searchByName(c, system.screenScraperId, rom.title)?.let { id ->
+                get("$SS/jeuInfos.php?${ssAuth(c)}&systemeid=${system.screenScraperId}&gameid=$id").let { code = it.first; body = it.second }
+            }
+        }
         when (code) {
             200 -> {}
             400, 401, 403 -> throw Stop("ScreenScraper didn't accept the login")
