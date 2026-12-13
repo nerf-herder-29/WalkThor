@@ -48,6 +48,7 @@ class WalkThorKeyboard : InputMethodService() {
      * (accessibility access off) or a second screen, the keys go in the usual window.
      */
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        clearAboveKeys()
         super.onStartInputView(info, restarting)
         // Typing in something on the bottom screen (the frontend, say): the keys go in the usual
         // window there, under the text box, so it stays in sight. Only for something on the top
@@ -111,6 +112,22 @@ class WalkThorKeyboard : InputMethodService() {
     override fun onWindowHidden() {
         super.onWindowHidden()
         hideOnBottom()
+    }
+
+    /**
+     * The keyboard's window spans the screen, with the keys at the bottom. Above them it'd be
+     * Android's own keyboard background (white on the Thor): see-through instead, so the app
+     * you're typing in shows there (black where there's nothing), text box and all.
+     */
+    private fun clearAboveKeys() {
+        runCatching {
+            window?.window?.let { w ->
+                w.setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+                w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+                w.navigationBarColor = Color.BLACK
+                w.decorView.background = null
+            }
+        }
     }
 
     override fun onCreate() {
