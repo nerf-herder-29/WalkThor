@@ -111,14 +111,14 @@ jobs:
           if [ "$published" != "0" ]; then
             echo "::warning title=$tag is already published::Left as it is. New changes need a new version (and its own draft)."; exit 0
           fi
-          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select(.tag_name == \"$tag\" and .draft == true)][0].id // empty")
+          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq "[.[] | select((.tag_name == \"$tag\" or .name == \"WalkThor $tag\") and .draft == true)][0].id // empty")
           # A tag of that name only belongs to the draft: it follows this commit.
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
             git tag -f "$tag" && git push -f origin "refs/tags/$tag"
           fi
           apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
           if [ -n "$draft" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$draft" -f name="WalkThor $tag" -f target_commitish="$GITHUB_SHA" -F body=@"$notes" -F draft=true >/dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$draft" -f tag_name="$tag" -f name="WalkThor $tag" -f target_commitish="$GITHUB_SHA" -F body=@"$notes" -F draft=true >/dev/null
             gh release upload "$tag" "$apk" --clobber
             echo "::notice title=Draft updated::$tag draft now has the APK and notes from $(git rev-parse --short HEAD)."
           else
