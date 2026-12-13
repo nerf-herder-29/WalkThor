@@ -41,7 +41,7 @@ object SystemColors {
         "colecovision" to 0xFF5D6D7E, "intellivision" to 0xFFB08D57, "vectrex" to 0xFF7A7F87, "3do" to 0xFFD4A017,
         "dos" to 0xFF8AA4BF, "windows3x" to 0xFF8AA4BF, "windows9x" to 0xFF8AA4BF, "ports" to 0xFF8AA4BF,
         "scummvm" to 0xFF2FA36B, "pico8" to 0xFFFF77A8, "openbor" to 0xFFB0413E,
-        com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM to 0xFF3DDC84,
+        com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM to 0xFF3DDC84, "android" to 0xFF3DDC84, "androidgames" to 0xFF3DDC84, "androidapps" to 0xFF3DDC84,
     )
     private val LABELS = mapOf(
         "switch2" to "SWITCH 2", "switch" to "SWITCH", "3ds" to "3DS", "nds" to "DS", "wiiu" to "WII U", "wii" to "WII",
@@ -66,7 +66,8 @@ object SystemColors {
         "amstradcpc" to "CPC", "colecovision" to "COLECOVISION", "intellivision" to "INTELLIVISION", "vectrex" to "VECTREX",
         "3do" to "3DO", "dos" to "DOS", "windows3x" to "WINDOWS 3.X", "windows9x" to "WINDOWS 9X", "ports" to "PORTS",
         "scummvm" to "SCUMMVM", "pico8" to "PICO-8", "openbor" to "OPENBOR",
-        com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM to "SHORTCUT",
+        // Android games (your shortcuts to them, and ES-DE's Android systems): ANDROID, in its green.
+        com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM to "ANDROID", "android" to "ANDROID", "androidgames" to "ANDROID", "androidapps" to "ANDROID",
     )
 
     /** Android's green, for the ring around apps. */

@@ -249,32 +249,37 @@ internal fun SystemFrame(
 
 /**
  * The system's name inside a game's picture, along the bottom: small spaced capitals in the
- * system's colour (softened, lifted a little so dark ones read), over a faint shade.
+ * system's colour (softened, lifted a little so dark ones read), on a little frosted pill (a soft
+ * see-through fill, lighter at the top, with a hairline edge) so it reads on any art.
  */
 @Composable
 internal fun androidx.compose.foundation.layout.BoxScope.SystemNameInside(
     text: String, color: Color, size: androidx.compose.ui.unit.Dp, round: Boolean,
 ) {
-    Box(
-        Modifier.matchParentSize().background(
-            Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f)),
-        ),
-    )
     val fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
-    androidx.compose.material3.Text(
-        text.uppercase(),
-        style = SystemNameStyle.copy(
-            color = androidx.compose.ui.graphics.lerp(color, Color.White, 0.3f).copy(alpha = 0.85f),
-            fontSize = fontSize,
-            letterSpacing = fontSize * 0.14f,
-        ),
-        maxLines = 1,
-        softWrap = false,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
-        modifier = Modifier.align(Alignment.BottomCenter)
-            .padding(horizontal = if (round) size * 2.4f else size * 0.8f)
-            .padding(bottom = if (round) size * 1.5f else size * 0.75f),
-    )
+    val pill = RoundedCornerShape(50)
+    Box(
+        Modifier.align(Alignment.BottomCenter)
+            .padding(horizontal = if (round) size * 2f else size * 0.6f)
+            .padding(bottom = if (round) size * 1.3f else size * 0.6f)
+            .clip(pill)
+            .background(Color(0xFF0E0C14).copy(alpha = 0.55f))
+            .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 1f to Color.White.copy(alpha = 0.04f)))
+            .border(0.5.dp, Color.White.copy(alpha = 0.18f), pill)
+            .padding(horizontal = size * 0.9f, vertical = size * 0.32f),
+    ) {
+        androidx.compose.material3.Text(
+            text.uppercase(),
+            style = SystemNameStyle.copy(
+                color = androidx.compose.ui.graphics.lerp(color, Color.White, 0.3f),
+                fontSize = fontSize,
+                letterSpacing = fontSize * 0.14f,
+            ),
+            maxLines = 1,
+            softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+        )
+    }
 }
 
 /**
