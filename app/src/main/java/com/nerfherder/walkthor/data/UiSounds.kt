@@ -48,7 +48,8 @@ object UiSounds {
         ids[Kind.DROP_UP] = p.load(app, R.raw.drop_send_up, 1)
         ids[Kind.DROP_DOWN] = p.load(app, R.raw.drop_send_down, 1)
         ids[Kind.EDGE] = p.load(app, R.raw.ui_knock, 1)
-        ids[Kind.SECTION] = p.load(app, R.raw.ui_tab, 1)
+        // The usual move sound, a little lower (not the Games/Apps switch sound: that felt like leaving).
+        ids[Kind.SECTION] = p.load(app, R.raw.ui_tick, 1)
         pool = p
         return p
     }
@@ -75,15 +76,15 @@ object UiSounds {
             val id = ids[kind] ?: return
             // About as loud as the background music (they were lost underneath it).
             val vol = when (kind) {
-                Kind.MOVE -> 0.3f; Kind.TAB -> 0.33f; Kind.PICK -> 0.6f; Kind.LAUNCH -> 0.85f
+                Kind.MOVE -> 0.3f; Kind.SECTION -> 0.32f; Kind.TAB -> 0.33f; Kind.PICK -> 0.6f; Kind.LAUNCH -> 0.85f
                 Kind.DROP_SLIDE -> 0.45f; Kind.DROP_FALL -> 0.5f; Kind.DROP_UP, Kind.DROP_DOWN -> 0.4f
                 Kind.DROP_LAND_DISC, Kind.DROP_LAND_CART -> 0.75f
-                Kind.EDGE -> 0.5f; Kind.SECTION -> 0.4f
+                Kind.EDGE -> 0.5f
             }
             val k = (pan.coerceIn(-1f, 1f) * 0.75f)
             val left = vol * kotlin.math.sqrt((1f - k) / 2f) * 1.414f
             val right = vol * kotlin.math.sqrt((1f + k) / 2f) * 1.414f
-            p.play(id, left.coerceAtMost(1f), right.coerceAtMost(1f), 1, 0, 1f)
+            p.play(id, left.coerceAtMost(1f), right.coerceAtMost(1f), 1, 0, if (kind == Kind.SECTION) 0.84f else 1f)
         }
     }
 }
