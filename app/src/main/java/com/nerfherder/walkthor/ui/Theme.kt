@@ -192,8 +192,35 @@ fun WalkThorTheme(content: @Composable () -> Unit) {
     // Where the controller is, everywhere: a ring in the accent colour around whatever is focused.
     PadIndication.ring = frontAccent()
     MaterialTheme(colorScheme = scheme, typography = typography) {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalIndication provides PadIndication, content = content)
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.LocalIndication provides PadIndication) {
+            NoFullScreenTyping(content)
+        }
     }
+}
+
+/**
+ * Every text box in WalkThor asks keyboards to stay a keyboard: no full-screen typing mode, where
+ * the keyboard covers the screen with a (white) text box of its own above the keys. Compose asks
+ * for that already, but some keyboards only listen to the stricter "no extract" flag, which
+ * Compose doesn't set, so it's added here for every box.
+ */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@Composable
+private fun NoFullScreenTyping(content: @Composable () -> Unit) {
+    androidx.compose.ui.platform.InterceptPlatformTextInput(
+        interceptor = { request, next ->
+            next.startInputMethod(
+                androidx.compose.ui.platform.PlatformTextInputMethodRequest { attrs ->
+                    request.createInputConnection(attrs).also {
+                        attrs.imeOptions = attrs.imeOptions or
+                            android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI or
+                            android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN
+                    }
+                },
+            )
+        },
+        content = content,
+    )
 }
 
 /**
