@@ -604,14 +604,7 @@ fun FrontendScreen(
     fun select(i: Int) {
         if (shown.isEmpty()) return
         val n = i.coerceIn(0, shown.lastIndex)
-        val was = shown.getOrNull(selected)
-        if (shown[n].id != was?.id) {
-            // Sorted by system: crossing into another system's games sounds (and feels) different.
-            val section = arrange == Arrange.SYSTEM && was != null && was.look != shown[n].look
-            com.nerfherder.walkthor.data.UiSounds.play(
-                context, if (section) com.nerfherder.walkthor.data.UiSounds.Kind.SECTION else com.nerfherder.walkthor.data.UiSounds.Kind.MOVE, panAt(n),
-            )
-        }
+        if (shown[n].id != shown.getOrNull(selected)?.id) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.MOVE, panAt(n))
         selectedId = shown[n].id
     }
 

@@ -17,8 +17,6 @@ object Haptics {
         TICK(18, 120), PICK(32, 180), SEND(50, 240), LAND_DISC(45, 210), LAND_CART(65, 255),
         /** The end of a row: firmer than a tick. */
         EDGE(28, 230),
-        /** Into another system's games: between a tick and a pick. */
-        SECTION(24, 160),
         /** A key of the WalkThor keyboard. */
         KEY(20, 140),
     }
@@ -72,7 +70,6 @@ object Haptics {
             UiSounds.Kind.DROP_LAND_DISC -> Kind.LAND_DISC
             UiSounds.Kind.DROP_LAND_CART -> Kind.LAND_CART
             UiSounds.Kind.EDGE -> Kind.EDGE
-            UiSounds.Kind.SECTION -> Kind.SECTION
             else -> null
         } ?: return
         play(c, kind)
