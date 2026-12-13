@@ -1195,11 +1195,12 @@ fun FrontendScreen(
             val media = mediaFor(rom.look)
             val logo = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.LOGO) }
             val real = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.MEDIA) }
-            fun artRow(kind: GameArt.Kind, label: String, pic: android.net.Uri?, fit: Boolean, standIn: String?, thumb: (@Composable () -> Unit)? = null, removable: Boolean = false) {
+            fun artRow(kind: GameArt.Kind, label: String, pic: android.net.Uri?, fit: Boolean, standIn: String?, thumb: (@Composable () -> Unit)? = null, removable: Boolean = true) {
                 val mine = art.hasCustom(rom, kind)
-                // A disc, cartridge or card's picture (not yours) can be removed, and that undone.
+                // Any picture that isn't yours (downloaded, or from your art folder) can be removed, and that undone.
                 val removed = removable && !mine && art.isHidden(rom, kind)
-                val canRemove = removable && !mine && !removed && pic != null
+                // (Not a shortcut's own icon standing in: there's nothing to remove.)
+                val canRemove = removable && !mine && !removed && pic != null && "/shortcuts/" !in pic.toString()
                 val preview: (@Composable () -> Unit)? = thumb ?: if (pic == null) null else ({
                     coil.compose.AsyncImage(
                         model = coil.request.ImageRequest.Builder(context).data(pic).build(), contentDescription = null,
@@ -1236,7 +1237,6 @@ fun FrontendScreen(
                         else -> GameCart(cover, rom.title, if (media == Media.CARD) 28.dp else 38.dp, media == Media.CARD, system = rom.look)
                     }
                 }),
-                removable = true,
             )
             if (art.hasCustom(rom)) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Refresh, "Go back to its usual pictures") { menuFor = null; art.clearCustom(rom) })
             if (shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, "Remove this shortcut") {

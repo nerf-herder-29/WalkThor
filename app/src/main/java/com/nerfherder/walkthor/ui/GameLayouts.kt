@@ -619,8 +619,12 @@ fun SizeNote(modifier: Modifier = Modifier) {
     var shown by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(note) {
         val n = note ?: return@LaunchedEffect
+        // Only just after the pinch: not again each time a screen with the note comes up
+        // (switching between games and apps showed the last one again).
+        val left = 1_400L - (android.os.SystemClock.uptimeMillis() - n.second)
+        if (left <= 0) return@LaunchedEffect
         shown = n.first
-        kotlinx.coroutines.delay(1_400)
+        kotlinx.coroutines.delay(left)
         shown = null
     }
     val a by animateFloatAsState(if (shown != null) 1f else 0f, label = "note")
