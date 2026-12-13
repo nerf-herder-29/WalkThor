@@ -78,7 +78,31 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
 /** An installed app that can be opened from the home screen. */
-data class InstalledApp(val packageName: String, val label: String, val icon: ImageBitmap?)
+data class InstalledApp(
+    val packageName: String,
+    val label: String,
+    val icon: ImageBitmap?,
+    /**
+     * The icon filling its whole square, edge to edge, for apps with Android's layered (adaptive)
+     * icons: the tile's own shape (rounded square, rectangle, circle) becomes the icon's. Null
+     * for older icons, which keep their own shape, centred.
+     */
+    val full: ImageBitmap? = null,
+)
+
+/** An adaptive icon's layers drawn edge to edge in a square of [size] px; null for other icons. */
+internal fun fullBleedIcon(d: android.graphics.drawable.Drawable, size: Int): ImageBitmap? {
+    if (d !is android.graphics.drawable.AdaptiveIconDrawable) return null
+    return runCatching {
+        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        // The layers are 108 units with the 72 in the middle meant to show: that middle fills the square.
+        val o = size / 4
+        d.background?.let { it.setBounds(-o, -o, size + o, size + o); it.draw(canvas) }
+        d.foreground?.let { it.setBounds(-o, -o, size + o, size + o); it.draw(canvas) }
+        bmp.asImageBitmap()
+    }.getOrNull()
+}
 
 /**
  * The apps you can open from the Apps tab, and the ones you've pinned. The list is read on demand
@@ -148,7 +172,8 @@ object AppCatalog {
                 val p = line.split('\t')
                 if (p.size != 2) return@mapNotNull null
                 val icon = runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(dir, p[0] + ".png").path)?.asImageBitmap() }.getOrNull()
-                InstalledApp(p[0], p[1], icon)
+                val full = runCatching { java.io.File(dir, p[0] + ".full.png").takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }.getOrNull()
+                InstalledApp(p[0], p[1], icon, full)
             }
         }.getOrNull()
         if (!list.isNullOrEmpty() && apps.value == null) apps.value = list
@@ -160,6 +185,8 @@ object AppCatalog {
         list.forEach { a ->
             val f = java.io.File(dir, a.packageName + ".png")
             if (!f.exists()) a.icon?.let { bmp -> f.outputStream().use { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+            val full = java.io.File(dir, a.packageName + ".full.png")
+            if (!full.exists()) a.full?.let { bmp -> full.outputStream().use { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
         }
         java.io.File(dir, "index.tsv").writeText(list.joinToString("\n") { it.packageName + "\t" + it.label.replace('\t', ' ').replace('\n', ' ') })
     }
@@ -174,10 +201,12 @@ object AppCatalog {
                 .filter { it.activityInfo.packageName != context.packageName }
                 .distinctBy { it.activityInfo.packageName }
                 .map { ri ->
+                    val drawable = runCatching { ri.loadIcon(pm) }.getOrNull()
                     InstalledApp(
                         packageName = ri.activityInfo.packageName,
                         label = ri.loadLabel(pm).toString(),
-                        icon = runCatching { ri.loadIcon(pm).toBitmap(size, size).asImageBitmap() }.getOrNull(),
+                        icon = drawable?.let { d -> runCatching { d.toBitmap(size, size).asImageBitmap() }.getOrNull() },
+                        full = drawable?.let { fullBleedIcon(it, size * 2) },
                     )
                 }
                 .sortedBy { it.label.lowercase() }
@@ -374,10 +403,18 @@ fun AppsScreen(
                 LaunchedEffect(selected, list.getOrNull(selected)?.packageName) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
                 val plateAlpha by androidx.compose.animation.core.animateFloatAsState(if (plateOn) 1f else 0f, androidx.compose.animation.core.tween(if (plateOn) 320 else 120), label = "plate")
                 val plateApp = list.getOrNull(selected)
-                // An app's icon, centred on a dark tile.
+                // An app's icon: in the Grid, Shelf, List and Wheel, a layered (adaptive) icon fills its
+                // tile edge to edge, taking the tile's shape; otherwise (and in the bubbles), centred on a dark tile.
                 val appPiece: @Composable (Int) -> Unit = { i ->
                     val app = list[i]
-                    Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) {
+                    val full = app.full?.takeIf { layout != GamesLayout.BUBBLES }
+                    if (full != null) {
+                        androidx.compose.foundation.Image(
+                            full, contentDescription = app.label,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) {
                         app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
                     }
                 }
