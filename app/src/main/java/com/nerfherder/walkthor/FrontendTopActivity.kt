@@ -1,5 +1,7 @@
 package com.nerfherder.walkthor
 
+import androidx.compose.foundation.layout.fillMaxSize
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
