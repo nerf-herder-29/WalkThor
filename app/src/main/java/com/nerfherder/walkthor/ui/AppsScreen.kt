@@ -389,11 +389,10 @@ fun AppsScreen(
                     selected = selected,
                     facts = GameFacts(
                         title = { i -> list.getOrNull(i)?.label.orEmpty() },
-                        system = { "App" },
+                        // ANDROID in its green, on the same frosted pill as the games' systems.
+                        system = { "Android" },
                         played = { null },
-                        // Android's green, as the apps' bubbles have.
                         color = { SystemColors.ANDROID },
-                        named = false,
                     ),
                     onSelect = ::select,
                     onActivate = {
@@ -425,6 +424,7 @@ fun AppsScreen(
                     ring = frontAccent(),
                     // Apps: Android's green ring.
                     ringColor = { SystemColors.ANDROID },
+                    ringLabel = { "Android" },
                     item = appPiece,
                 )
                 }
