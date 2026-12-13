@@ -240,6 +240,8 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         val zoom = savedInstanceState == null &&
             (intent.getStringExtra(EXTRA_FROM_EMULATOR) != null || intent.getBooleanExtra(EXTRA_REVIVED, false))
         setContent {
+            // Adjusted to the room's light (dark: warmer and dimmer; see RoomLight).
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().then(com.nerfherder.walkthor.ui.roomLightModifier())) {
             if (!zoom) WalkThorRoot(initialBookId = initialBook, boot = boot, host = this@MainActivity)
             else {
                 val grow = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
@@ -257,6 +259,9 @@ class MainActivity : ComponentActivity(), WalkThorHost {
                         },
                     ) { WalkThorRoot(initialBookId = initialBook, boot = boot, host = this@MainActivity) }
                 }
+            }
+            // Waking the Thor: the sweep of light carries on down here, just after the top screen's.
+            com.nerfherder.walkthor.ui.WakeGreeting(delayMs = 180)
             }
         }
     }

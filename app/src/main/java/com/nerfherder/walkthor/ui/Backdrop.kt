@@ -77,13 +77,15 @@ object Backdrop {
  */
 @Composable
 internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
+    // In daylight the picture shows a little more, so it isn't lost in the glare.
+    val bright = RoomLight.brightness()
     Crossfade(picture, animationSpec = tween(450), label = "backdrop") { p ->
         if (p != null) Box(Modifier.fillMaxSize()) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(p).build(),
                 contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    alpha = 0.5f
+                    alpha = 0.5f + 0.15f * bright
                     // The far layer, moving with the top screen's picture as you tilt.
                     if (tilt != null) heroMotion(this, 0f, 1f, tilt)
                 },

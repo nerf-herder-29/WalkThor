@@ -67,6 +67,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -586,10 +587,31 @@ fun FrontendScreen(
     val layout by GamesLayout.current.collectAsState()
     val bubbleScale = GamesLayout.bubbleSize.collectAsState().value.scale
 
+    // How wide this screen is, for placing sounds between the speakers where the game sits.
+    val screenPx = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    fun panAt(i: Int) = Lit.panOf("games", i, screenPx)
+    // The end of a row: the games give a little and spring back, with a knock.
+    val bump = remember { androidx.compose.animation.core.Animatable(Offset.Zero, Offset.VectorConverter) }
+    val bumpScope = rememberCoroutineScope()
+    val bumpPx = with(androidx.compose.ui.platform.LocalDensity.current) { 9.dp.toPx() }
+    fun bumpEdge(dx: Int, dy: Int) {
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.EDGE, panAt(selected))
+        bumpScope.launch {
+            bump.snapTo(Offset(dx * bumpPx, dy * bumpPx))
+            bump.animateTo(Offset.Zero, androidx.compose.animation.core.spring(dampingRatio = 0.32f, stiffness = 700f))
+        }
+    }
     fun select(i: Int) {
         if (shown.isEmpty()) return
         val n = i.coerceIn(0, shown.lastIndex)
-        if (shown[n].id != shown.getOrNull(selected)?.id) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.MOVE)
+        val was = shown.getOrNull(selected)
+        if (shown[n].id != was?.id) {
+            // Sorted by system: crossing into another system's games sounds (and feels) different.
+            val section = arrange == Arrange.SYSTEM && was != null && was.look != shown[n].look
+            com.nerfherder.walkthor.data.UiSounds.play(
+                context, if (section) com.nerfherder.walkthor.data.UiSounds.Kind.SECTION else com.nerfherder.walkthor.data.UiSounds.Kind.MOVE, panAt(n),
+            )
+        }
         selectedId = shown[n].id
     }
 
@@ -718,7 +740,7 @@ fun FrontendScreen(
         holding = rom
         goingUp = false
         launchDown = false
-        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK, panAt(selected))
         // With a disc or cartridge: it comes down from the top screen to wait in the middle here.
         if (mediaFor(rom.look) != null) {
             dropped = rom
@@ -763,7 +785,7 @@ fun FrontendScreen(
     }
     /** Into a folder: its games spread out in its place. */
     fun openIt(f: com.nerfherder.walkthor.data.GameFolder) {
-        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK, panAt(selected))
         com.nerfherder.walkthor.data.Haptics.play(context, com.nerfherder.walkthor.data.Haptics.Kind.PICK)
         query = ""
         openFolder = f.id
@@ -865,8 +887,8 @@ fun FrontendScreen(
                 val dy = when (k.keyCode) { KeyEvent.KEYCODE_DPAD_UP -> -1; KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }
                 val to = if (layout == GamesLayout.BUBBLES) BubbleLayout.neighbor(selected, shown.size, dx, dy)
                 else GamesLayout.step(layout, selected, shown.size, dx, dy)
-                // (Off the edge stays put: L1 / R1 go between games and apps.)
-                if (to != null) select(to)
+                // (Off the edge stays put: L1 / R1 go between games and apps.) It knocks, once per press.
+                if (to != null) select(to) else if (k.repeatCount == 0 && shown.isNotEmpty()) bumpEdge(dx, dy)
             }
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (k.repeatCount == 0) {
                 when {
@@ -1010,6 +1032,8 @@ fun FrontendScreen(
                         LaunchedEffect(selected, shown.getOrNull(selected)?.id) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
                         val plateAlpha by androidx.compose.animation.core.animateFloatAsState(if (plateOn) 1f else 0f, androidx.compose.animation.core.tween(if (plateOn) 320 else 120), label = "plate")
                         val plateRom = shown.getOrNull(selected)
+                        // The end of a row: the games give a little that way and spring back.
+                        Box(Modifier.fillMaxSize().graphicsLayer { translationX = bump.value.x; translationY = bump.value.y }) {
                         if (layout != GamesLayout.BUBBLES) GameLayout(
                             layout = layout,
                             count = shown.size,
@@ -1081,6 +1105,7 @@ fun FrontendScreen(
                             } else {
                                 BubbleStandIn(rom.title, SystemColors.color(rom.look))
                             }
+                        }
                         }
                         // Everything else, in one quiet line along the top (not while moving between islands).
                         // In a folder: its name along the top, in its colour, and how to get back out.
@@ -1415,6 +1440,8 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
         contentKey = { it?.rom?.id },
         label = "spotlight",
     ) { s -> if (s?.folder != null) FolderSlides(s, tilt) else TopSpotlightBody(s, tilt) }
+    // Back from a game: how the session went, for a few seconds, over its art.
+    WelcomeBack(spot)
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
     // A game with a disc, cartridge or card: that goes in.
@@ -2061,3 +2088,63 @@ private fun FolderSlides(spot: Spotlight, tilt: Tilt) {
     }
 }
 
+/**
+ * Welcome back: just after you close a game (played a minute or more) and come back to it here,
+ * a card over its art says how long that session was and its time in all, with the screenshot
+ * you took in it (if you did). It goes after a few seconds; any game but that one, it doesn't show.
+ */
+@Composable
+private fun WelcomeBack(spot: Spotlight?) {
+    val context = LocalContext.current
+    val session by GamePlays.lastSession.collectAsState()
+    val s = session
+    // Only fresh (not again when the screen comes back later), and only for that game.
+    val fresh = s != null && spot?.rom?.id == s.romId && System.currentTimeMillis() - s.endedAt < 15_000L
+    val shown = remember(s) { androidx.compose.animation.core.Animatable(0f) }
+    var shot by remember(s) { mutableStateOf<android.net.Uri?>(null) }
+    LaunchedEffect(s, fresh) {
+        if (!fresh || s == null || spot == null) return@LaunchedEffect
+        shot = runCatching { com.nerfherder.walkthor.data.Shots.list(context, spot.rom.title) }.getOrNull()
+            ?.filter { it.takenAt >= s.startedAt }?.maxByOrNull { it.takenAt }?.uri
+        shown.animateTo(1f, androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        kotlinx.coroutines.delay(5_000)
+        shown.animateTo(0f, androidx.compose.animation.core.tween(700))
+    }
+    if (s == null || spot == null || shown.value <= 0f) return
+    val total = maxOf(GamePlays.playTime(context, spot.rom), s.ms)
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }) {
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.35f), 1f to Color.Black.copy(alpha = 0.9f)),
+            ),
+        )
+        Row(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .graphicsLayer { translationY = (1f - shown.value) * 24.dp.toPx() }
+                .padding(start = 40.dp, end = 40.dp, bottom = 34.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("WELCOME BACK", color = frontAccent(), fontSize = 13.sp, letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    GamePlays.timeText(s.ms)?.let { "Played $it" } ?: "Played a minute",
+                    color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                Text(
+                    listOfNotNull(GamePlays.timeText(total)?.let { "$it in all" }, spot.rom.title).joinToString(" · "),
+                    color = Color(0xFFD8D4E8), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            shot?.let { uri ->
+                AsyncImage(
+                    model = coil.request.ImageRequest.Builder(context).data(uri).build(),
+                    contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.padding(start = 24.dp).width(220.dp).aspectRatio(16f / 9f)
+                        .clip(RoundedCornerShape(10.dp)).border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(10.dp)),
+                )
+            }
+        }
+    }
+}

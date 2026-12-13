@@ -300,9 +300,14 @@ fun AppsScreen(
             var selectedPkg by remember { mutableStateOf<String?>(null) }
             val selected = list.indexOfFirst { it.packageName == selectedPkg }.takeIf { it >= 0 } ?: 0
             LaunchedEffect(selected, list) { AppsTop.current.value = list.getOrNull(selected) }
+            val appsScreenPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
             fun select(i: Int) {
                 list.getOrNull(i)?.let {
-                    if (i != selected) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.MOVE)
+                    if (i != selected) com.nerfherder.walkthor.data.UiSounds.play(
+                        context, com.nerfherder.walkthor.data.UiSounds.Kind.MOVE,
+                        // From where the app sits, between the speakers.
+                        Lit.panOf("apps", i, appsScreenPx),
+                    )
                     selectedPkg = it.packageName
                 }
             }

@@ -16,6 +16,10 @@ object UiSounds {
         MOVE, TAB, PICK, LAUNCH,
         /** A game's disc or cartridge coming down to the bottom screen, and going on from there. */
         DROP_SLIDE, DROP_FALL, DROP_LAND_DISC, DROP_LAND_CART, DROP_UP, DROP_DOWN,
+        /** The end of a row or list: a soft knock. */
+        EDGE,
+        /** Moving into another system's games (sorted by system), or a folder's. */
+        SECTION,
     }
 
     private var pool: SoundPool? = null
@@ -43,6 +47,8 @@ object UiSounds {
         ids[Kind.DROP_LAND_CART] = p.load(app, R.raw.drop_land_cart, 1)
         ids[Kind.DROP_UP] = p.load(app, R.raw.drop_send_up, 1)
         ids[Kind.DROP_DOWN] = p.load(app, R.raw.drop_send_down, 1)
+        ids[Kind.EDGE] = p.load(app, R.raw.ui_knock, 1)
+        ids[Kind.SECTION] = p.load(app, R.raw.ui_tab, 1)
         pool = p
         return p
     }
@@ -50,7 +56,11 @@ object UiSounds {
     /** Loads the sounds ahead (the first one would otherwise be silent while it loads). */
     fun warm(c: Context) { if (enabled(c)) runCatching { ready(c) } }
 
-    fun play(c: Context, kind: Kind) {
+    /**
+     * Plays [kind], placed between the Thor's speakers by [pan]: -1 the left, 0 the middle, 1 the
+     * right (where the game it's about sits). Kept gentle: never all in one speaker.
+     */
+    fun play(c: Context, kind: Kind, pan: Float = 0f) {
         // Its rumble (its own switch, so it can be on with the sounds off).
         Haptics.forSound(c, kind)
         if (!enabled(c)) return
@@ -68,8 +78,12 @@ object UiSounds {
                 Kind.MOVE -> 0.3f; Kind.TAB -> 0.33f; Kind.PICK -> 0.6f; Kind.LAUNCH -> 0.85f
                 Kind.DROP_SLIDE -> 0.45f; Kind.DROP_FALL -> 0.5f; Kind.DROP_UP, Kind.DROP_DOWN -> 0.4f
                 Kind.DROP_LAND_DISC, Kind.DROP_LAND_CART -> 0.75f
+                Kind.EDGE -> 0.5f; Kind.SECTION -> 0.4f
             }
-            p.play(id, vol, vol, 1, 0, 1f)
+            val k = (pan.coerceIn(-1f, 1f) * 0.75f)
+            val left = vol * kotlin.math.sqrt((1f - k) / 2f) * 1.414f
+            val right = vol * kotlin.math.sqrt((1f + k) / 2f) * 1.414f
+            p.play(id, left.coerceAtMost(1f), right.coerceAtMost(1f), 1, 0, 1f)
         }
     }
 }

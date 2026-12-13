@@ -57,6 +57,16 @@ object Lit {
     fun settled() { swaps.intValue++; moved.intValue++ }
     /** Which copy of each screen is showing it (see [LitChosen]). */
     internal val owners = HashMap<String, Any>()
+    /**
+     * Where piece [i] of screen [key] sits across a screen [width] px wide, -1 (left edge) to 1
+     * (right): for placing its sound between the speakers. 0 if it hasn't been laid out yet.
+     */
+    fun panOf(key: String, i: Int, width: Float): Float {
+        val r = rects["$key#$i"] ?: return 0f
+        if (width <= 0f) return 0f
+        return ((r.center.x / width) * 2f - 1f).coerceIn(-1f, 1f)
+    }
+
     /** Forgets every screen (for the screenshots). */
     fun clear() { rects.clear(); chosen.clear(); owners.clear() }
 

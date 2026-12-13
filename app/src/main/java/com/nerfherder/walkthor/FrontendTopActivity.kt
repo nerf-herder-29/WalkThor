@@ -39,6 +39,8 @@ class FrontendTopActivity : ComponentActivity() {
         bringGames()
         setContent {
             WalkThorTheme {
+              // Adjusted to the room's light, like the bottom screen.
+              androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().then(com.nerfherder.walkthor.ui.roomLightModifier())) {
                 val spot by Frontend.spotlight.collectAsState()
                 val settings by SettingsTop.section.collectAsState()
                 val setting by SettingsTop.current.collectAsState()
@@ -56,8 +58,11 @@ class FrontendTopActivity : ComponentActivity() {
                     library -> com.nerfherder.walkthor.ui.LibrarySpotlight(libraryGame)
                     else -> TopSpotlight(spot)
                 }
+                // Waking the Thor: a sweep of light, starting here.
+                com.nerfherder.walkthor.ui.WakeGreeting()
             }
-        }
+          }
+            }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

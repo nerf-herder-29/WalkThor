@@ -24,9 +24,16 @@ object GamePlays {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    /** A session that just ended: [romId] played for [ms] from [startedAt]; [endedAt], when it ended. */
+    data class Session(val romId: String, val ms: Long, val startedAt: Long, val endedAt: Long)
+
+    /** The last game session to end (for the welcome back on the top screen). Not kept. */
+    val lastSession = MutableStateFlow<Session?>(null)
+
     /** [rom] was just started, in the app [pkg] (when known). */
     fun started(c: Context, rom: Rom, pkg: String? = null) {
         prefs(c).edit().putString(KEY_CURRENT, rom.id).putString(KEY_CURRENT_PKG, pkg.orEmpty())
+            .putLong("sessionStart", System.currentTimeMillis())
             .putLong("last:${rom.id}", System.currentTimeMillis()).apply()
         _changed.value++
     }
@@ -45,7 +52,13 @@ object GamePlays {
     /** Back on the games: the game started from here is over. */
     fun ended(c: Context) {
         if (prefs(c).contains(KEY_CURRENT)) {
-            prefs(c).edit().remove(KEY_CURRENT).apply()
+            val p = prefs(c)
+            val id = p.getString(KEY_CURRENT, null)
+            val start = p.getLong("sessionStart", 0L)
+            val now = System.currentTimeMillis()
+            // A real session (a minute or more): welcomed back.
+            if (id != null && start > 0 && now - start >= 60_000L) lastSession.value = Session(id, now - start, start, now)
+            p.edit().remove(KEY_CURRENT).remove("sessionStart").apply()
             _changed.value++
         }
     }
