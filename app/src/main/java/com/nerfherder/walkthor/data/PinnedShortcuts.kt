@@ -88,14 +88,22 @@ object PinnedShortcuts {
     }
 
     /**
-     * The system a shortcut's games really are, from the app that made it, so they look like their
-     * system's games (ring, label, game card) while still starting through the shortcut. Peanuts
-     * Native (and BananaNative, which it's built on) turn Switch games into apps of their own.
+     * The system a shortcut's games really are, from the app that made it (its name and app ID), so
+     * they look like their system's games (ring, label, game card) and get their artwork, while
+     * still starting through the shortcut. Switch 2 first: BananaNative, Hokkaido, Swap2-Native and
+     * the like make apps of Switch 2 games; Peanuts Native (a BananaNative fork), and Eden and its
+     * relatives, of Switch games.
      */
-    fun systemOfApp(pkg: String): String? = when {
-        pkg.startsWith("dev.nxnative.") -> "switch"
-        else -> null
+    fun systemOfApp(pkg: String, appLabel: String = ""): String? {
+        val k = "$pkg $appLabel".lowercase()
+        return when {
+            SWITCH2.any { it in k } -> "switch2"
+            SWITCH.any { it in k } || pkg.startsWith("dev.nxnative.") -> "switch"
+            else -> null
+        }
     }
+    private val SWITCH2 = listOf("banana", "hokkaido", "swap2", "switch 2", "switch2", "nx2", "s2arm", "sx2")
+    private val SWITCH = listOf("peanut", "eden", "yuzu", "sudachi", "citron", "suyu")
 
     /**
      * How the art sites should know [rom], a shortcut to a game of a real system (a Peanuts Native
@@ -108,12 +116,12 @@ object PinnedShortcuts {
         val name = rom.title.replace(Regex("""[\\/:*?"<>|]"""), " ").trim().ifEmpty { return null }
         return Rom(system, name + (EXTENSIONS[system] ?: ""), rom.title)
     }
-    private val EXTENSIONS = mapOf("switch" to ".nsp")
+    private val EXTENSIONS = mapOf("switch" to ".nsp", "switch2" to ".nsp")
 
     /** The system [rom] looks like: its own, or for a shortcut, its games' real one where known. */
     fun looksLike(rom: Rom): String =
         if (rom.system != SYSTEM) rom.system
-        else _all.value.firstOrNull { it.key == rom.file }?.let { systemOfApp(it.pkg) } ?: SYSTEM
+        else _all.value.firstOrNull { it.key == rom.file }?.let { systemOfApp(it.pkg, it.appLabel) } ?: SYSTEM
 
     /** Your shortcuts as games, for the games screen. */
     fun asRoms(list: List<Pinned>): List<Rom> = list.map { Rom(SYSTEM, it.key, it.label) }
