@@ -1601,10 +1601,22 @@ class StoreScreenshots {
         shot("check-folder-top")
     }
 
+    /** Ten sessions of [id] over the last three weeks, the last one yesterday (for the recent sessions). */
+    private fun seedSessions(id: String) {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val day = 24 * 60 * 60 * 1000L
+        val now = System.currentTimeMillis()
+        val mins = listOf(30, 62, 18, 80, 45, 96, 40, 22, 70, 48)
+        val list = mins.mapIndexed { i, m -> "${now - (21 - i * 2) * day - (if (i == mins.lastIndex) 0 else 0)}:${m * 60_000L}" }
+            .toMutableList().also { it[it.lastIndex] = "${now - day - 2 * 60 * 60 * 1000L}:${48 * 60_000L}" }
+        c.getSharedPreferences("game_plays", android.content.Context.MODE_PRIVATE).edit().putString("sessions:$id", list.joinToString(",")).commit()
+    }
+
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun frontendTop() {
         val rom = frontendRoms()[0]
+        seedSessions(rom.id)
         // A still screenshot: the top screen's movement would never let the test go idle.
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
         content {
@@ -1624,6 +1636,7 @@ class StoreScreenshots {
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun checkTopNoDescription() {
         val rom = frontendRoms()[0]
+        seedSessions(rom.id)
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
         com.nerfherder.walkthor.ui.Frontend.dropping.value = null
         content {
@@ -1644,6 +1657,7 @@ class StoreScreenshots {
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun checkTopSwitchCard() {
         val rom = frontendRoms()[2]
+        seedSessions(rom.id)
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(androidx.test.core.app.ApplicationProvider.getApplicationContext(), false)
         com.nerfherder.walkthor.ui.Frontend.dropping.value = null
         content {

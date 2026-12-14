@@ -24,11 +24,18 @@ object GamePlays {
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** A session that just ended: [romId] played for [ms] from [startedAt]; [endedAt], when it ended. */
-    data class Session(val romId: String, val ms: Long, val startedAt: Long, val endedAt: Long)
+    /** One time a game was played: from [startedAt], for [ms]. */
+    data class Session(val startedAt: Long, val ms: Long)
 
-    /** The last game session to end (for the welcome back on the top screen). Not kept. */
-    val lastSession = MutableStateFlow<Session?>(null)
+    /** How many of a game's sessions are kept (for the top screen's recent sessions). */
+    private const val KEEP_SESSIONS = 10
+
+    /** [id]'s last few sessions, oldest first. */
+    fun sessions(c: Context, id: String): List<Session> =
+        prefs(c).getString("sessions:$id", null).orEmpty().split(',').mapNotNull { e ->
+            val (a, b) = e.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            Session(a.toLongOrNull() ?: return@mapNotNull null, b.toLongOrNull() ?: return@mapNotNull null)
+        }
 
     /** [rom] was just started, in the app [pkg] (when known). */
     fun started(c: Context, rom: Rom, pkg: String? = null) {
@@ -56,9 +63,13 @@ object GamePlays {
             val id = p.getString(KEY_CURRENT, null)
             val start = p.getLong("sessionStart", 0L)
             val now = System.currentTimeMillis()
-            // A real session (a minute or more): welcomed back.
-            if (id != null && start > 0 && now - start >= 60_000L) lastSession.value = Session(id, now - start, start, now)
-            p.edit().remove(KEY_CURRENT).remove("sessionStart").apply()
+            val e = p.edit().remove(KEY_CURRENT).remove("sessionStart")
+            // A real session (a minute or more): kept with that game's last few.
+            if (id != null && start > 0 && now - start >= 60_000L) {
+                val kept = (sessions(c, id) + Session(start, now - start)).takeLast(KEEP_SESSIONS)
+                e.putString("sessions:$id", kept.joinToString(",") { "${it.startedAt}:${it.ms}" })
+            }
+            e.apply()
             _changed.value++
         }
     }

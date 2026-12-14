@@ -1434,8 +1434,6 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
         contentKey = { it?.rom?.id },
         label = "spotlight",
     ) { s -> if (s?.folder != null) FolderSlides(s, tilt) else TopSpotlightBody(s, tilt) }
-    // Back from a game: how the session went, for a few seconds, over its art.
-    WelcomeBack(spot)
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
     // A game with a disc, cartridge or card: that goes in.
@@ -1627,6 +1625,51 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
             spot.guide?.let { "Guide ready" },
         ).joinToString(" · ")
         Text(facts, color = Color(0xFFB9B2A6), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+        // This game's own last few sessions, under everything else (the description makes room).
+        RecentSessions(spot.rom.id, Modifier.padding(top = 18.dp))
+    }
+}
+
+/**
+ * When you last played this game, over a bar for each of its last few sessions (as long as the
+ * session was), the latest in your colour. Nothing for a game you haven't played from here yet.
+ */
+@Composable
+private fun RecentSessions(romId: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val changed by GamePlays.changed.collectAsState()
+    val sessions = remember(romId, changed) { GamePlays.sessions(context, romId) }
+    val last = sessions.lastOrNull() ?: return
+    val accent = frontAccent()
+    // The labels run the bars' width (a little wider for one or two).
+    val across = (sessions.size * 14 + (sessions.size - 1) * 7).coerceAtLeast(150).dp
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            "LAST PLAYED " + (GamePlays.whenText(last.startedAt + last.ms) ?: "").uppercase(),
+            color = accent, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+        )
+        val longest = sessions.maxOf { it.ms }.coerceAtLeast(1L)
+        Row(
+            Modifier.padding(top = 10.dp).height(40.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            sessions.forEachIndexed { i, s ->
+                Box(
+                    Modifier.width(14.dp).height((40f * s.ms / longest).coerceAtLeast(5f).dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(if (i == sessions.lastIndex) accent else Color.White.copy(alpha = 0.22f)),
+                )
+            }
+        }
+        Row(Modifier.padding(top = 6.dp).width(across)) {
+            // The first bar's day, and the latest one's length.
+            Text(
+                if (sessions.size > 1) GamePlays.whenText(sessions.first().startedAt).orEmpty() else "",
+                color = Color(0xFF8F8AA3), fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f),
+            )
+            Text(GamePlays.timeText(last.ms).orEmpty(), color = Color.White, fontSize = 10.sp, maxLines = 1)
+        }
     }
 }
 
@@ -2121,63 +2164,3 @@ private fun FolderSlides(spot: Spotlight, tilt: Tilt) {
     }
 }
 
-/**
- * Welcome back: just after you close a game (played a minute or more) and come back to it here,
- * a card over its art says how long that session was and its time in all, with the screenshot
- * you took in it (if you did). It goes after a few seconds; any game but that one, it doesn't show.
- */
-@Composable
-private fun WelcomeBack(spot: Spotlight?) {
-    val context = LocalContext.current
-    val session by GamePlays.lastSession.collectAsState()
-    val s = session
-    // Only fresh (not again when the screen comes back later), and only for that game.
-    val fresh = s != null && spot?.rom?.id == s.romId && System.currentTimeMillis() - s.endedAt < 15_000L
-    val shown = remember(s) { androidx.compose.animation.core.Animatable(0f) }
-    var shot by remember(s) { mutableStateOf<android.net.Uri?>(null) }
-    LaunchedEffect(s, fresh) {
-        if (!fresh || s == null || spot == null) return@LaunchedEffect
-        shot = runCatching { com.nerfherder.walkthor.data.Shots.list(context, spot.rom.title) }.getOrNull()
-            ?.filter { it.takenAt >= s.startedAt }?.maxByOrNull { it.takenAt }?.uri
-        shown.animateTo(1f, androidx.compose.animation.core.tween(450, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-        kotlinx.coroutines.delay(5_000)
-        shown.animateTo(0f, androidx.compose.animation.core.tween(700))
-    }
-    if (s == null || spot == null || shown.value <= 0f) return
-    val total = maxOf(GamePlays.playTime(context, spot.rom), s.ms)
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.35f), 1f to Color.Black.copy(alpha = 0.9f)),
-            ),
-        )
-        Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                .graphicsLayer { translationY = (1f - shown.value) * 24.dp.toPx() }
-                .padding(start = 40.dp, end = 40.dp, bottom = 34.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("WELCOME BACK", color = frontAccent(), fontSize = 13.sp, letterSpacing = 2.4.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    GamePlays.timeText(s.ms)?.let { "Played $it" } ?: "Played a minute",
-                    color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                Text(
-                    listOfNotNull(GamePlays.timeText(total)?.let { "$it in all" }, spot.rom.title).joinToString(" · "),
-                    color = Color(0xFFD8D4E8), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            shot?.let { uri ->
-                AsyncImage(
-                    model = coil.request.ImageRequest.Builder(context).data(uri).build(),
-                    contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.padding(start = 24.dp).width(220.dp).aspectRatio(16f / 9f)
-                        .clip(RoundedCornerShape(10.dp)).border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(10.dp)),
-                )
-            }
-        }
-    }
-}
