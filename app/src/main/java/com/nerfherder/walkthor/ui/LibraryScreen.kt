@@ -662,6 +662,18 @@ private fun SettingsScreen(
                         },
                     )
                 }
+                SettingsGroup("Brightness") {
+                    LaunchedEffect(Unit) { com.nerfherder.walkthor.AutoBrightness.load(context) }
+                    val autoBright by com.nerfherder.walkthor.AutoBrightness.enabled.collectAsState()
+                    SettingSwitch(
+                        "Adaptive brightness on both screens",
+                        "Follows the room’s light for the top and the bottom screen together (Android’s own only does the top). Needs Modify system settings",
+                        checked = autoBright,
+                    ) { on ->
+                        if (on && !com.nerfherder.walkthor.ScreenControls.canSetTop(context)) com.nerfherder.walkthor.ScreenControls.askTop(context)
+                        com.nerfherder.walkthor.AutoBrightness.setEnabled(context, on)
+                    }
+                }
                 SettingsGroup("Bottom screen") {
                     SettingLink("Auto-dim", "Home dims after this long while you play", value = AutoDim.label(dimDelay), divider = false) { pickDim = true }
                     var gameOff by remember { mutableStateOf(com.nerfherder.walkthor.BottomOff.gameEnabled(context)) }

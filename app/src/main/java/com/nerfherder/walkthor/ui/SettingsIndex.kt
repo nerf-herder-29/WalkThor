@@ -17,6 +17,7 @@ object SettingsIndex {
     SettingsIndex.Entry(SettingsSection.GENERAL, "If Android closes WalkThor", "Bring WalkThor back", "If it was up when Android closed it, it comes back within a few seconds"),
     SettingsIndex.Entry(SettingsSection.SHORTCUTS, "Trackpad", "Open the trackpad with a browser", "When a web browser comes up on the top screen, the bottom screen becomes its trackpad, and goes back when you leave the browser"),
     SettingsIndex.Entry(SettingsSection.SHORTCUTS, "Feedback", "Rumble when a shortcut is used", "A short buzz, so you know the press was taken"),
+    SettingsIndex.Entry(SettingsSection.SCREEN, "Brightness", "Adaptive brightness on both screens", "Both screens follow the room’s light together"),
     SettingsIndex.Entry(SettingsSection.SCREEN, "Games", "Open games on", "Ask: A turns the game into its disc or cartridge, then push up for the top screen or down for the bottom one (B puts it back). Top or Bottom start it straight away."),
     SettingsIndex.Entry(SettingsSection.SCREEN, "Games", "Keep big games loaded", "While a game plays, clears Android’s spare file cache before memory runs out, so heavy games aren’t closed for memory. Needs Force SELinux off (how the Thor ships). From asa07-salihg’s research"),
     SettingsIndex.Entry(SettingsSection.SCREEN, "Apps", "Open apps on", "Which screen an app opens on from the Apps tab"),

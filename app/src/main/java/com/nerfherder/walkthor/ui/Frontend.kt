@@ -1516,6 +1516,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         }
         // (A folder's name takes the clock's place.)
         if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
+        // Each screen's brightness, top right (as the time and battery are top left).
+        if (!inFolder) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 56.dp).fillMaxWidth(0.55f).graphicsLayer { alpha = 1f - r }) {
             val eyebrow = listOfNotNull(spot.system, spot.lastPlayed?.let { "last played $it" }).joinToString(" · ").uppercase()
             Text(
@@ -1786,6 +1788,39 @@ internal fun ClockLine(modifier: Modifier) {
     }
 }
 
+
+/**
+ * Each screen's brightness, on a dark pill like the time's: TOP 62%  BOTTOM 48%. Kept up to date
+ * as it changes (adaptive brightness, WalkThor's quick controls, or Android's own slider).
+ */
+@Composable
+internal fun BrightnessLine(modifier: Modifier) {
+    val context = LocalContext.current
+    // Android's own brightness changing (its slider, or adaptive brightness on the top screen alone).
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                com.nerfherder.walkthor.AutoBrightness.top.value = runCatching { com.nerfherder.walkthor.ScreenControls.top(context) }.getOrNull()
+            }
+        }
+        runCatching { context.contentResolver.registerContentObserver(android.provider.Settings.System.getUriFor(android.provider.Settings.System.SCREEN_BRIGHTNESS), false, observer) }
+        onDispose { runCatching { context.contentResolver.unregisterContentObserver(observer) } }
+    }
+    val top by com.nerfherder.walkthor.AutoBrightness.top.collectAsState()
+    val bottom by com.nerfherder.walkthor.AutoBrightness.bottom.collectAsState()
+    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.AutoBrightness.read(context) } }
+    fun pct(v: Float?) = v?.let { "${kotlin.math.round(it * 100).toInt()}%" } ?: "—"
+    Row(
+        modifier.clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("TOP", color = Color(0xFF9A948A), fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(pct(top), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 0.dp))
+        Text("BOTTOM", color = Color(0xFF9A948A), fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
+        Text(pct(bottom), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
 
 /** How far into the launch a held game is: its disc or cartridge in place, not yet moving. */
 private const val HOLD_AT = 0.125f

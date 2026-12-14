@@ -243,7 +243,7 @@ object AppCatalog {
         val opts = ActivityOptions.makeCustomAnimation(context, android.R.anim.fade_in, android.R.anim.fade_out)
         if (target != null) opts.setLaunchDisplayId(target)
         // Android's own launch screen without its icon (a circle): WalkThor's card had the icon.
-        if (card && android.os.Build.VERSION.SDK_INT >= 33) opts.setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_EMPTY)
+        if (card && android.os.Build.VERSION.SDK_INT >= 33) opts.setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR)
         val go = {
             runCatching { context.startActivity(launch, opts.toBundle()) }
                 .onFailure { AppLaunchCard.card.value = null; Toast.makeText(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
