@@ -1576,7 +1576,7 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
             // Below the line with the time (left) and the screens' brightness (right).
             .padding(top = 92.dp, end = if (media != null) 55.dp else 0.dp)
             // Stopping above the A Play · X Options pill along the bottom (it used to run under it).
-            .padding(bottom = 128.dp)
+            .padding(bottom = 108.dp)
             .fillMaxWidth(if (media != null) 0.56f else 0.7f)
             .graphicsLayer { alpha = r; translationY = (1f - r) * 18.dp.toPx() },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1626,7 +1626,7 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
         ).joinToString(" · ")
         Text(facts, color = Color(0xFFB9B2A6), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
         // This game's own last few sessions, under everything else (the description makes room).
-        RecentSessions(spot.rom.id, Modifier.padding(top = 18.dp))
+        RecentSessions(spot.rom.id, Modifier.padding(top = 14.dp))
     }
 }
 
@@ -1641,34 +1641,26 @@ private fun RecentSessions(romId: String, modifier: Modifier = Modifier) {
     val sessions = remember(romId, changed) { GamePlays.sessions(context, romId) }
     val last = sessions.lastOrNull() ?: return
     val accent = frontAccent()
-    // The labels run the bars' width (a little wider for one or two).
-    val across = (sessions.size * 14 + (sessions.size - 1) * 7).coerceAtLeast(150).dp
+    // Kept short, so a game's details (no description) all still fit above it.
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            "LAST PLAYED " + (GamePlays.whenText(last.startedAt + last.ms) ?: "").uppercase(),
+            listOfNotNull("LAST PLAYED " + GamePlays.whenText(last.startedAt + last.ms).orEmpty(), GamePlays.timeText(last.ms))
+                .joinToString(" · ").uppercase(),
             color = accent, fontSize = 11.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold, maxLines = 1,
         )
         val longest = sessions.maxOf { it.ms }.coerceAtLeast(1L)
         Row(
-            Modifier.padding(top = 10.dp).height(40.dp),
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            Modifier.padding(top = 8.dp).height(28.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             sessions.forEachIndexed { i, s ->
                 Box(
-                    Modifier.width(14.dp).height((40f * s.ms / longest).coerceAtLeast(5f).dp)
-                        .clip(RoundedCornerShape(4.dp))
+                    Modifier.width(12.dp).height((28f * s.ms / longest).coerceAtLeast(4f).dp)
+                        .clip(RoundedCornerShape(3.dp))
                         .background(if (i == sessions.lastIndex) accent else Color.White.copy(alpha = 0.22f)),
                 )
             }
-        }
-        Row(Modifier.padding(top = 6.dp).width(across)) {
-            // The first bar's day, and the latest one's length.
-            Text(
-                if (sessions.size > 1) GamePlays.whenText(sessions.first().startedAt).orEmpty() else "",
-                color = Color(0xFF8F8AA3), fontSize = 10.sp, maxLines = 1, modifier = Modifier.weight(1f),
-            )
-            Text(GamePlays.timeText(last.ms).orEmpty(), color = Color.White, fontSize = 10.sp, maxLines = 1)
         }
     }
 }
