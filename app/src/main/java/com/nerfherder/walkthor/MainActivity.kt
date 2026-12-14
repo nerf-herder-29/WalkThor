@@ -262,6 +262,8 @@ class MainActivity : ComponentActivity(), WalkThorHost {
             }
             // Waking the Thor: light opens down from the seam with the top screen.
             com.nerfherder.walkthor.ui.WakeGreeting(hingeAtBottom = false)
+            // Opening an app here: WalkThor's own launch screen for it.
+            com.nerfherder.walkthor.ui.AppLaunchOverlay()
             }
         }
     }
@@ -406,7 +408,13 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         super.onPause()
     }
 
+    override fun onStart() {
+        super.onStart()
+        runCatching { display?.displayId?.let { com.nerfherder.walkthor.ui.AppLaunchCard.shown(it) } }
+    }
+
     override fun onStop() {
+        runCatching { display?.displayId?.let { com.nerfherder.walkthor.ui.AppLaunchCard.hidden(it) } }
         // A fresh copy of your settings and logs in WalkThor's folder, if you chose one.
         runCatching { com.nerfherder.walkthor.data.DataFolder.saveCopies(this) }
         // Closed on purpose (close, swipe away, back out): stays closed.

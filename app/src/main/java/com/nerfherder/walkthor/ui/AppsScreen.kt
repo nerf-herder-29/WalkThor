@@ -238,9 +238,23 @@ object AppCatalog {
             // It opens beside the game: it doesn't end the game or start a new one.
             com.nerfherder.walkthor.EmulatorWatch.openedByWalkThor(pkg)
         }
-        val options = target?.let { ActivityOptions.makeBasic().setLaunchDisplayId(it).toBundle() }
-        runCatching { context.startActivity(launch, options) }
-            .onFailure { Toast.makeText(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
+        // Fading in (not Android's zoom), over WalkThor's own launch screen when that screen is WalkThor's.
+        val card = target != null && AppLaunchCard.isShowing(target)
+        val opts = ActivityOptions.makeCustomAnimation(context, android.R.anim.fade_in, android.R.anim.fade_out)
+        if (target != null) opts.setLaunchDisplayId(target)
+        // Android's own launch screen without its icon (a circle): WalkThor's card had the icon.
+        if (card && android.os.Build.VERSION.SDK_INT >= 33) opts.setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_EMPTY)
+        val go = {
+            runCatching { context.startActivity(launch, opts.toBundle()) }
+                .onFailure { AppLaunchCard.card.value = null; Toast.makeText(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
+        }
+        if (card) {
+            val app = apps.value?.firstOrNull { it.packageName == pkg } ?: pinnedOnly.value[pkg]
+            AppLaunchCard.card.value = AppLaunchCard.Card(
+                pkg, app?.full ?: app?.icon, fills = app?.full != null, AppLaunchCard.splashColor(context, pkg), target!!,
+            )
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ go() }, AppLaunchCard.LEAD_MS)
+        } else go()
     }
 
     /** Opens [pkg] on the top screen or the bottom one. */

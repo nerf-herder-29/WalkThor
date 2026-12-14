@@ -62,6 +62,7 @@ class FrontendTopActivity : ComponentActivity() {
                 }
                 // Waking the Thor: light opens up from the seam with the bottom screen.
                 com.nerfherder.walkthor.ui.WakeGreeting(hingeAtBottom = true)
+                com.nerfherder.walkthor.ui.AppLaunchOverlay()
             }
           }
             }
@@ -111,11 +112,13 @@ class FrontendTopActivity : ComponentActivity() {
     }
 
     override fun onStart() {
+        runCatching { display?.displayId?.let { com.nerfherder.walkthor.ui.AppLaunchCard.shown(it) } }
         super.onStart()
         Frontend.topVisible = true
     }
 
     override fun onStop() {
+        runCatching { display?.displayId?.let { com.nerfherder.walkthor.ui.AppLaunchCard.hidden(it) } }
         Frontend.topVisible = false
         super.onStop()
     }
