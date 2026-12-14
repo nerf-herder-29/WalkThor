@@ -39,10 +39,14 @@ object ScreenControls {
 
     /** Opens Android's "Modify system settings" page for WalkThor. */
     fun askTop(c: Context) {
+        // On WalkThor's own screen, and gone to on purpose (so WalkThor doesn't come back over it).
+        Revive.closedOnPurpose(c)
+        val options = AppState.activityDisplayId?.let { android.app.ActivityOptions.makeBasic().setLaunchDisplayId(it).toBundle() }
         runCatching {
             c.startActivity(
                 Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + c.packageName))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                options,
             )
         }
     }

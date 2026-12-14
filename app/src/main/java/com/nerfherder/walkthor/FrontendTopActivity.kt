@@ -1,6 +1,8 @@
 package com.nerfherder.walkthor
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.animation.togetherWith
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -53,12 +55,38 @@ class FrontendTopActivity : ComponentActivity() {
                 val app by com.nerfherder.walkthor.ui.AppsTop.current.collectAsState()
                 val appCount by com.nerfherder.walkthor.ui.AppCatalog.apps.collectAsState()
                 val updates by com.nerfherder.walkthor.ui.UpdatesTop.active.collectAsState()
-                when {
-                    open != null -> SettingsExplainer(open, setting, SettingsTop.titles.toList())
-                    apps -> com.nerfherder.walkthor.ui.AppsExplainer(app, appCount?.size ?: 0)
-                    updates -> com.nerfherder.walkthor.ui.UpdatesExplainer()
-                    library -> com.nerfherder.walkthor.ui.LibrarySpotlight(libraryGame)
-                    else -> TopSpotlight(spot)
+                // Moving between games, apps, the library and settings: the new one fades in over the
+                // old (which stays until it's covered), as between games, never cutting or dipping to black.
+                val mode = when {
+                    open != null -> "settings"
+                    apps -> "apps"
+                    updates -> "updates"
+                    library -> "library"
+                    else -> "games"
+                }
+                androidx.compose.animation.AnimatedContent(
+                    targetState = mode,
+                    transitionSpec = {
+                        (
+                            androidx.compose.animation.fadeIn(
+                                androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                            ) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(1, delayMillis = 420))
+                        ).apply { targetContentZIndex = 1f }
+                    },
+                    label = "topMode",
+                ) { m ->
+                    // (Each on black, so it covers what was there as it fades in.)
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black),
+                    ) {
+                        when (m) {
+                            "settings" -> open?.let { SettingsExplainer(it, setting, SettingsTop.titles.toList()) }
+                            "apps" -> com.nerfherder.walkthor.ui.AppsExplainer(app, appCount?.size ?: 0)
+                            "updates" -> com.nerfherder.walkthor.ui.UpdatesExplainer()
+                            "library" -> com.nerfherder.walkthor.ui.LibrarySpotlight(libraryGame)
+                            else -> TopSpotlight(spot)
+                        }
+                    }
                 }
                 // Waking the Thor: light opens up from the seam with the bottom screen.
                 com.nerfherder.walkthor.ui.WakeGreeting(hingeAtBottom = true)

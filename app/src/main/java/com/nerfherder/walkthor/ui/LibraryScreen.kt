@@ -670,8 +670,14 @@ private fun SettingsScreen(
                         "Follows the room’s light for the top and the bottom screen together (Android’s own only does the top). Needs Modify system settings",
                         checked = autoBright,
                     ) { on ->
-                        if (on && !com.nerfherder.walkthor.ScreenControls.canSetTop(context)) com.nerfherder.walkthor.ScreenControls.askTop(context)
                         com.nerfherder.walkthor.AutoBrightness.setEnabled(context, on)
+                        if (on) {
+                            if (!com.nerfherder.walkthor.ScreenControls.canSetTop(context)) {
+                                // Android's page for it, on this screen; WalkThor follows the light once it's allowed.
+                                com.nerfherder.walkthor.ScreenMessage.show("Allow Modify system settings for WalkThor, then come back", 3_500)
+                                com.nerfherder.walkthor.ScreenControls.askTop(context)
+                            } else com.nerfherder.walkthor.ScreenMessage.show("Both screens follow the room’s light now (WalkThor can already change brightness)", 3_000)
+                        }
                     }
                 }
                 SettingsGroup("Bottom screen") {
