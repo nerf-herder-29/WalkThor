@@ -95,11 +95,8 @@ fun AppLaunchOverlay() {
         Box(
             Modifier.fillMaxSize().drawBehind {
                 val o = b.center
-                val far = maxOf(
-                    androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f),
-                    androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height),
-                    compareBy { (it - o).getDistance() },
-                ).let { (it - o).getDistance() }
+                // To the farthest corner.
+                val far = kotlin.math.hypot(maxOf(o.x, size.width - o.x), maxOf(o.y, size.height - o.y))
                 drawCircle(c.color, radius = b.width / 2f + (far - b.width / 2f) * shown.value, center = o)
             },
         ) {
