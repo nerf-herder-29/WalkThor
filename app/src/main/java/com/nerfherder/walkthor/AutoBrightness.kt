@@ -59,21 +59,47 @@ object AutoBrightness {
         return 0.06f + 0.94f * t
     }
 
+    /** The room's light as the sensor last gave it. */
+    @Volatile private var lux = Float.NaN
+    private var sensor: Sensor? = null
+
+    // The sensor only speaks when the light changes (walk into a lit room: a reading or two, then
+    // nothing while it stays lit). So the level follows the last reading on a steady beat of its
+    // own, rather than moving only when a reading comes in, which could leave it short of the room.
     private val listener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
+            lux = e.values.firstOrNull() ?: return
+        }
+        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+    }
+
+    private const val TICK_MS = 500L
+
+    private val tick = object : Runnable {
+        override fun run() {
+            val h = handler ?: return
+            if (!screenOn) return // (started again when the screen comes back on)
+            h.postDelayed(this, TICK_MS)
             val c = context ?: return
-            if (!screenOn) return
-            val lux = e.values.firstOrNull() ?: return
-            val target = levelFor(lux)
-            smoothed = if (smoothed.isNaN()) target else smoothed + (target - smoothed) * 0.15f
+            val l = lux
+            if (l.isNaN()) return
+            val target = levelFor(l)
+            smoothed = when {
+                smoothed.isNaN() -> target
+                // Brighter quickly (lights on: seconds), dimmer gently (not at every shadow).
+                target > smoothed -> smoothed + (target - smoothed) * 0.35f
+                else -> smoothed + (target - smoothed) * 0.12f
+            }
+            if (kotlin.math.abs(target - smoothed) < 0.01f) smoothed = target
             val now = SystemClock.uptimeMillis()
             if (now - statusAt > 1_000L) {
                 statusAt = now
-                status.value = "Room ${lux.toInt()} lux → ${(smoothed * 100).toInt()}% · last changed $lastSet"
+                status.value = "Room ${l.toInt()} lux → ${(target * 100).toInt()}% · last changed $lastSet"
             }
-            // Worth changing: a visible step, and not too soon after the last.
+            // Worth changing: a visible step (or the last bit of the way), and not too soon after the last.
             val first = applied.isNaN()
-            if (!first && (kotlin.math.abs(smoothed - applied) < 0.04f || now - appliedAt < 4_000L)) return
+            val step = kotlin.math.abs(smoothed - applied)
+            if (!first && (step < 0.03f && !(smoothed == target && step > 0.005f) || now - appliedAt < 1_500L)) return
             if (MemoryWatch.yielding) return
             applied = smoothed; appliedAt = now
             lastSet = java.text.SimpleDateFormat("h:mm:ss a", java.util.Locale.US).format(java.util.Date()) + " to ${(smoothed * 100).toInt()}%" +
@@ -82,14 +108,21 @@ object AutoBrightness {
             runCatching { ScreenControls.setBottom(c, smoothed) }
             top.value = smoothed; bottom.value = smoothed
         }
-        override fun onAccuracyChanged(s: Sensor?, a: Int) {}
     }
 
     private val screens = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             screenOn = i.action != Intent.ACTION_SCREEN_OFF
-            // Back on: the room may have changed, so the next reading counts at once.
-            if (screenOn) { smoothed = Float.NaN; applied = Float.NaN }
+            if (screenOn) {
+                // Back on: the room may have changed, so a fresh reading, and it counts at once.
+                smoothed = Float.NaN; applied = Float.NaN; lux = Float.NaN
+                val sm = manager; val s = sensor; val h = handler
+                if (sm != null && s != null && h != null) {
+                    sm.unregisterListener(listener)
+                    sm.registerListener(listener, s, SensorManager.SENSOR_DELAY_NORMAL, h)
+                    h.removeCallbacks(tick); h.post(tick)
+                }
+            } else handler?.removeCallbacks(tick)
         }
     }
 
@@ -105,14 +138,18 @@ object AutoBrightness {
         thread = t
         handler = Handler(t.looper)
         manager = sm
-        smoothed = Float.NaN; applied = Float.NaN
+        smoothed = Float.NaN; applied = Float.NaN; lux = Float.NaN
+        this.sensor = sensor
+        screenOn = true
         sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL, handler)
+        handler?.post(tick)
         runCatching {
             app.registerReceiver(screens, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) }, null, handler)
         }
     }
 
     @Synchronized fun stop(c: Context) {
+        handler?.removeCallbacks(tick)
         manager?.unregisterListener(listener)
         runCatching { c.applicationContext.unregisterReceiver(screens) }
         thread?.quitSafely()
