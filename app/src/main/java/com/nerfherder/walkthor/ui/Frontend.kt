@@ -1574,7 +1574,8 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
     if (media != null) CoverAndMedia(spot, media, r, t)
     Column(
         Modifier.align(if (media != null) Alignment.TopEnd else Alignment.TopCenter)
-            .padding(top = 34.dp, end = if (media != null) 55.dp else 0.dp)
+            // Below the line with the time (left) and the screens' brightness (right).
+            .padding(top = 92.dp, end = if (media != null) 55.dp else 0.dp)
             .fillMaxWidth(if (media != null) 0.56f else 0.7f)
             .graphicsLayer { alpha = r; translationY = (1f - r) * 18.dp.toPx() },
         horizontalAlignment = Alignment.CenterHorizontally,
