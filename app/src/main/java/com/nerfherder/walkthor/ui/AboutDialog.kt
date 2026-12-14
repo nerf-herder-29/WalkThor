@@ -235,9 +235,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 com.nerfherder.walkthor.ControllerLock.locked.value?.let { Body("Controller locked to the ${it.label}") }
                 com.nerfherder.walkthor.ControllerLock.lastNote?.let { Body("Controller lock: $it") }
                 Body("Notifications on the bottom screen: ${com.nerfherder.walkthor.BottomNotifications.lastNote}")
-                Body("Adaptive brightness (both screens): " + (if (com.nerfherder.walkthor.AutoBrightness.enabled.value) com.nerfherder.walkthor.AutoBrightness.status.value else "off") +
-                    " · bottom screen set by " + com.nerfherder.walkthor.ScreenControls.bottomHow.value)
-                Body("Sensors: " + remember { com.nerfherder.walkthor.AutoBrightness.sensorsText(context) })
+                Body("Bottom screen brightness set by " + com.nerfherder.walkthor.ScreenControls.bottomHow.value)
                 run {
                     var testNote by remember { mutableStateOf<String?>(null) }
                     fun describe(t: com.nerfherder.walkthor.BottomNotifications.Test) = when (t) {
@@ -370,7 +368,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 Body(
                     "Artwork and descriptions come from ScreenScraper (screenscraper.fr), SteamGridDB " +
                         "(steamgriddb.com) and the libretro thumbnails, made by their communities. " +
-                        "Keep big games loaded follows asa07-salihg's research into memory kills on the AYN Thor " +
+                        "Protect games from memory closes follows asa07-salihg's research into memory kills on the AYN Thor " +
                         "(github.com/Droid-Deck/DroidDeck/issues/3324). The music's sound font, TimGM6mb, is under " +
                         "the GNU GPL 2.0 (gnu.org/licenses/old-licenses/gpl-2.0)."
                 )

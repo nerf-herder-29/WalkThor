@@ -103,7 +103,7 @@ colour shows where you are, and A picks.
   either screen.
 - **Keeps your game at full speed:** WalkThor never takes Android's top-app priority from the game, and comes back
   by itself if a heavy game makes Android close it.
-- **Keep big games loaded** (Settings › Screen › Games, on by default): while a game plays, WalkThor clears
+- **Protect games from memory closes** (Settings › Screen › Games, on by default): while a game plays, WalkThor clears
   Android's spare file cache before memory runs out, so heavy games (PC games, Switch, PS2) aren't closed by
   Android's memory killer. It uses AYN's own system helper and needs Force SELinux off, as the Thor ships. Based on
   [asa07-salihg's research](https://github.com/Droid-Deck/DroidDeck/issues/3324).
@@ -203,7 +203,7 @@ updates, to download pictures you ask for, and to download the speech model for 
 - **Licence:** MIT, see [LICENSE](LICENSE). Open-source components and their licences are listed in
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the app under Settings › About › *About & licences*.
 - **Emulator launch rules** come from [ES-DE](https://es-de.org) (MIT licence).
-- **Keep big games loaded** is based on [asa07-salihg](https://github.com/asa07-salihg)'s research into games
+- **Protect games from memory closes** is based on [asa07-salihg](https://github.com/asa07-salihg)'s research into games
   closed by Android's memory killer on the AYN Thor, in
   [DroidDeck issue #3324](https://github.com/Droid-Deck/DroidDeck/issues/3324): when to clear the file cache, and
   the thresholds WalkThor uses. Thank you!

@@ -196,7 +196,6 @@ class SwipeGestureService : AccessibilityService() {
 
     override fun onServiceConnected() {
         // Adaptive brightness on both screens, if it's on (works in games too).
-        runCatching { AutoBrightness.start(this) }
         super.onServiceConnected()
         instance = java.lang.ref.WeakReference(this)
         CrashLog.install(this)

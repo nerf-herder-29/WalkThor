@@ -1748,7 +1748,7 @@ class StoreScreenshots {
                 "Sound", null,
                 listOf(
                     "Boost", "Tone", "Sounds", "Background music", "Volume", "Your own music",
-                    "Notifications on the bottom screen while you play", "Keep big games loaded during long sessions",
+                    "Notifications on the bottom screen while you play", "Protect games from memory closes",
                     "Open games on", "Bottom screen during games", "Performance overlay corner", "Movement on the top screen",
                     "Art folder", "Download artwork",
                 ),

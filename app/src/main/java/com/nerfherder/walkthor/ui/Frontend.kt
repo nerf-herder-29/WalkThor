@@ -1805,15 +1805,15 @@ internal fun BrightnessLine(modifier: Modifier) {
     androidx.compose.runtime.DisposableEffect(Unit) {
         val observer = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
-                com.nerfherder.walkthor.AutoBrightness.top.value = runCatching { com.nerfherder.walkthor.ScreenControls.top(context) }.getOrNull()
+                com.nerfherder.walkthor.BrightnessLevels.top.value = runCatching { com.nerfherder.walkthor.ScreenControls.top(context) }.getOrNull()
             }
         }
         runCatching { context.contentResolver.registerContentObserver(android.provider.Settings.System.getUriFor(android.provider.Settings.System.SCREEN_BRIGHTNESS), false, observer) }
         onDispose { runCatching { context.contentResolver.unregisterContentObserver(observer) } }
     }
-    val top by com.nerfherder.walkthor.AutoBrightness.top.collectAsState()
-    val bottom by com.nerfherder.walkthor.AutoBrightness.bottom.collectAsState()
-    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.AutoBrightness.read(context) } }
+    val top by com.nerfherder.walkthor.BrightnessLevels.top.collectAsState()
+    val bottom by com.nerfherder.walkthor.BrightnessLevels.bottom.collectAsState()
+    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.BrightnessLevels.read(context) } }
     fun pct(v: Float?) = v?.let { "${kotlin.math.round(it * 100).toInt()}%" } ?: "—"
     Row(
         modifier.clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp),

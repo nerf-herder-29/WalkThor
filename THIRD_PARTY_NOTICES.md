@@ -28,7 +28,7 @@ PdfBox-Android includes software developed at The Apache Software Foundation
   **[libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails)**: game artwork and
   descriptions, downloaded only when you ask (none are bundled). The artwork belongs to its creators and
   the contributors to each service.
-- **Keep big games loaded** follows [asa07-salihg](https://github.com/asa07-salihg)'s research in
+- **Protect games from memory closes** follows [asa07-salihg](https://github.com/asa07-salihg)'s research in
   [DroidDeck issue #3324](https://github.com/Droid-Deck/DroidDeck/issues/3324) (the method and its thresholds; no
   code was used).
 

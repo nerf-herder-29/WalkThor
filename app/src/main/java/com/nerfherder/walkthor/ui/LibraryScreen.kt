@@ -641,7 +641,7 @@ private fun SettingsScreen(
                     )
                     var relief by remember { mutableStateOf(com.nerfherder.walkthor.CacheRelief.isOn(context)) }
                     SettingSwitch(
-                        "Keep big games loaded",
+                        "Protect games from memory closes",
                         "While a game plays, clears Android’s spare file cache before memory runs out, so heavy games aren’t closed for memory. Needs Force SELinux off (how the Thor ships). From asa07-salihg’s research",
                         checked = relief,
                         divider = false,
@@ -661,27 +661,6 @@ private fun SettingsScreen(
                             }
                         },
                     )
-                }
-                SettingsGroup("Brightness") {
-                    LaunchedEffect(Unit) { com.nerfherder.walkthor.AutoBrightness.load(context) }
-                    val autoBright by com.nerfherder.walkthor.AutoBrightness.enabled.collectAsState()
-                    val autoStatus by com.nerfherder.walkthor.AutoBrightness.status.collectAsState()
-                    SettingSwitch(
-                        "Adaptive brightness on both screens",
-                        // On: what it's doing just now (cover the light sensor to see it change).
-                        if (autoBright) autoStatus
-                        else "Follows the room’s light for the top and the bottom screen together (Android’s own only does the top). Needs Modify system settings",
-                        checked = autoBright,
-                    ) { on ->
-                        com.nerfherder.walkthor.AutoBrightness.setEnabled(context, on)
-                        if (on) {
-                            if (!com.nerfherder.walkthor.ScreenControls.canSetTop(context)) {
-                                // Android's page for it, on this screen; WalkThor follows the light once it's allowed.
-                                com.nerfherder.walkthor.ScreenMessage.show("Allow Modify system settings for WalkThor, then come back", 3_500)
-                                com.nerfherder.walkthor.ScreenControls.askTop(context)
-                            } else com.nerfherder.walkthor.ScreenMessage.show("Both screens follow the room’s light now (WalkThor can already change brightness)", 3_000)
-                        }
-                    }
                 }
                 SettingsGroup("Bottom screen") {
                     SettingLink("Auto-dim", "Home dims after this long while you play", value = AutoDim.label(dimDelay), divider = false) { pickDim = true }

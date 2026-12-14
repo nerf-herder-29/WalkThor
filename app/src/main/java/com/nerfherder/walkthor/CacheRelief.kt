@@ -5,7 +5,7 @@ import android.os.SystemClock
 import java.io.File
 
 /**
- * "Keep big games loaded": while a game is in front, clears Android's file cache (spare copies of
+ * "Protect games from memory closes": while a game is in front, clears Android's file cache (spare copies of
  * files kept in memory, which are always safe to throw away) before memory runs so low that
  * Android's memory killer closes the game. The killer kills the biggest thing it can when memory
  * runs short faster than that cache is given back, which in heavy games is usually the game,
