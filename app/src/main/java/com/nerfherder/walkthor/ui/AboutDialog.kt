@@ -237,6 +237,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 Body("Notifications on the bottom screen: ${com.nerfherder.walkthor.BottomNotifications.lastNote}")
                 Body("Adaptive brightness (both screens): " + (if (com.nerfherder.walkthor.AutoBrightness.enabled.value) com.nerfherder.walkthor.AutoBrightness.status.value else "off") +
                     " · bottom screen set by " + com.nerfherder.walkthor.ScreenControls.bottomHow.value)
+                Body("Sensors: " + remember { com.nerfherder.walkthor.AutoBrightness.sensorsText(context) })
                 run {
                     var testNote by remember { mutableStateOf<String?>(null) }
                     fun describe(t: com.nerfherder.walkthor.BottomNotifications.Test) = when (t) {

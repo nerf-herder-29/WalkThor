@@ -132,7 +132,10 @@ object AutoBrightness {
         if (!enabled.value || thread != null) return
         val app = c.applicationContext
         val sm = app.getSystemService(SensorManager::class.java) ?: return
-        val sensor = sm.getDefaultSensor(Sensor.TYPE_LIGHT) ?: run { status.value = "No light sensor found"; return }
+        val sensor = findSensor(sm) ?: run {
+            status.value = "This Thor doesn’t show Android a light sensor, so it can’t follow the room (Diagnostics lists the sensors it does show)"
+            return
+        }
         context = app
         val t = HandlerThread("Auto brightness").apply { start() }
         thread = t
@@ -147,6 +150,27 @@ object AutoBrightness {
             app.registerReceiver(screens, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) }, null, handler)
         }
     }
+
+    /**
+     * The light sensor: Android's usual one, else its wake-up kind, else any sensor whose maker
+     * calls it a light sensor (some devices list theirs under a type of their own).
+     */
+    private fun findSensor(sm: SensorManager): Sensor? =
+        sm.getDefaultSensor(Sensor.TYPE_LIGHT)
+            ?: runCatching { sm.getDefaultSensor(Sensor.TYPE_LIGHT, true) }.getOrNull()
+            ?: sm.getSensorList(Sensor.TYPE_ALL).firstOrNull { it.type == Sensor.TYPE_LIGHT }
+            ?: sm.getSensorList(Sensor.TYPE_ALL).firstOrNull { s ->
+                val t = "${s.stringType} ${s.name}".lowercase()
+                ("light" in t || "ambient" in t || "als" in t.split(' ', '_', '.', '-')) && "proximity" !in t
+            }
+
+    /** Every sensor Android shows WalkThor, for Diagnostics. */
+    fun sensorsText(c: Context): String = runCatching {
+        val sm = c.getSystemService(SensorManager::class.java) ?: return@runCatching "none"
+        val all = sm.getSensorList(Sensor.TYPE_ALL)
+        if (all.isEmpty()) "none" else all.joinToString("; ") { "${it.name} (${it.stringType})" } +
+            " · using: " + (findSensor(sm)?.name ?: "none")
+    }.getOrDefault("couldn’t list them")
 
     @Synchronized fun stop(c: Context) {
         handler?.removeCallbacks(tick)
