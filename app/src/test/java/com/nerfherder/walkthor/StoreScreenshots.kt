@@ -1210,13 +1210,18 @@ class StoreScreenshots {
     fun appChoiceGrid() {
         val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        // A layered icon drawn edge to edge, as Android's own apps have.
+        val bmp = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888).also { b ->
+            val cv = android.graphics.Canvas(b)
+            cv.drawColor(0xFFE0543A.toInt())
+            cv.drawCircle(96f, 96f, 44f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+        }.asImageBitmap()
         content {
             com.nerfherder.walkthor.ui.ScreenChoice(
-                "Music", com.nerfherder.walkthor.ui.SystemColors.ANDROID, androidx.compose.runtime.remember { com.nerfherder.walkthor.ui.ScreenChoiceState() },
+                com.nerfherder.walkthor.ui.InstalledApp("music", "Music", bmp, full = bmp),
+                androidx.compose.runtime.remember { com.nerfherder.walkthor.ui.ScreenChoiceState() },
                 pick = { _, _ -> }, cancel = {},
-            ) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(0.6f).background(androidx.compose.ui.graphics.Color(0xFFE0543A)))
-            }
+            )
         }
         settle()
         shot("check-app-choice-grid")
