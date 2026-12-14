@@ -19,12 +19,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -177,6 +181,27 @@ object AppsTop {
 fun AppsExplainer(app: InstalledApp?, count: Int) {
     val context = LocalContext.current
     val pinnedIds by AppCatalog.pinned.collectAsState()
+    val displayId = remember { runCatching { (context as? android.app.Activity)?.display?.displayId }.getOrNull() }
+    // Opening it: its icon falls off this screen to the bottom one, and may come back up (see AppDrop).
+    val drop by AppDrop.now.collectAsState()
+    val dropAnim = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(drop) {
+        when (drop?.stage) {
+            AppDrop.Stage.FALL -> { dropAnim.snapTo(0f); dropAnim.animateTo(1f, androidx.compose.animation.core.tween(AppDrop.FALL_MS, easing = androidx.compose.animation.core.LinearEasing)) }
+            AppDrop.Stage.RISE -> { dropAnim.snapTo(0f); dropAnim.animateTo(1f, androidx.compose.animation.core.tween(AppDrop.RISE_MS, easing = AppDrop.Land)) }
+            AppDrop.Stage.BACK -> { dropAnim.snapTo(0f); dropAnim.animateTo(1f, androidx.compose.animation.core.tween(400)) }
+            null -> dropAnim.snapTo(0f)
+        }
+    }
+    /** How much of the name and the rest shows (faint while its icon is away). */
+    fun ghost(pkg: String?): Float {
+        val d = drop?.takeIf { it.pkg == pkg } ?: return 1f
+        val p = dropAnim.value
+        return when (d.stage) {
+            AppDrop.Stage.FALL -> 1f - 0.7f * AppDrop.ramp(p, 0.42f, 0.75f)
+            else -> 0.3f + 0.7f * p.coerceIn(0f, 1f)
+        }
+    }
     Box(
         Modifier.fillMaxSize().background(Color.Black),
     ) {
@@ -215,18 +240,54 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 val icon = app.icon
                 // A halo behind the icon in the icon's own colour.
                 val tint = remember(app.packageName) { iconTint(icon) }
-                Box(Modifier.size(120.dp).topHalo(tint, 60.dp, 60.dp, 210.dp, 200.dp, 0.55f)) {
-                    if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.size(120.dp))
-                    else Box(Modifier.size(120.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.dp)))
+                Box(Modifier.size(120.dp)) {
+                Box(Modifier.matchParentSize().graphicsLayer { alpha = ghost(app.packageName) }.topHalo(tint, 60.dp, 60.dp, 210.dp, 200.dp, 0.55f))
+                Box(
+                    Modifier.matchParentSize()
+                        // Where it is, so its launch screen opens out of it.
+                        .onGloballyPositioned { at ->
+                            displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, at.boundsInWindow(), round = false) }
+                        }
+                        .graphicsLayer {
+                            val d = drop?.takeIf { it.pkg == app.packageName } ?: return@graphicsLayer
+                            val p = dropAnim.value
+                            when (d.stage) {
+                                AppDrop.Stage.FALL -> {
+                                    // A lift, then it drops off the bottom edge, turning a little.
+                                    val lift = AppDrop.inOut(AppDrop.ramp(p, 0f, 0.42f))
+                                    val fall = AppDrop.accel(AppDrop.ramp(p, 0.42f, 1f))
+                                    translationY = (-12f * lift + 560f * fall).dp.toPx()
+                                    rotationZ = 9f * fall
+                                    val sc = 1f + 0.08f * lift - 0.06f * fall
+                                    scaleX = sc; scaleY = sc
+                                }
+                                // Up from the bottom edge into its place, settling.
+                                AppDrop.Stage.RISE -> {
+                                    translationY = (560f * (1f - p)).dp.toPx()
+                                    rotationZ = -6f * (1f - p).coerceAtLeast(0f)
+                                }
+                                AppDrop.Stage.BACK -> alpha = p
+                            }
+                        },
+                ) {
+                    // Filling its rounded square, as on the Apps screen (an older icon as it is).
+                    val full = app.full
+                    if (full != null) androidx.compose.foundation.Image(
+                        full, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)),
+                    )
+                    else if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.fillMaxSize())
+                    else Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.dp)))
+                }
                 }
                 Text(
                     app.label, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
                     fontSize = if (app.label.length > 24) 40.sp else 56.sp, lineHeight = if (app.label.length > 24) 44.sp else 60.sp,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.padding(top = 26.dp),
+                    modifier = Modifier.padding(top = 26.dp).graphicsLayer { alpha = ghost(app.packageName) },
                 )
                 facts?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, color = Color(0xFF9A948A), fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
+                    Text(it, color = Color(0xFF9A948A), fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 14.dp).graphicsLayer { alpha = ghost(app.packageName) })
                 }
             }
         }
@@ -236,7 +297,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         // Each screen's brightness, top right, as on the games screen.
         BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (app != null) Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 56.dp)
+            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 56.dp).graphicsLayer { alpha = ghost(app.packageName) }
                 .clip(RoundedCornerShape(50)).background(Color(0xB3000000))
                 .padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,

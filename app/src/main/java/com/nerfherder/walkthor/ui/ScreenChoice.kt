@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +54,10 @@ class ScreenChoiceState {
     /** -1 flown off the top, 1 off the bottom, 0 in the middle. */
     val offset = Animatable(0f)
     var done by mutableStateOf(false)
+    /** Opening an app that dropped in from the top screen: down opens it right here, out of its icon. */
+    var opensHere = false
+    /** Just before it opens here: notes where its icon is (for its launch screen). */
+    var beforeHere: (() -> Unit)? = null
     private var held = 0
     private var downAt = 0L
 
@@ -86,7 +92,16 @@ class ScreenChoiceState {
         // The same sound as starting a game.
         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         scope.launch {
-            offset.animateTo(dir * 1f, tween(260, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+            if (opensHere && dir > 0) {
+                // Here: it settles in the middle, and its launch screen opens out of it.
+                offset.animateTo(0f, tween(160, easing = FastOutSlowInEasing))
+                beforeHere?.invoke()
+            } else if (opensHere) {
+                // Up: off the top edge, on its way back to the top screen.
+                offset.animateTo(dir * 1f, tween(300, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+            } else {
+                offset.animateTo(dir * 1f, tween(260, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+            }
             pick(dir < 0, always)
         }
     }
@@ -96,8 +111,23 @@ class ScreenChoiceState {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Boolean) -> Unit, cancel: () -> Unit) =
-    ScreenChoice(app.label, SystemColors.ANDROID, state, pick, cancel) {
+fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Boolean) -> Unit, cancel: () -> Unit, dropIn: Boolean = false) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val displayId = remember { runCatching { (context as? android.app.Activity)?.display?.displayId }.getOrNull() }
+    state.opensHere = dropIn
+    androidx.compose.runtime.DisposableEffect(app.packageName) {
+        onDispose {
+            displayId?.let { id -> if (AppDrop.spots[id]?.pkg == app.packageName) AppDrop.spots.remove(id) }
+            // Gone without choosing (WalkThor left, say): back in its place on the top screen.
+            if (AppDrop.now.value?.let { it.pkg == app.packageName && it.stage == AppDrop.Stage.FALL } == true) {
+                AppDrop.set(app.packageName, AppDrop.Stage.BACK)
+            }
+        }
+    }
+    ScreenChoice(
+        app.label, SystemColors.ANDROID, state, pick, cancel, dropIn = dropIn,
+        here = { r, round -> displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, r, round) } },
+    ) {
         // Filling its shape, as on the Apps screen: a layered icon edge to edge, an older one scaled up to fill.
         val full = app.full
         if (full != null) {
@@ -114,6 +144,7 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
             }
         }
     }
+}
 
 /** The same, for anything: [title] under its [picture], in a ring of [ringColor]. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -124,6 +155,10 @@ fun ScreenChoice(
     state: ScreenChoiceState,
     pick: (Boolean, Boolean) -> Unit,
     cancel: () -> Unit,
+    /** It comes down from the top screen (an app whose icon fell off it) and lands here. */
+    dropIn: Boolean = false,
+    /** Where its picture is, just before it opens here. */
+    here: ((androidx.compose.ui.geometry.Rect, Boolean) -> Unit)? = null,
     picture: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -132,6 +167,23 @@ fun ScreenChoice(
     val accent = frontAccent()
     androidx.activity.compose.BackHandler { if (!state.done) cancel() }
     val off = state.offset.value
+    // Landing: in from the top edge as it leaves the top screen, with a little settle.
+    val enter = remember { Animatable(if (dropIn) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (dropIn) {
+            kotlinx.coroutines.delay(AppDrop.LAND_DELAY_MS)
+            enter.animateTo(1f, tween(AppDrop.LAND_MS, easing = AppDrop.Land))
+        }
+    }
+    /** The names and hint, once it's landed. */
+    val landed = AppDrop.ramp(enter.value, 0.6f, 1f)
+    val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val layoutNow by GamesLayout.current.collectAsState()
+    state.beforeHere = {
+        placed[0]?.takeIf { it.isAttached }?.let {
+            here?.invoke(it.boundsInWindow(), layoutNow == GamesLayout.BUBBLES || layoutNow == GamesLayout.WHEEL)
+        }
+    }
     val up = (-off).coerceIn(0f, 1f)
     val down = off.coerceIn(0f, 1f)
     Box(
@@ -160,21 +212,22 @@ fun ScreenChoice(
         )
         Text(
             "▲  Top screen", color = if (down > 0f) Color(0xFFA39A8E) else accent, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp).graphicsLayer { alpha = landed },
         )
         Text(
             "Bottom screen  ▼", color = if (down > 0f) accent else Color(0xFFA39A8E), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp).graphicsLayer { alpha = landed },
         )
         Text(
             "Push up or down  ·  hold to always use that screen  ·  B cancels",
             color = Color(0xFF6D665E), fontSize = 11.sp, textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).graphicsLayer { alpha = landed },
         )
         // The app, flying off towards the screen you chose.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             // It fades away as it goes, towards the screen's name.
-            val travel = maxHeight / 2 - 60.dp
+            val travel = if (dropIn) maxHeight / 2 + 160.dp else maxHeight / 2 - 60.dp
+            val above = maxHeight / 2 + 160.dp
             val bob by androidx.compose.animation.core.rememberInfiniteTransition(label = "bob").animateFloat(
                 0f, (2 * Math.PI).toFloat(),
                 androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween<Float>(7000, easing = androidx.compose.animation.core.LinearEasing)),
@@ -184,10 +237,17 @@ fun ScreenChoice(
                 Modifier.align(Alignment.Center).graphicsLayer {
                     // Still bobbing a little, as in the cloud.
                     translationX = 2.dp.toPx() * kotlin.math.cos(bob)
-                    translationY = (travel * off).toPx() + 3.dp.toPx() * kotlin.math.sin(bob * 1.3f)
-                    val s = 1f - 0.2f * kotlin.math.abs(off)
-                    scaleX = s; scaleY = s
-                    alpha = (1f - (kotlin.math.abs(off) - 0.22f).coerceAtLeast(0f) / 0.78f).coerceIn(0f, 1f)
+                    translationY = (travel * off).toPx() + 3.dp.toPx() * kotlin.math.sin(bob * 1.3f) - (above * (1f - enter.value)).toPx()
+                    rotationZ = 9f * (1f - enter.value).coerceAtLeast(0f)
+                    if (dropIn) {
+                        // Whole all the way: it's on its way back up, not fading.
+                        val s = 1f + 0.05f * (-off).coerceAtLeast(0f)
+                        scaleX = s; scaleY = s
+                    } else {
+                        val s = 1f - 0.2f * kotlin.math.abs(off)
+                        scaleX = s; scaleY = s
+                        alpha = (1f - (kotlin.math.abs(off) - 0.22f).coerceAtLeast(0f) / 0.78f).coerceIn(0f, 1f)
+                    }
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -220,6 +280,7 @@ fun ScreenChoice(
                         (corner + 6.dp).toPx(), round = round,
                     )
                 }
+                Box(Modifier.onGloballyPositioned { placed[0] = it }) {
                 when (layout) {
                     GamesLayout.BUBBLES, GamesLayout.WHEEL -> Box(
                         // (No outline, as the games and apps have now: the picture fills the circle.)
@@ -229,10 +290,11 @@ fun ScreenChoice(
                     GamesLayout.LIST -> SystemFrame(ringColor, null, 18.dp, false, accent, Modifier.size(112.dp).marked(18.dp)) { inside() }
                     GamesLayout.GRID -> SystemFrame(ringColor, null, 8.dp, false, accent, Modifier.size(112.dp).marked(8.dp)) { inside() }
                 }
+                }
                 Text(
                     title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 12.dp).graphicsLayer { alpha = 1f - kotlin.math.abs(off) * 2f },
+                    modifier = Modifier.padding(top = 12.dp).graphicsLayer { alpha = (1f - kotlin.math.abs(off) * 2f) * landed },
                 )
             }
         }

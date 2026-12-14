@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -83,6 +85,43 @@ fun AppLaunchOverlay() {
         iconOut.animateTo(1f, androidx.compose.animation.core.tween(260))
         kotlinx.coroutines.delay(8_000)
         if (AppLaunchCard.card.value === c) AppLaunchCard.card.value = null
+    }
+    // Out of the app's icon where it is on this screen (the Apps top screen, or the icon that dropped
+    // down to choose a screen): its colour opens out from it in a circle, the icon staying put.
+    val spot = remember(c) { here?.let { AppDrop.spots[it] }?.takeIf { it.pkg == c.pkg } }
+    if (spot != null) {
+        val b = spot.bounds
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        Box(
+            Modifier.fillMaxSize().drawBehind {
+                val o = b.center
+                val far = maxOf(
+                    androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f),
+                    androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height),
+                    compareBy { (it - o).getDistance() },
+                ).let { (it - o).getDistance() }
+                drawCircle(c.color, radius = b.width / 2f + (far - b.width / 2f) * shown.value, center = o)
+            },
+        ) {
+            val icon = c.icon ?: return@Box
+            val shape = if (spot.round) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(with(density) { (b.width * 0.233f).toDp() })
+            Box(
+                Modifier
+                    .offset { androidx.compose.ui.unit.IntOffset(b.left.toInt(), b.top.toInt()) }
+                    .size(with(density) { b.width.toDp() }, with(density) { b.height.toDp() })
+                    .graphicsLayer {
+                        val s = 1f + 0.06f * iconOut.value
+                        scaleX = s; scaleY = s
+                        alpha = 1f - iconOut.value
+                    },
+            ) {
+                Image(icon, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape).graphicsLayer {
+                    // An older icon (not layered) as it is, scaled to fill.
+                    if (!c.fills) { scaleX = 1.12f; scaleY = 1.12f }
+                })
+            }
+        }
+        return
     }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(c.color), contentAlignment = Alignment.Center) {
         val icon = c.icon ?: return@Box

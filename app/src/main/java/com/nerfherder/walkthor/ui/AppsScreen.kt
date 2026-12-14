@@ -315,13 +315,40 @@ fun AppsScreen(
     // Choosing the screen: fresh each time it comes up.
     val choice = remember(whereFor) { ScreenChoiceState() }
     val choiceScope = androidx.compose.runtime.rememberCoroutineScope()
+    /** Whether the app you're choosing for fell from the top screen (see AppDrop). */
+    var dropping by remember { mutableStateOf(false) }
     fun chosen(app: InstalledApp, top: Boolean, always: Boolean) {
-        whereFor = null
+        val dropped = dropping
+        // (Opening here out of its icon: the choice stays under its launch screen until that covers it.)
+        if (!dropped || top) whereFor = null
         if (always) {
             AppsWhere.set(context, if (top) AppsWhere.TOP else AppsWhere.BOTTOM)
             com.nerfherder.walkthor.ScreenMessage.show("Apps open on the ${if (top) "top" else "bottom"} screen from now on (Settings › Screen to change)", 3_000)
         }
-        AppCatalog.openOn(context, app.packageName, top)
+        if (!dropped) {
+            AppCatalog.openOn(context, app.packageName, top)
+        } else if (top) {
+            // Back up to its place on the top screen, then it opens up there out of it.
+            AppDrop.set(app.packageName, AppDrop.Stage.RISE)
+            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
+            choiceScope.launch {
+                kotlinx.coroutines.delay(AppDrop.RISE_MS + 60L)
+                AppCatalog.openOn(context, app.packageName, top = true)
+            }
+        } else {
+            // Right here, out of it; it's back in its place on the top screen meanwhile.
+            AppDrop.set(app.packageName, AppDrop.Stage.BACK)
+            AppCatalog.openOn(context, app.packageName, top = false)
+            choiceScope.launch {
+                kotlinx.coroutines.delay(AppLaunchCard.LEAD_MS + 250L)
+                if (whereFor == app) whereFor = null
+            }
+        }
+    }
+    /** B: it goes back up to its place on the top screen. */
+    fun cancelChoice() {
+        whereFor?.let { if (dropping) AppDrop.set(it.packageName, AppDrop.Stage.RISE) }
+        whereFor = null
     }
     val where by AppsWhere.choice.collectAsState()
     LaunchedEffect(Unit) { AppsWhere.load(context) }
@@ -331,7 +358,24 @@ fun AppsScreen(
         when (where) {
             AppsWhere.TOP -> AppCatalog.openOn(context, app.packageName, top = true)
             AppsWhere.BOTTOM -> AppCatalog.openOn(context, app.packageName, top = false)
-            else -> whereFor = app
+            else -> {
+                // As a game does: its icon falls off the top screen and lands here to wait for up or down
+                // (when the top screen is showing it).
+                dropping = AppsTop.active.value && Frontend.topVisible && AppsTop.current.value?.packageName == app.packageName
+                if (dropping) {
+                    AppDrop.set(app.packageName, AppDrop.Stage.FALL)
+                    choiceScope.launch {
+                        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_SLIDE)
+                        kotlinx.coroutines.delay(300)
+                        if (whereFor != app) return@launch
+                        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_FALL)
+                        kotlinx.coroutines.delay(AppDrop.LAND_DELAY_MS + AppDrop.LAND_MS / 2 - 300)
+                        if (whereFor != app) return@launch
+                        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_LAND_DISC)
+                    }
+                }
+                whereFor = app
+            }
         }
     }
 
@@ -381,7 +425,7 @@ fun AppsScreen(
                 if (layout == GamesLayout.BUBBLES) BubbleLayout.neighbor(selected, list.size, dx, dy)
                 else GamesLayout.step(layout, selected, list.size, dx, dy)
             fun onKey(k: android.view.KeyEvent): Boolean {
-                whereFor?.let { app -> return choice.onKey(context, k, choiceScope, { top, always -> chosen(app, top, always) }, { whereFor = null }) }
+                whereFor?.let { app -> return choice.onKey(context, k, choiceScope, { top, always -> chosen(app, top, always) }, { cancelChoice() }) }
                 if (menuFor != null) return false
                 val keys = setOf(
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_UP,
@@ -564,7 +608,7 @@ fun AppsScreen(
     }
 
     // Which screen: up (stick or D-pad) for the top one, down for this one; or tap a half.
-    whereFor?.let { app -> ScreenChoice(app, choice, pick = { top, always -> chosen(app, top, always) }, cancel = { whereFor = null }) }
+    whereFor?.let { app -> ScreenChoice(app, choice, pick = { top, always -> chosen(app, top, always) }, cancel = { cancelChoice() }, dropIn = dropping) }
     menuFor?.let { app ->
         val isPinned = app.packageName in pinnedIds
         AppMenu(
