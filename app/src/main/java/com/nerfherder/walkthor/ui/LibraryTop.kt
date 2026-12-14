@@ -233,6 +233,8 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         }
         }
         ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
+        // Each screen's brightness, top right, as on the games screen.
+        BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (app != null) Row(
             Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 56.dp)
                 .clip(RoundedCornerShape(50)).background(Color(0xB3000000))
