@@ -239,7 +239,16 @@ object AppCatalog {
             com.nerfherder.walkthor.EmulatorWatch.openedByWalkThor(pkg)
         }
         // Fading in (not Android's zoom), over WalkThor's own launch screen when that screen is WalkThor's.
-        val card = target != null && AppLaunchCard.isShowing(target)
+        val topId = DisplayHelper.topDisplay(context)?.displayId
+        val card = target != null && (
+            AppLaunchCard.isShowing(target) ||
+                // (Or as WalkThor knows otherwise: its app showing here, or its top screen showing there.)
+                target == AppState.resumedDisplayId ||
+                (target == topId && Frontend.topVisible)
+            )
+        com.nerfherder.walkthor.AynButton.note(
+            "open app $pkg on display $target: " + (if (card) "WalkThor's fade and icon" else "no WalkThor screen there (showing ${AppLaunchCard.showingNow()})"),
+        )
         val opts = ActivityOptions.makeCustomAnimation(context, android.R.anim.fade_in, android.R.anim.fade_out)
         if (target != null) opts.setLaunchDisplayId(target)
         // Android's own launch screen without its icon (a circle): WalkThor's card had the icon.

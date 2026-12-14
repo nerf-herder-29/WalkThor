@@ -44,9 +44,10 @@ object AppLaunchCard {
         if (card.value?.displayId == displayId) card.value = null
     }
     fun isShowing(displayId: Int) = displayId in showing
+    fun showingNow(): String = synchronized(showing) { showing.joinToString() }
 
-    /** How long the card shows before the app is asked to open. */
-    const val LEAD_MS = 240L
+    /** How long the fade into the card takes before the app is asked to open. */
+    const val LEAD_MS = 320L
 
     /** The colour [pkg]'s own launch screen uses (its splash background), or black. */
     fun splashColor(c: Context, pkg: String): Color = runCatching {
@@ -77,9 +78,10 @@ fun AppLaunchOverlay() {
     val iconOut = remember(c) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(c) {
         shown.animateTo(1f, androidx.compose.animation.core.tween(AppLaunchCard.LEAD_MS.toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing))
-        // The app is opening now: the icon gives way to it.
+        // The app is opening now: the icon gives way to it. The colour stays until the app has
+        // covered this screen (WalkThor stops: see hidden), so WalkThor never shows in between.
         iconOut.animateTo(1f, androidx.compose.animation.core.tween(260))
-        kotlinx.coroutines.delay(1_200)
+        kotlinx.coroutines.delay(8_000)
         if (AppLaunchCard.card.value === c) AppLaunchCard.card.value = null
     }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(c.color), contentAlignment = Alignment.Center) {
