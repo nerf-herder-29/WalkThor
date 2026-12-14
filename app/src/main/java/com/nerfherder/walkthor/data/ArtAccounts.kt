@@ -123,6 +123,17 @@ object ArtAccounts {
     /** Systems whose games ScreenScraper is also searched for by name (no ROM file it would know). */
     private val BY_NAME = setOf("windows", "pc", "switch", "switch2")
 
+    private fun nameTried(c: Context) = c.getSharedPreferences("ss_by_name", Context.MODE_PRIVATE)
+
+    /**
+     * Whether [rom] should be looked up by name once more: a game ScreenScraper can only find by
+     * name (Switch, PC…) that has no description yet and hasn't been searched by name. Those
+     * checked before the name search existed were marked as found nothing, and never asked again.
+     */
+    fun needsNameSearch(c: Context, rom: Rom): Boolean =
+        rom.system in BY_NAME && GameInfo.get(c, rom.id)?.description.isNullOrBlank() &&
+            !nameTried(c).getBoolean(rom.id, false)
+
     /**
      * ScreenScraper's id for the game called [title] on the system [systemId], from its search:
      * the result whose name is clearly [title] (the first such, as the search ranks them).
@@ -160,6 +171,8 @@ object ArtAccounts {
         // PC games (and shortcuts' Switch games) have no ROM file of the kind ScreenScraper knows
         // ("Elden Ring.steam"): by its name instead, then the game found.
         if (code == 404 && rom.system in BY_NAME) {
+            // Searched by name: once (found or not), so it isn't asked again every time.
+            nameTried(c).edit().putBoolean(rom.id, true).apply()
             searchByName(c, system.screenScraperId, rom.title)?.let { id ->
                 get("$SS/jeuInfos.php?${ssAuth(c)}&systemeid=${system.screenScraperId}&gameid=$id").let { code = it.first; body = it.second }
             }

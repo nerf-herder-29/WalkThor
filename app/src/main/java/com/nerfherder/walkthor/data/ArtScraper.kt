@@ -173,7 +173,8 @@ object ArtScraper {
                         // PC games: from Steam's store.
                         (it.system in PC && !GameInfo.steamChecked(c, it.id)) ||
                         (infos && RomLibrary.system(ask.system)?.screenScraperId?.let { id -> id > 0 } == true &&
-                            (!GameInfo.checked(c, ask.id) || (!GameInfo.mediaChecked(c, ask.id) && !art.has(it, GameArt.Kind.MEDIA)))))
+                            (!GameInfo.checked(c, ask.id) || ArtAccounts.needsNameSearch(c, ask) ||
+                                (!GameInfo.mediaChecked(c, ask.id) && !art.has(it, GameArt.Kind.MEDIA)))))
             }
             var descriptions = 0
             var covers = 0
@@ -267,7 +268,7 @@ object ArtScraper {
         }
         val askMedia = !GameInfo.mediaChecked(c, ask.id) && !art.has(rom, GameArt.Kind.MEDIA)
         val ssKinds = (missing() - GameArt.Kind.MEDIA) + (if (askMedia) setOf(GameArt.Kind.MEDIA) else emptySet())
-        if (ssStop == null && ArtAccounts.hasScreenScraper(c) && (ssKinds.isNotEmpty() || !GameInfo.checked(c, ask.id))) {
+        if (ssStop == null && ArtAccounts.hasScreenScraper(c) && (ssKinds.isNotEmpty() || !GameInfo.checked(c, ask.id) || ArtAccounts.needsNameSearch(c, ask))) {
             try {
                 ssGate.withPermit { take(ArtAccounts.screenScraper(c, ask, ssKinds)) }
             } catch (e: ArtAccounts.Stop) { ssStop = e.message }

@@ -403,17 +403,20 @@ fun AppsScreen(
                 LaunchedEffect(selected, list.getOrNull(selected)?.packageName) { plateOn = false; kotlinx.coroutines.delay(1_000); plateOn = true }
                 val plateAlpha by androidx.compose.animation.core.animateFloatAsState(if (plateOn) 1f else 0f, androidx.compose.animation.core.tween(if (plateOn) 320 else 120), label = "plate")
                 val plateApp = list.getOrNull(selected)
-                // An app's icon: in the Grid, Shelf, List and Wheel, a layered (adaptive) icon fills its
-                // tile edge to edge, taking the tile's shape; otherwise (and in the bubbles), centred on a dark tile.
+                // An app's icon, filling its bubble or tile: a layered (adaptive) icon edge to edge, taking the
+                // bubble's or tile's shape; an older one scaled up to fill a bubble, or centred on a dark tile.
                 val appPiece: @Composable (Int) -> Unit = { i ->
                     val app = list[i]
-                    val full = app.full?.takeIf { layout != GamesLayout.BUBBLES }
+                    val full = app.full
                     if (full != null) {
                         androidx.compose.foundation.Image(
                             full, contentDescription = app.label,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
+                    } else if (layout == GamesLayout.BUBBLES) Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22))) {
+                        // An older icon: scaled up to fill the bubble (its own corners fall outside the circle).
+                        app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }) }
                     } else Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) {
                         app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
                     }

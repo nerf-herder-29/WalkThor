@@ -121,7 +121,7 @@ fun roomLightModifier(): Modifier {
 /**
  * Waking the Thor from sleep (not starting up): light opens outward from where the two screens
  * meet, up the top screen ([hingeAtBottom]) and down the bottom one at the same time, with a
- * faint warm glow at the seam that fades as it opens. About two seconds; nothing otherwise.
+ * faint warm glow at the seam that fades as it opens. Under a second; nothing otherwise.
  */
 @Composable
 fun WakeGreeting(hingeAtBottom: Boolean) {
@@ -133,7 +133,7 @@ fun WakeGreeting(hingeAtBottom: Boolean) {
             // (it used to show the screen as it was for a moment, then go black, then open).
             t.snapTo(0f)
         } else if (t.value < 1f) {
-            t.animateTo(1f, androidx.compose.animation.core.tween(1_800, easing = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.25f, 1f)))
+            t.animateTo(1f, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0f, 0.25f, 1f)))
         }
     }
     val p = t.value

@@ -36,6 +36,48 @@ object PinnedShortcuts {
         _all.value = prefs(c).getStringSet("items", emptySet()).orEmpty().mapNotNull { line ->
             line.split('\t').takeIf { it.size == 5 }?.let { Pinned(it[0], it[1], it[2], it[3], it[4]) }
         }.sortedBy { it.label.lowercase() }
+        // Icons saved before they filled their whole square: once, again, edge to edge.
+        if (!prefs(c).getBoolean("icons_full", false)) Thread({ refreshIcons(c.applicationContext) }, "Shortcut icons").start()
+    }
+
+    /**
+     * Saves a shortcut's icon. Android's layered (adaptive) icons are drawn edge to edge, so the
+     * icon fills its bubble or tile in whatever shape that is (rather than the system's own mask,
+     * which left transparent corners); others as they are.
+     */
+    private fun saveIcon(c: Context, key: String, d: android.graphics.drawable.Drawable) {
+        val size = 256
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        if (d is android.graphics.drawable.AdaptiveIconDrawable) {
+            // The layers are 108 units with the 72 in the middle meant to show: that middle fills the square.
+            val o = size / 4
+            d.background?.let { it.setBounds(-o, -o, size + o, size + o); it.draw(canvas) }
+            d.foreground?.let { it.setBounds(-o, -o, size + o, size + o); it.draw(canvas) }
+        } else {
+            d.setBounds(0, 0, size, size)
+            d.draw(canvas)
+        }
+        val f = iconFile(c, key)
+        f.parentFile?.mkdirs()
+        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Saves your shortcuts' icons again (edge to edge); needs WalkThor to be the home app. */
+    private fun refreshIcons(c: Context) {
+        runCatching {
+            val la = c.getSystemService(LauncherApps::class.java) ?: return
+            if (!la.hasShortcutHostPermission()) return
+            for (p in _all.value) runCatching {
+                val q = LauncherApps.ShortcutQuery().setPackage(p.pkg).setShortcutIds(listOf(p.id))
+                    .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST)
+                val info = la.getShortcuts(q, Process.myUserHandle())?.firstOrNull() ?: return@runCatching
+                la.getShortcutIconDrawable(info, c.resources.displayMetrics.densityDpi)?.let { saveIcon(c, p.key, it) }
+            }
+            prefs(c).edit().putBoolean("icons_full", true).apply()
+            // So the pictures are read again.
+            GameArt.get(c).refresh()
+        }
     }
 
     private fun save(c: Context, list: List<Pinned>) {
@@ -60,15 +102,7 @@ object PinnedShortcuts {
         runCatching {
             val la = c.getSystemService(LauncherApps::class.java)
             val d = la?.getShortcutIconDrawable(info, c.resources.displayMetrics.densityDpi)
-            if (d != null) {
-                val size = 256
-                val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-                d.setBounds(0, 0, size, size)
-                d.draw(Canvas(bmp))
-                val f = iconFile(c, p.key)
-                f.parentFile?.mkdirs()
-                f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            }
+            if (d != null) saveIcon(c, p.key, d)
         }
         save(c, _all.value.filterNot { it.key == p.key } + p)
         return p

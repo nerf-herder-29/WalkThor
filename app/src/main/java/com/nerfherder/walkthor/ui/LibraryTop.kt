@@ -180,16 +180,17 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
     Box(
         Modifier.fillMaxSize().background(Color.Black),
     ) {
-        // Moving to another app: the new one slides in from the right to the middle as the old
-        // one slides away to the left.
+        // Moving to another app: as between games, the new one fades in over the old (which stays
+        // until it's covered), so the screen never dips to black between them.
         androidx.compose.animation.AnimatedContent(
             targetState = app,
             contentKey = { it?.packageName },
             transitionSpec = {
-                val dir = 1 // always in from the right, out to the left
-                val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(420, easing = androidx.compose.animation.core.FastOutSlowInEasing)
-                (androidx.compose.animation.slideInHorizontally(spec) { w -> dir * w / 3 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(380))) togetherWith
-                    (androidx.compose.animation.slideOutHorizontally(spec) { w -> -dir * w / 3 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(300)))
+                (
+                    androidx.compose.animation.fadeIn(
+                        androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    ) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(1, delayMillis = 380))
+                ).apply { targetContentZIndex = 1f }
             },
             modifier = Modifier.fillMaxSize(),
             label = "app",
@@ -206,7 +207,8 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 "Pinned".takeIf { app.packageName in pinnedIds },
             ).joinToString(" · ")
         }
-        Box(Modifier.fillMaxSize()) {
+        // On black, so the new app covers the old one as it fades in (as the games' art does).
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
         Column(Modifier.align(Alignment.Center).padding(horizontal = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
             if (app != null) {

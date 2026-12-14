@@ -227,7 +227,8 @@ class GameArt private constructor(private val context: Context) {
             // card: that's made from the icon, unless you pick a picture of your own.
             if (rom.system == PinnedShortcuts.SYSTEM && kind != Kind.LOGO && kind != Kind.MEDIA) {
                 val f = PinnedShortcuts.iconFile(context, rom.file)
-                if (f.exists()) return Uri.fromFile(f)
+                // (Its time in the link, so a re-saved icon is shown, not the old one remembered.)
+                if (f.exists()) return Uri.fromFile(f).buildUpon().appendQueryParameter("v", f.lastModified().toString()).build()
             }
             return null
         }
