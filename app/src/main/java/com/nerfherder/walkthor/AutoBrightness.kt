@@ -29,6 +29,11 @@ object AutoBrightness {
     val top = MutableStateFlow<Float?>(null)
     val bottom = MutableStateFlow<Float?>(null)
 
+    /** What it's doing, for Settings and Diagnostics: the room's light, the level it's aiming for, and the last change. */
+    val status = MutableStateFlow("Waiting for the light sensor")
+    private var statusAt = 0L
+    private var lastSet = "not yet"
+
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun load(c: Context) { enabled.value = prefs(c).getBoolean("on", false) }
 
@@ -58,14 +63,21 @@ object AutoBrightness {
         override fun onSensorChanged(e: SensorEvent) {
             val c = context ?: return
             if (!screenOn) return
-            val target = levelFor(e.values.firstOrNull() ?: return)
+            val lux = e.values.firstOrNull() ?: return
+            val target = levelFor(lux)
             smoothed = if (smoothed.isNaN()) target else smoothed + (target - smoothed) * 0.15f
             val now = SystemClock.uptimeMillis()
+            if (now - statusAt > 1_000L) {
+                statusAt = now
+                status.value = "Room ${lux.toInt()} lux → ${(smoothed * 100).toInt()}% · last changed $lastSet"
+            }
             // Worth changing: a visible step, and not too soon after the last.
             val first = applied.isNaN()
             if (!first && (kotlin.math.abs(smoothed - applied) < 0.04f || now - appliedAt < 4_000L)) return
             if (MemoryWatch.yielding) return
             applied = smoothed; appliedAt = now
+            lastSet = java.text.SimpleDateFormat("h:mm:ss a", java.util.Locale.US).format(java.util.Date()) + " to ${(smoothed * 100).toInt()}%" +
+                (if (!ScreenControls.canSetTop(c)) " (bottom only: top needs Modify system settings)" else "")
             runCatching { ScreenControls.setTop(c, smoothed) }
             runCatching { ScreenControls.setBottom(c, smoothed) }
             top.value = smoothed; bottom.value = smoothed
@@ -87,7 +99,7 @@ object AutoBrightness {
         if (!enabled.value || thread != null) return
         val app = c.applicationContext
         val sm = app.getSystemService(SensorManager::class.java) ?: return
-        val sensor = sm.getDefaultSensor(Sensor.TYPE_LIGHT) ?: return
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_LIGHT) ?: run { status.value = "No light sensor found"; return }
         context = app
         val t = HandlerThread("Auto brightness").apply { start() }
         thread = t

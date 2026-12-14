@@ -665,9 +665,12 @@ private fun SettingsScreen(
                 SettingsGroup("Brightness") {
                     LaunchedEffect(Unit) { com.nerfherder.walkthor.AutoBrightness.load(context) }
                     val autoBright by com.nerfherder.walkthor.AutoBrightness.enabled.collectAsState()
+                    val autoStatus by com.nerfherder.walkthor.AutoBrightness.status.collectAsState()
                     SettingSwitch(
                         "Adaptive brightness on both screens",
-                        "Follows the room’s light for the top and the bottom screen together (Android’s own only does the top). Needs Modify system settings",
+                        // On: what it's doing just now (cover the light sensor to see it change).
+                        if (autoBright) autoStatus
+                        else "Follows the room’s light for the top and the bottom screen together (Android’s own only does the top). Needs Modify system settings",
                         checked = autoBright,
                     ) { on ->
                         com.nerfherder.walkthor.AutoBrightness.setEnabled(context, on)

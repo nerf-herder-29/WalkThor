@@ -98,8 +98,20 @@ class ScreenChoiceState {
 @Composable
 fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Boolean) -> Unit, cancel: () -> Unit) =
     ScreenChoice(app.label, SystemColors.ANDROID, state, pick, cancel) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.72f)) }
+        // Filling its shape, as on the Apps screen: a layered icon edge to edge, an older one scaled up to fill.
+        val full = app.full
+        if (full != null) {
+            androidx.compose.foundation.Image(
+                full, contentDescription = app.label,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+            )
+        } else Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22))) {
+            app.icon?.let {
+                androidx.compose.foundation.Image(
+                    it, contentDescription = app.label, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.12f; scaleY = 1.12f },
+                )
+            }
         }
     }
 
@@ -210,8 +222,8 @@ fun ScreenChoice(
                 }
                 when (layout) {
                     GamesLayout.BUBBLES, GamesLayout.WHEEL -> Box(
-                        Modifier.size(122.dp).marked(0.dp, round = true).padding(5.dp)
-                            .border(2.5.dp, ringColor, CircleShape).padding(6.dp).clip(CircleShape),
+                        // (No outline, as the games and apps have now: the picture fills the circle.)
+                        Modifier.size(122.dp).marked(0.dp, round = true).padding(5.dp).clip(CircleShape),
                     ) { inside() }
                     GamesLayout.SHELF -> SystemFrame(ringColor, null, 10.dp, false, accent, Modifier.width(100.dp).aspectRatio(0.71f).marked(10.dp)) { inside() }
                     GamesLayout.LIST -> SystemFrame(ringColor, null, 18.dp, false, accent, Modifier.size(112.dp).marked(18.dp)) { inside() }

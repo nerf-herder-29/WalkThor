@@ -235,6 +235,8 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 com.nerfherder.walkthor.ControllerLock.locked.value?.let { Body("Controller locked to the ${it.label}") }
                 com.nerfherder.walkthor.ControllerLock.lastNote?.let { Body("Controller lock: $it") }
                 Body("Notifications on the bottom screen: ${com.nerfherder.walkthor.BottomNotifications.lastNote}")
+                Body("Adaptive brightness (both screens): " + (if (com.nerfherder.walkthor.AutoBrightness.enabled.value) com.nerfherder.walkthor.AutoBrightness.status.value else "off") +
+                    " · bottom screen set by " + com.nerfherder.walkthor.ScreenControls.bottomHow.value)
                 run {
                     var testNote by remember { mutableStateOf<String?>(null) }
                     fun describe(t: com.nerfherder.walkthor.BottomNotifications.Test) = when (t) {
