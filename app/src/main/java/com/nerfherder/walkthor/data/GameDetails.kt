@@ -9,13 +9,31 @@ import java.util.Locale
 
 /**
  * What WalkThor knows about a game, for the top screen when there's no description: its system,
- * the emulator it opens in, its file (and size) and when that was added to your folder.
+ * the emulator it opens in, its file (and size) and when that was added to your folder. For a
+ * shortcut, the app it opens in, its version and size, and when that app was installed.
  */
 object GameDetails {
     suspend fun of(c: Context, rom: Rom, systemName: String): List<Pair<String, String>> = withContext(Background.dispatcher) {
         val out = ArrayList<Pair<String, String>>()
         out += "System" to systemName
-        if (rom.system == PinnedShortcuts.SYSTEM) return@withContext out
+        if (rom.system == PinnedShortcuts.SYSTEM) {
+            // A shortcut (a Peanuts Native Switch game, say): the app it opens in, as a game's emulator
+            // and file would be, with its version and size, and when it was put on the Thor.
+            runCatching {
+                PinnedShortcuts.load(c)
+                val p = PinnedShortcuts.all.value.firstOrNull { it.key == rom.file } ?: return@runCatching
+                out += "Opens in" to p.appLabel
+                val pm = c.packageManager
+                val info = pm.getPackageInfo(p.pkg, 0)
+                val apk = info.applicationInfo?.sourceDir?.let { java.io.File(it) }
+                out += "App" to listOfNotNull(
+                    info.versionName?.takeIf { it.isNotBlank() && it.length < 24 }?.let { "Version $it" },
+                    apk?.length()?.takeIf { it > 0 }?.let { sizeText(it) },
+                ).joinToString(" · ").ifEmpty { p.pkg }
+                info.firstInstallTime.takeIf { it > 0 }?.let { out += "Added" to dateText(it) }
+            }
+            return@withContext out
+        }
         runCatching {
             val choices = GameLaunch.choices(c, rom.system)
             val id = GameLaunch.preferredFor(c, rom) ?: GameLaunch.preferred(c, rom.system)

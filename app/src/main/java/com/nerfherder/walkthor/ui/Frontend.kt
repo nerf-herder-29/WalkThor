@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -1576,6 +1577,8 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
         Modifier.align(if (media != null) Alignment.TopEnd else Alignment.TopCenter)
             // Below the line with the time (left) and the screens' brightness (right).
             .padding(top = 92.dp, end = if (media != null) 55.dp else 0.dp)
+            // Stopping above the A Play · X Options pill along the bottom (it used to run under it).
+            .padding(bottom = 128.dp)
             .fillMaxWidth(if (media != null) 0.56f else 0.7f)
             .graphicsLayer { alpha = r; translationY = (1f - r) * 18.dp.toPx() },
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -1593,14 +1596,15 @@ private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spot
                 overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
-        spot.description?.let { ScrollingDescription(it, Modifier.padding(top = 14.dp).fillMaxWidth()) }
+        // (When room's short, the description gives way first: it scrolls.)
+        spot.description?.let { ScrollingDescription(it, Modifier.weight(1f, fill = false).padding(top = 14.dp).fillMaxWidth()) }
         if (spot.description == null) {
             // No description: say so plainly, in the same style, and show what WalkThor knows instead.
             ScrollingDescription("No description available.", Modifier.padding(top = 14.dp).fillMaxWidth())
             // Until they're looked up, soft bars hold their place (nothing below jumps when they come).
             val details = spot.details
             val shown by androidx.compose.animation.core.animateFloatAsState(if (details != null) 1f else 0f, androidx.compose.animation.core.tween(260), label = "details")
-            Box(Modifier.padding(top = 18.dp)) {
+            Box(Modifier.weight(1f, fill = false).padding(top = 18.dp).clipToBounds()) {
                 if (shown < 1f) DetailPlaceholder(Modifier.graphicsLayer { alpha = 1f - shown })
                 if (details != null) GameDetailRows(details, Modifier.graphicsLayer { alpha = shown })
             }
