@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 object SystemColors {
     private val COLORS = mapOf(
         "switch2" to 0xFFE60012, "switch" to 0xFFE60012,
-        "3ds" to 0xFFD12A2F, "nds" to 0xFFB9BEC6,
+        "3ds" to 0xFF1E3570, "nds" to 0xFFB9BEC6,
         "wiiu" to 0xFF00A2D8, "wii" to 0xFF35A9E8,
         "gc" to 0xFF7A4FD6, "n64" to 0xFF1FA34A,
         "gba" to 0xFF4B48C8, "gbc" to 0xFFF2C230, "gb" to 0xFF8BAC0F,
