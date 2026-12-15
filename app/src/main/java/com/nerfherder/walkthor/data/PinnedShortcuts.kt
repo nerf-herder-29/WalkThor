@@ -126,22 +126,26 @@ object PinnedShortcuts {
      * they look like their system's games (ring, label, game card) and get their artwork, while
      * still starting through the shortcut. Switch 2 first: BananaNative, Hokkaido, Swap2-Native and
      * the like make apps of Switch 2 games; Peanuts Native (a BananaNative fork), and Eden and its
-     * relatives, of Switch games.
+     * relatives, of Switch games; 3comp, Pocket Native and other 3DS recompilers (and 3DS
+     * emulators' own shortcuts), of 3DS games.
      */
     fun systemOfApp(pkg: String, appLabel: String = ""): String? {
         val k = "$pkg $appLabel".lowercase()
         return when {
             SWITCH2.any { it in k } -> "switch2"
             SWITCH.any { it in k } || pkg.startsWith("dev.nxnative.") -> "switch"
+            N3DS.any { it in k } -> "3ds"
             else -> null
         }
     }
     private val SWITCH2 = listOf("banana", "hokkaido", "swap2", "switch 2", "switch2", "nx2", "s2arm", "sx2")
     private val SWITCH = listOf("peanut", "eden", "yuzu", "sudachi", "citron", "suyu")
+    // ("citra" isn't in "citron": that one's checked first anyway.)
+    private val N3DS = listOf("3comp", "3dscomp", "3dsrecomp", "pocket native", "pocketnative", "zakuro", "azahar", "citra", "lime3ds", "borked3ds", "mandarine", "3ds")
 
     /**
      * How the art sites should know [rom], a shortcut to a game of a real system (a Peanuts Native
-     * one: Switch): that system, and its name as a file of it. Null for any other shortcut (and
+     * one: Switch; a 3comp one: 3DS): that system, and its name as a file of it. Null for any other shortcut (and
      * anything that isn't a shortcut). Its pictures are still kept as the shortcut's own.
      */
     fun lookupRom(rom: Rom): Rom? {
@@ -150,7 +154,7 @@ object PinnedShortcuts {
         val name = rom.title.replace(Regex("""[\\/:*?"<>|]"""), " ").trim().ifEmpty { return null }
         return Rom(system, name + (EXTENSIONS[system] ?: ""), rom.title)
     }
-    private val EXTENSIONS = mapOf("switch" to ".nsp", "switch2" to ".nsp")
+    private val EXTENSIONS = mapOf("switch" to ".nsp", "switch2" to ".nsp", "3ds" to ".3ds")
 
     /** The system [rom] looks like: its own, or for a shortcut, its games' real one where known. */
     fun looksLike(rom: Rom): String =

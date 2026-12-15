@@ -121,7 +121,7 @@ object ArtAccounts {
     }
 
     /** Systems whose games ScreenScraper is also searched for by name (no ROM file it would know). */
-    private val BY_NAME = setOf("windows", "pc", "switch", "switch2")
+    private val BY_NAME = setOf("windows", "pc", "switch", "switch2", "3ds")
 
     private fun nameTried(c: Context) = c.getSharedPreferences("ss_by_name", Context.MODE_PRIVATE)
 
