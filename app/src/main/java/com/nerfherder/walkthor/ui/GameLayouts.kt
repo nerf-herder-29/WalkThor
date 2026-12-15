@@ -271,7 +271,7 @@ internal fun androidx.compose.foundation.layout.BoxScope.SystemNameInside(
         androidx.compose.material3.Text(
             text.uppercase(),
             style = SystemNameStyle.copy(
-                color = androidx.compose.ui.graphics.lerp(color, Color.White, 0.3f),
+                color = SystemColors.readable(color),
                 fontSize = fontSize,
                 letterSpacing = fontSize * 0.14f,
             ),
@@ -445,7 +445,7 @@ fun GameLayout(
                                     // The system's name in its colour, softened (as inside the pictures elsewhere).
                                     Text(
                                         facts.system(i).uppercase(),
-                                        style = SystemNameStyle.let { st -> facts.color(i)?.let { st.copy(color = androidx.compose.ui.graphics.lerp(it, Color.White, 0.3f).copy(alpha = 0.85f)) } ?: st },
+                                        style = SystemNameStyle.let { st -> facts.color(i)?.let { st.copy(color = SystemColors.readable(it).copy(alpha = 0.85f)) } ?: st },
                                         maxLines = 1, modifier = Modifier.padding(top = 2.dp),
                                     )
                                 }

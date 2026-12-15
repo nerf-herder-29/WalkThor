@@ -147,7 +147,7 @@ fun GameMenuPage(
                 )
                 systemName?.let {
                     Text(
-                        it.uppercase(), color = androidx.compose.ui.graphics.lerp(systemColor, Color.White, 0.25f), fontSize = 11.sp,
+                        it.uppercase(), color = SystemColors.readable(systemColor, 0.25f), fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 6.dp),
                     )
                 }
