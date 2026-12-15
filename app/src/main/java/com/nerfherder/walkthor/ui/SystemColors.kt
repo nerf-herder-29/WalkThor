@@ -2,6 +2,7 @@ package com.nerfherder.walkthor.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 
 /**
  * Each system's colour and short name, for the ring around its games' bubbles: the colours the
@@ -81,13 +82,14 @@ object SystemColors {
      * dark one (3DS navy, say) until it reads clearly, keeping its hue.
      */
     fun readable(c: Color, toward: Float = 0.3f): Color {
-        var t = toward
-        var out = androidx.compose.ui.graphics.lerp(c, Color.White, t)
-        while (out.luminance() < 0.32f && t < 0.9f) {
-            t += 0.05f
-            out = androidx.compose.ui.graphics.lerp(c, Color.White, t)
-        }
-        return out
+        val out = androidx.compose.ui.graphics.lerp(c, Color.White, toward)
+        if (out.luminance() >= 0.32f) return out
+        // Too dark to read: the same hue, made light (not greyed toward white).
+        val hsl = FloatArray(3)
+        androidx.core.graphics.ColorUtils.colorToHSL(c.toArgb(), hsl)
+        hsl[1] = hsl[1].coerceAtLeast(0.55f)
+        hsl[2] = 0.72f
+        return Color(androidx.core.graphics.ColorUtils.HSLToColor(hsl))
     }
     fun label(system: String): String = LABELS[system]
         ?: com.nerfherder.walkthor.data.RomLibrary.system(system)?.name?.uppercase()?.takeIf { it.length <= 14 }
