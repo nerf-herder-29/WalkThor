@@ -542,13 +542,13 @@ fun FrontendScreen(
         lifecycle.lifecycle.addObserver(obs)
         onDispose {
             lifecycle.lifecycle.removeObserver(obs)
-            com.nerfherder.walkthor.LightFx.browsing(context, null)
+            com.nerfherder.walkthor.LightFx.browsing(context, "games", null)
         }
     }
     val fxRom = shown.getOrNull(selected)
     val fxColor = fxRom?.let { colorOf(it).toArgb() }
-    LaunchedEffect(fxColor, fxAwake, fxResumed) {
-        com.nerfherder.walkthor.LightFx.browsing(context, fxColor.takeIf { fxAwake && fxResumed })
+    LaunchedEffect(fxColor, fxAwake, fxResumed, active) {
+        com.nerfherder.walkthor.LightFx.browsing(context, "games", fxColor.takeIf { fxAwake && fxResumed && active })
     }
     val grid = rememberLazyGridState()
     /** Rows of icons; the games run left to right in columns of this many. */

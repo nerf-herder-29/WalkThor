@@ -517,7 +517,7 @@ private fun SettingsScreen(
                     var fxBrowse by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE)) }
                     SettingSwitch(
                         "System colours as you browse",
-                        if (hasLights) "On the games screen, the lights take the colour of the system (or folder) you’re on" else noLights,
+                        if (hasLights) "On the games screen, the lights take the colour of the system (or folder) you’re on; on your apps, Android green" else noLights,
                         checked = fxBrowse && hasLights,
                         divider = false,
                     ) { if (hasLights) { fxBrowse = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE, it) } }

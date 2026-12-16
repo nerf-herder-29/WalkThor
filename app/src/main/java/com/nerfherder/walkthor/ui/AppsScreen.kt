@@ -398,6 +398,18 @@ fun AppsScreen(
             var selectedPkg by remember { mutableStateOf<String?>(null) }
             val selected = list.indexOfFirst { it.packageName == selectedPkg }.takeIf { it >= 0 } ?: 0
             LaunchedEffect(selected, list) { AppsTop.current.value = list.getOrNull(selected) }
+            // The stick lights go Android green while you're on your apps (awake, in front).
+            val fxAwake by rememberScreenAwake()
+            val fxLife = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+            var fxResumed by remember { mutableStateOf(fxLife.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) }
+            androidx.compose.runtime.DisposableEffect(fxLife) {
+                val obs = androidx.lifecycle.LifecycleEventObserver { _, _ -> fxResumed = fxLife.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }
+                fxLife.addObserver(obs)
+                onDispose { fxLife.removeObserver(obs); com.nerfherder.walkthor.LightFx.browsing(context, "apps", null) }
+            }
+            LaunchedEffect(fxAwake, fxResumed, active, preview) {
+                com.nerfherder.walkthor.LightFx.browsing(context, "apps", ANDROID_GREEN.takeIf { fxAwake && fxResumed && active && preview == null })
+            }
             val appsScreenPx = with(androidx.compose.ui.platform.LocalDensity.current) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
             fun select(i: Int) {
                 list.getOrNull(i)?.let {
@@ -764,3 +776,6 @@ object AppsWhere {
     fun set(c: android.content.Context, v: String) { prefs(c).edit().putString("where", v).apply(); choice.value = v }
     fun label(v: String) = when (v) { TOP -> "Top screen"; BOTTOM -> "Bottom screen"; else -> "Ask each time" }
 }
+
+/** Android's green, for the stick lights on the apps screen (the same as Android shortcuts' ring). */
+private const val ANDROID_GREEN = 0xFF3DDC84.toInt()

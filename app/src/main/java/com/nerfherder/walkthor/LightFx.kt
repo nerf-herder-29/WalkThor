@@ -73,24 +73,52 @@ object LightFx {
         if (started) return
         started = true
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
-        scope.launch { EmulatorWatch.emulatorShowing.collect { poke(app) } }
+        scope.launch {
+            var was = false
+            EmulatorWatch.emulatorShowing.collect { now ->
+                // Back from a game: the colour of what you're on shows again.
+                if (was && !now) held = false
+                was = now
+                poke(app)
+            }
+        }
     }
 
     // ---- what the rest of WalkThor tells it ----
 
-    /** The games screen is on a game of this (screen) colour, or null when it's gone or has none. */
-    fun browsing(c: Context, color: Int?) {
+    /** Colours by who asked (the games screen, the apps screen): the last one set shows. */
+    private val browseBy = LinkedHashMap<String, Int>()
+
+    /**
+     * The games or apps screen ([who]) is on something of this (screen) colour, or null when it's
+     * gone, not the one you're on, or has none. Moving to another one ends the hold after a launch.
+     */
+    fun browsing(c: Context, who: String, color: Int?) {
         val light = color?.let { forLights(it) }
-        if (light == browse) return
+        val next = synchronized(browseBy) {
+            val had = browseBy[who]
+            if (light == null) browseBy.remove(who) else { browseBy.remove(who); browseBy[who] = light }
+            if (light != null && light != had) held = false
+            browseBy.values.lastOrNull()
+        }
+        if (next == browse) return
         browseFrom = browse
-        browse = light
+        browse = next
         browseAt = now()
         poke(c)
     }
 
+    /**
+     * After a launch, browsing colours wait (the bottom screen stays up while the game plays on
+     * top, and the game isn't always known to be in front straight away) until you move to
+     * something else or come back from the game.
+     */
+    @Volatile private var held = false
+
     /** A game is starting, from a bubble of this (screen) colour. */
     fun launched(c: Context, color: Int?) {
         launch = (color?.let { forLights(it) } ?: 0) to now()
+        held = true
         poke(c)
     }
 
@@ -183,7 +211,7 @@ object LightFx {
         // Browsing: the system's colour, eased in from the last one.
         val b = browse
         val launching = launch != null && isOn(c, Effect.LAUNCH)
-        if (launching) Unit
+        if (launching || held) Unit
         else if (isOn(c, Effect.BROWSE) && !inGame && b != null) {
             val k = ((t - browseAt) / 220f).coerceIn(0f, 1f)
             color = mix(browseFrom ?: base, b, k)

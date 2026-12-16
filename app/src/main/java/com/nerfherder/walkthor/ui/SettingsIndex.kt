@@ -13,7 +13,7 @@ object SettingsIndex {
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Mirror without asking", "Agree to Android\u2019s screen capture once, here, so Mirror, Shots and Captions start straight away in games instead of asking every time. Needs Force SELinux off in AYN\u2019s settings"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Light up button presses", "On the Buttons page in a game, the button you press lights up. WalkThor\u2019s accessibility service sees each controller press there and passes it straight on; nothing is recorded or sent"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Access", "Captions speech model", null),
-    SettingsIndex.Entry(SettingsSection.GENERAL, "Stick light effects", "System colours as you browse", "On the games screen, the lights take the colour of the system (or folder) you’re on"),
+    SettingsIndex.Entry(SettingsSection.GENERAL, "Stick light effects", "System colours as you browse", "On the games screen, the lights take the colour of the system (or folder) you’re on; on your apps, Android green"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Stick light effects", "Fade when a game starts", "From the system’s colour, a slow fade back to yours as the game starts"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Stick light effects", "Low battery", "At 15% or less during a game, the lights slowly breathe amber until you plug in"),
     SettingsIndex.Entry(SettingsSection.GENERAL, "Stick light effects", "Charging", "When you plug in, the lights fill up in green, and they stay green once the battery’s full"),
