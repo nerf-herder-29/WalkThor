@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -445,15 +446,18 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
     // Split, as for a game: on the left a soft glow in your accent with the section's mark faint in
     // it; on the right the setting you're on, in large thin type.
     Box(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
+        // (Over the whole screen, so the glow fades out on its own, with no edge.)
         Box(
-            Modifier.fillMaxHeight().fillMaxWidth(0.5f).background(
-                androidx.compose.ui.graphics.Brush.radialGradient(
-                    0f to accent.copy(alpha = 0.22f), 1f to Color.Transparent,
-                    center = androidx.compose.ui.geometry.Offset(380f, 560f), radius = 820f,
-                ),
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
+            Modifier.fillMaxSize().drawBehind {
+                val c = androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.55f)
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.radialGradient(
+                        0f to accent.copy(alpha = 0.22f), 1f to Color.Transparent, center = c, radius = size.width * 0.42f,
+                    ),
+                )
+            },
+        )
+        Box(Modifier.fillMaxHeight().fillMaxWidth(0.5f), contentAlignment = Alignment.Center) {
             if (entry != null) SectionIcon(entry, Color.White.copy(alpha = 0.08f), Modifier.size(150.dp))
         }
         Column(
