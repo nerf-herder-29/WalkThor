@@ -101,12 +101,27 @@ object LightFx {
             if (light != null && light != had) held = false
             browseBy.values.lastOrNull()
         }
+        if (next == null) {
+            // Nothing to show: wait a moment before going back to your colour, in case the other
+            // screen is about to take over (Games to Apps let go before Apps takes hold, and the
+            // lights went to your colour for a split second in between).
+            if (browse != null && clearAt == 0L) {
+                clearAt = now()
+                ticker.schedule({ poke(app) }, CLEAR_WAIT_MS + 20, TimeUnit.MILLISECONDS)
+            }
+            return
+        }
+        clearAt = 0L
         if (next == browse) return
         browseFrom = browse
         browse = next
         browseAt = now()
         poke(c)
     }
+
+    /** When browsing let go (0: it hasn't), for [CLEAR_WAIT_MS] before it's let go of. */
+    @Volatile private var clearAt = 0L
+    private const val CLEAR_WAIT_MS = 350L
 
     /**
      * After a launch, browsing colours wait (the bottom screen stays up while the game plays on
@@ -201,6 +216,14 @@ object LightFx {
         val peak = (level + 0.35f).coerceAtMost(1f)
         val t = now()
         val inGame = EmulatorWatch.emulatorShowing.value
+        // Browsing let go a while ago and nothing took over: back to your colour now.
+        val ca = clearAt
+        if (ca != 0L && t - ca >= CLEAR_WAIT_MS) {
+            clearAt = 0L
+            browseFrom = browse
+            browse = null
+            browseAt = t
+        }
 
         var color = base
         var lvl = level
