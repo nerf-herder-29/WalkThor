@@ -337,19 +337,10 @@ fun BubbleStandIn(title: String, system: Color?) {
     }
 }
 
-/** The chosen game's name and system, on a small dark plate under its bubble. */
+/** The chosen game's name and system, along the bottom left ([FocusCaption]). */
 @Composable
-fun NamePlate(title: String, system: String?, modifier: Modifier = Modifier) {
-    Row(
-        modifier.clip(RoundedCornerShape(50)).background(Color(0xF20A0A0C)).border(1.dp, Color(0xFF2A2830), RoundedCornerShape(50))
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
-        system?.let { Text(it.uppercase(), style = SystemNameStyle, maxLines = 1) }
-    }
-}
+fun NamePlate(title: String, system: String?, modifier: Modifier = Modifier, played: String? = null) =
+    FocusCaption(title, system, played, modifier)
 
 @Composable
 fun PlaceholderArt(title: String, modifier: Modifier = Modifier, showTitle: Boolean = true, big: Boolean = false) {
@@ -1070,7 +1061,7 @@ fun FrontendScreen(
                         } else BubbleCloud(
                             step = 84.dp * bubbleScale,
                             baseSize = 72.dp * bubbleScale,
-                            plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, labelOf(plateRom), Modifier.graphicsLayer { alpha = plateAlpha }) } } else null,
+                            plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, labelOf(plateRom), Modifier.graphicsLayer { alpha = plateAlpha }, played = GamePlays.timeText(GamePlays.playTime(context, plateRom))) } } else null,
                             count = shown.size,
                             selected = selected,
                             onSelect = { if (holding == null && launchAnim.value == 0f) select(it) },
@@ -1125,6 +1116,9 @@ fun FrontendScreen(
                             onArrange = { nextArrange() },
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
+                        if (!searching && query.isBlank() && !CloudSwap.moving.value && holding == null && launchAnim.value == 0f) {
+                            QuietHints(Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 22.dp))
+                        }
                         // Lit: the rest sit in gentle shadow around the one you're on.
                         if (LocalLit.current) LitShade()
                         // The ring round the one you're on, gliding from game to game.

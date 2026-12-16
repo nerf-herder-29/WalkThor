@@ -542,6 +542,7 @@ fun AppsScreen(
                     onApps = true, onSwitch = onSwitch, onSettings = onSettings,
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                 )
+                if (whereFor == null && !CloudSwap.moving.value) QuietHints(Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 22.dp), a = "Open")
             }
         } else {
             val byPkg = remember(all) { all.associateBy { it.packageName } }

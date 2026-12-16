@@ -46,7 +46,8 @@ private val COMPONENTS = listOf(
     Component("HiddenApiBypass (LSPosed)", "Reaching the Thor’s system helper", "Apache License 2.0"),
     Component("Jetpack Compose & AndroidX", "Interface and app framework", "Apache License 2.0"),
     Component("Kotlin & kotlinx.coroutines", "Language runtime, background work", "Apache License 2.0"),
-    Component("Space Grotesk", "The app's typeface and icon", "SIL Open Font License 1.1"),
+    Component("Inter", "The app's typeface", "SIL Open Font License 1.1"),
+    Component("Space Grotesk", "The letters of the app icon", "SIL Open Font License 1.1"),
     Component("TimGM6mb sound font (Tim Brechbill, David Bolton)", "The instruments in WalkThor's background music", "GNU GPL 2.0"),
 )
 
@@ -359,7 +360,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 }
                 Body(
                     "Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0. PdfBox-Android includes software " +
-                        "developed at The Apache Software Foundation (https://www.apache.org/). Space Grotesk is " +
+                        "developed at The Apache Software Foundation (https://www.apache.org/). Inter is copyright 2016 The Inter Project Authors (https://github.com/rsms/inter). Space Grotesk is " +
                         "copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk); " +
                         "SIL Open Font License 1.1: https://openfontlicense.org."
                 )

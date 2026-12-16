@@ -383,7 +383,9 @@ fun BubbleCloud(
                     .size(baseSize)
                     .graphicsLayer {
                         scaleX = s.coerceAtLeast(0.01f); scaleY = s.coerceAtLeast(0.01f)
-                        alpha = alphaAt(sd) * fade * edgeFade
+                        alpha = alphaAt(sd) * fade * edgeFade * (if (!isSel && launching == null) 0.42f else 1f)
+                        // The others drained of most of their colour, so the one you're on stands out.
+                        if (!isSel && launching == null) QuietLook.drained?.let { renderEffect = it }
                     }
                     .litShadow(lifted = isSel)
                     .litSpot(spotKey, i)
@@ -446,11 +448,11 @@ fun BubbleCloud(
                 ),
             )
         }
-        // The chosen one's name plate, just under it.
+        // The chosen one's name, along the bottom left (as in the other layouts).
         if (plate != null && launching == null) {
             Box(
-                Modifier.fillMaxWidth().offset { IntOffset((selX - cx).toInt(), (selBottom + 16.dp.toPx()).toInt()) },
-                contentAlignment = androidx.compose.ui.Alignment.TopCenter,
+                Modifier.fillMaxSize().padding(start = 26.dp, end = 120.dp, bottom = 14.dp),
+                contentAlignment = androidx.compose.ui.Alignment.BottomStart,
             ) { plate() }
         }
         // The launch ripple: rings in the game's system colour, spreading from the middle.

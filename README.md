@@ -213,6 +213,7 @@ updates, to download pictures you ask for, and to download the speech model for 
   only when you ask, with your own account where one's needed. Thanks to everyone who contributes to them.
 - **Background music** is WalkThor's own, played with the [TimGM6mb](https://github.com/musescore/musescore-old)
   sound font by Tim Brechbill and David Bolton (GPL 2.0).
-- **The typeface and app icon** are [Space Grotesk](https://github.com/floriankarsten/space-grotesk) by Florian
-  Karsten and the Space Grotesk Project Authors (SIL Open Font License 1.1).
+- **The typeface** is [Inter](https://github.com/rsms/inter) by Rasmus Andersson and the Inter Project Authors
+  (SIL Open Font License 1.1). **The app icon's letters** are [Space Grotesk](https://github.com/floriankarsten/space-grotesk)
+  by Florian Karsten and the Space Grotesk Project Authors (SIL Open Font License 1.1).
 - **No content is bundled.** No games, BIOS files or guides. Keep it that way: guides belong to their authors.

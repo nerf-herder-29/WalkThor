@@ -99,30 +99,32 @@ fun QuietLine(
     arrange: String? = null,
     onArrange: (() -> Unit)? = null,
 ) {
-    val accent = frontAccent()
     @Composable
-    fun Item(onClick: () -> Unit, content: @Composable () -> Unit) {
+    fun Link(text: String, onClick: () -> Unit) = Text(
+        text, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 5.dp, vertical = 4.dp),
+    )
+    Row(modifier.padding(start = 20.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Where you are, large and thin, and the other beside it (L1 / R1, or tap, to switch).
         Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) { content() }
-    }
-    Row(modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Item(onSwitch) {
-            Box(Modifier.padding(end = 1.dp)) { GamesIcon(if (onApps) Quiet else accent) }
-            AppsIcon(if (onApps) accent else Quiet)
-            KeyChip("L1"); KeyChip("R1")
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onSwitch).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(if (onApps) "Apps" else "Games", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.4).sp, maxLines = 1)
+            Text(
+                if (onApps) "Games" else "Apps", color = Color.White.copy(alpha = 0.3f), fontSize = 13.sp, fontWeight = FontWeight.Light, maxLines = 1,
+                modifier = Modifier.padding(start = 12.dp, bottom = 5.dp),
+            )
         }
-        if (onSearch == null && arrange == null) Box(Modifier.width(1.dp))
-        if (onSearch != null) Item(onSearch) { KeyChip("SELECT"); Text("Search", color = Quiet, fontSize = 10.sp) }
-        if (arrange != null && onArrange != null) Item(onArrange) { KeyChip("L3"); Text(arrange, color = Quiet, fontSize = 10.sp) }
-        Item(onSettings) { KeyChip("START"); Text("Settings", color = Quiet, fontSize = 10.sp) }
-        // The time and battery, so the bottom screen is complete on its own.
-        val (time, battery) = rememberClock()
-        Row(Modifier.padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(time, color = Color(0xFFE6E0D6), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-            battery?.let { Text("$it%", color = Quiet, fontSize = 10.sp) }
+        Box(Modifier.weight(1f))
+        // Search (Select), how they're arranged (L3) and Settings (Start), then the time.
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onSearch != null) Link("Search", onSearch)
+            if (arrange != null && onArrange != null) Link(arrange, onArrange)
+            Link("Settings", onSettings)
+            val (time, battery) = rememberClock()
+            Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
+            battery?.let { Text("$it%", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light) }
         }
     }
 }

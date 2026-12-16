@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -314,6 +315,7 @@ fun GameLayout(
     val cascade = LocalCascade.current
     val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
     fun Modifier.tap(i: Int, light: Boolean = true, gloss: Boolean = light, round: Boolean = false) = (if (light) litSpot(spotKey, i) else this)
+        .quietDim(i != selected && launching == null)
         .cascadePiece(cascade, spotKey, i, liftPx)
         .litGloss(lit && gloss, spotKey, i, round)
         .combinedClickable(
@@ -374,7 +376,7 @@ fun GameLayout(
                         ) { item(i) }
                     }
                     // The one you're on: its name (and time played) along the bottom, as in the Grid.
-                    if (selected in 0 until count) BottomTitle(facts.title(selected), facts.played(selected), Modifier.align(Alignment.BottomCenter))
+                    if (selected in 0 until count) BottomTitle(facts.title(selected), facts.system(selected).takeIf { facts.named }, facts.played(selected), Modifier.align(Alignment.BottomStart))
                 }
                 GamesLayout.GRID -> {
                     val size by GamesLayout.gridSize.collectAsState()
@@ -412,7 +414,7 @@ fun GameLayout(
                         }
                     }
                     // The one you're on: its name (and time played) along the bottom.
-                    if (selected in 0 until count) BottomTitle(facts.title(selected), facts.played(selected), Modifier.align(Alignment.BottomCenter))
+                    if (selected in 0 until count) BottomTitle(facts.title(selected), facts.system(selected).takeIf { facts.named }, facts.played(selected), Modifier.align(Alignment.BottomStart))
                 }
                 GamesLayout.LIST -> {
                     val state = rememberLazyListState()
@@ -528,8 +530,8 @@ fun GameLayout(
                             Modifier.offset(tip + 40.dp, cy - 14.dp).width(w - tip - 40.dp - 18.dp),
                         ) {
                             Text(
-                                facts.title(selected), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 28.sp,
+                                facts.title(selected), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraLight,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 30.sp,
                                 style = androidx.compose.ui.text.TextStyle(
                                     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                                         androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
@@ -540,7 +542,7 @@ fun GameLayout(
                             )
                             Text(
                                 (listOfNotNull(facts.system(selected).takeIf { facts.named && it.isNotBlank() }, facts.played(selected)?.let { "$it played" }).joinToString(" · ")).uppercase(),
-                                style = SystemNameStyle, maxLines = 1, modifier = Modifier.padding(top = 6.dp),
+                                color = ring, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1, modifier = Modifier.padding(top = 6.dp),
                             )
                         }
                     }
@@ -703,28 +705,69 @@ fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Colo
                 val r = target ?: return@drawBehind
                 if (shown <= 0f) return@drawBehind
                 val p = pinch.value
-                val out = 5.dp.toPx() + 12.dp.toPx() * p
-                val c = ring.copy(alpha = shown * (1f - 0.55f * p.coerceIn(0f, 1f)))
-                when (shape) {
-                    RingShape.Circle -> cornerBrackets(r, c, out, 0f, round = true)
-                    // Round the frame's outside corner (its corner plus the outline and the black inside it).
-                    is RingShape.Frame -> cornerBrackets(r, c, out, (shape.corner + shape.stroke + (if (shape.stroke > 0.dp) 3.5.dp else 0.dp)).toPx())
-                }
+                // A small dot in your accent: under it, or beside a row in the list.
+                val c = ring.copy(alpha = shown)
+                val rad = 3.dp.toPx() * (1f + 0.6f * p.coerceIn(0f, 1f))
+                val at = if (layout == GamesLayout.LIST) androidx.compose.ui.geometry.Offset(r.left - 9.dp.toPx(), r.center.y)
+                else androidx.compose.ui.geometry.Offset(r.center.x, r.bottom + 10.dp.toPx())
+                drawCircle(c, rad, at)
             },
     )
 }
 
-/** The name of the one you're on (and how long you've played it) along the bottom: Grid and Shelf. */
+/** The name of the one you're on, along the bottom: Grid and Shelf. */
 @Composable
-private fun BottomTitle(title: String, played: String?, modifier: Modifier = Modifier) {
-    Row(
-        modifier.padding(bottom = 18.dp, start = 28.dp, end = 28.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+private fun BottomTitle(title: String, system: String?, played: String?, modifier: Modifier = Modifier) =
+    FocusCaption(title, system, played, modifier.padding(start = 26.dp, end = 120.dp, bottom = 14.dp))
+
+/**
+ * The one you're on, along the bottom left: its system and time played in small capitals in your
+ * accent (the stick lights' colour), its name in large thin type under them.
+ */
+@Composable
+fun FocusCaption(title: String, system: String?, played: String?, modifier: Modifier = Modifier) {
+    val accent = frontAccent()
+    Column(modifier) {
+        val line = listOfNotNull(system?.takeIf { it.isNotBlank() }, played).joinToString(" · ").uppercase()
+        if (line.isNotEmpty()) Text(line, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1)
         Text(
-            title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.4).sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
         )
-        played?.let { Text(" · $it played", color = Color(0xFF8A847A), fontSize = 14.sp, maxLines = 1, softWrap = false) }
+    }
+}
+
+/** What A and X do, small, along the bottom right. */
+@Composable
+fun QuietHints(modifier: Modifier = Modifier, a: String = "Play", x: String? = "Options") {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        listOfNotNull("A" to a, x?.let { "X" to it }).forEach { (k, what) ->
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(13.dp).border(1.dp, Color.White.copy(alpha = 0.45f), androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Text(k, color = Color.White.copy(alpha = 0.6f), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false))) }
+                Text(what, color = Color.White.copy(alpha = 0.45f), fontSize = 10.sp)
+            }
+        }
+    }
+}
+
+/**
+ * The games and apps you're not on: dimmed and their colour drained, so the one you're on stands
+ * out on its own (no outline round it).
+ */
+fun Modifier.quietDim(on: Boolean): Modifier = if (!on) this else graphicsLayer {
+    alpha = 0.42f
+    QuietLook.drained?.let { renderEffect = it }
+}
+
+object QuietLook {
+    /** Most of the colour taken out (Android 12 and up: the Thor's 13). */
+    val drained: androidx.compose.ui.graphics.RenderEffect? by lazy {
+        if (android.os.Build.VERSION.SDK_INT < 31) null else runCatching {
+            val m = android.graphics.ColorMatrix().apply { setSaturation(0.3f) }
+            android.graphics.RenderEffect.createColorFilterEffect(android.graphics.ColorMatrixColorFilter(m)).asComposeRenderEffect()
+        }.getOrNull()
     }
 }
