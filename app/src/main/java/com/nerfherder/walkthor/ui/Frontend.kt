@@ -72,6 +72,7 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -533,6 +534,22 @@ fun FrontendScreen(
         selectedId?.let { lastPrefs.edit().putString("selected", it).apply() }
     }
     val selected = shown.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 } ?: 0
+    // The stick lights take the colour of the game you're on (while this is on screen and awake).
+    val fxAwake by rememberScreenAwake()
+    var fxResumed by remember { mutableStateOf(lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(lifecycle) {
+        val obs = LifecycleEventObserver { _, _ -> fxResumed = lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
+        lifecycle.lifecycle.addObserver(obs)
+        onDispose {
+            lifecycle.lifecycle.removeObserver(obs)
+            com.nerfherder.walkthor.LightFx.browsing(context, null)
+        }
+    }
+    val fxRom = shown.getOrNull(selected)
+    val fxColor = fxRom?.let { colorOf(it).toArgb() }
+    LaunchedEffect(fxColor, fxAwake, fxResumed) {
+        com.nerfherder.walkthor.LightFx.browsing(context, fxColor.takeIf { fxAwake && fxResumed })
+    }
     val grid = rememberLazyGridState()
     /** Rows of icons; the games run left to right in columns of this many. */
     val rows = 3
@@ -684,6 +701,7 @@ fun FrontendScreen(
         holding = null
         goingUp = true
         launchDown = false
+        com.nerfherder.walkthor.LightFx.launched(context, colorOf(rom).toArgb())
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
         scope.launch {
@@ -707,6 +725,7 @@ fun FrontendScreen(
         holding = null
         goingUp = false
         launchDown = true
+        com.nerfherder.walkthor.LightFx.launched(context, colorOf(rom).toArgb())
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_DOWN)
         scope.launch {
@@ -804,6 +823,7 @@ fun FrontendScreen(
     }
     fun favorite(rom: Rom) {
         val on = GamePlays.toggleFavorite(context, rom)
+        if (on) com.nerfherder.walkthor.LightFx.favorited(context)
         com.nerfherder.walkthor.ScreenMessage.toast(context, if (on) "Added to Favorites" else "Taken off Favorites", Toast.LENGTH_SHORT).show()
     }
     /** Each shown game's group, in the cloud's order. */

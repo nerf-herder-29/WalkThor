@@ -178,9 +178,8 @@ object StickLights {
         val level = prefs(app).getFloat("level", level(app))
         // The newest colour and level; a write is queued only if none is waiting already, and it
         // takes whatever is newest when it runs (so nothing is ever dropped, and none pile up).
-        if (pending.getAndSet(color to level) == null) {
-            worker.execute { pending.getAndSet(null)?.let { (c, l) -> writeRings(c, l) } }
-        }
+        // An effect showing (LightFx) keeps the lights; it works them out again with your new colour.
+        if (LightFx.active) LightFx.poke(app) else queue(color, level)
         if (syncAyn) matchAynLater(app, 1_500)
         // Once you've stopped changing them, write them once more (a half of a ring can miss a change).
         settleLater.getAndSet(syncer.schedule({ touchUp(app, "settled") }, 450, java.util.concurrent.TimeUnit.MILLISECONDS))?.cancel(false)
@@ -233,13 +232,37 @@ object StickLights {
         // AYN redraws on its own a moment after its settings change: make sure yours are what shows.
         for (wait in longArrayOf(250, 900, 2_000)) {
             Thread.sleep(wait)
-            worker.execute { if (pending.get() == null) writeRings(prefs(c).getInt("color", color), prefs(c).getFloat("level", level)) }
+            if (LightFx.active) LightFx.rewrite(c)
+            else worker.execute { if (pending.get() == null) writeRings(prefs(c).getInt("color", color), prefs(c).getFloat("level", level)) }
         }
     }
     @Volatile var aynNote: String = ""
 
 
     private val pending = java.util.concurrent.atomic.AtomicReference<Pair<Int, Float>?>(null)
+
+    /** Queues a write of both rings; it takes whatever's newest when it runs (none pile up). */
+    private fun queue(color: Int, level: Float) {
+        if (pending.getAndSet(color to level) == null) {
+            worker.execute { pending.getAndSet(null)?.let { (c, l) -> writeRings(c, l) } }
+        }
+    }
+
+    /**
+     * An effect's colour and level (LightFx), written to the rings only: your colour, the accents
+     * that follow it and AYN's settings stay as they are.
+     */
+    internal fun writeEffect(color: Int, level: Float) {
+        if (!available() || demo) return
+        queue(color, level)
+    }
+
+    /** No effect showing any more: your own colour and brightness back on the rings. */
+    internal fun restoreBase(c: Context) {
+        if (!available() || demo) return
+        val app = c.applicationContext
+        queue(runCatching { color(app) }.getOrDefault(0), runCatching { level(app) }.getOrDefault(0.5f))
+    }
 
     /**
      * Writes both rings. The lights look brighter than the number suggests at low levels, so the
@@ -323,7 +346,10 @@ object StickLights {
      */
     fun touchUp(c: Context, why: String) {
         val app = c.applicationContext
-        if (!chosen(app) || !available() || demo) return
+        if (!available() || demo) return
+        // An effect showing: it's written again instead (your colour comes back when it ends).
+        if (LightFx.active) { LightFx.rewrite(app); return }
+        if (!chosen(app)) return
         worker.execute {
             if (pending.get() != null) return@execute // a change of yours is on its way anyway
             val color = prefs(app).getInt("color", COLORS[0])

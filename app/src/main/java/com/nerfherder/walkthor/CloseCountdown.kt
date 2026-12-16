@@ -66,6 +66,7 @@ object CloseCountdown {
             if (!ask) { closing(go); return@post }
             active = true
             keyWatch(service)
+            runCatching { LightFx.countdown(service, COUNT_MS) }
             counting = ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = COUNT_MS
                 interpolator = LinearInterpolator()
@@ -134,6 +135,8 @@ object CloseCountdown {
     private fun clear() {
         views.forEach { (wm, v) -> runCatching { wm.removeViewImmediate(v) } }
         views.clear()
+        // The lights come back with the screens.
+        runCatching { LightFx.countdownOver() }
     }
 
     /** Button presses are heard while it counts down, whatever else is switched on. */

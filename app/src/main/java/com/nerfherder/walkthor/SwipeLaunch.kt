@@ -219,6 +219,11 @@ class SwipeGestureService : AccessibilityService() {
                 addAction(Intent.ACTION_USER_PRESENT)
             })
         }
+        // Stick light effects: they follow games coming and going, and the battery.
+        runCatching {
+            LightFx.start(this)
+            registerReceiver(batteryWatch, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }
         // Bring AYN's own stick-light settings in line with yours, so AYN draws yours after a wake.
         runCatching { StickLights.matchAynLater(this, 3_000) }
         // Note in the stick lights' log whenever AYN's own stick-light settings change.
@@ -523,6 +528,17 @@ class SwipeGestureService : AccessibilityService() {
             handler.postDelayed(lightsWatch, 1_500)
         }
     }
+    /** The battery's level and charging, for the stick light effects. */
+    private val batteryWatch = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+            val status = intent.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1)
+            val plugged = intent.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+            val charging = plugged || status == android.os.BatteryManager.BATTERY_STATUS_CHARGING || status == android.os.BatteryManager.BATTERY_STATUS_FULL
+            if (level >= 0) runCatching { LightFx.battery(context, level * 100 / scale, charging) }
+        }
+    }
     private val aynLightsObserver = object : android.database.ContentObserver(handler) {
         override fun onChange(selfChange: Boolean, uri: android.net.Uri?) {
             val k = uri?.lastPathSegment ?: return
@@ -546,6 +562,7 @@ class SwipeGestureService : AccessibilityService() {
         handler.removeCallbacks(lightsWatch)
         runCatching { contentResolver.unregisterContentObserver(aynLightsObserver) }
         runCatching { unregisterReceiver(screenOn) }
+        runCatching { unregisterReceiver(batteryWatch) }
         runCatching { Drawer.destroy() }
         runCatching { TopFps.stop() }
         // Switched off on purpose: nothing should bring it back, and the bottom screen's on again.

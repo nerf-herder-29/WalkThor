@@ -150,6 +150,7 @@ object BottomNotifications {
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()?.trim().orEmpty()
         if (title.isEmpty() && text.isEmpty()) return
+        runCatching { LightFx.notified(c, n.color) }
         val pm = c.packageManager
         val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(sbn.packageName, 0)).toString() }.getOrDefault(sbn.packageName)
         val icon = runCatching { pm.getApplicationIcon(sbn.packageName) }.getOrNull()

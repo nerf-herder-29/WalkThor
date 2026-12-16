@@ -510,6 +510,60 @@ private fun SettingsScreen(
                         else { com.nerfherder.walkthor.data.Captions.stop(); com.nerfherder.walkthor.data.SpeechModel.delete(context) }
                     }
                 }
+                SettingsGroup("Stick light effects") {
+                    // Only the lights change: your colour, and every accent that follows it, stay put.
+                    val hasLights = remember { com.nerfherder.walkthor.StickLights.available() }
+                    val noLights = "This device\u2019s stick lights can\u2019t be reached"
+                    var fxBrowse by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE)) }
+                    SettingSwitch(
+                        "System colours as you browse",
+                        if (hasLights) "On the games screen, the lights take the colour of the system (or folder) you’re on" else noLights,
+                        checked = fxBrowse && hasLights,
+                        divider = false,
+                    ) { if (hasLights) { fxBrowse = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE, it) } }
+                    var fxLaunch by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.LAUNCH)) }
+                    SettingSwitch(
+                        "Pulse when a game starts",
+                        if (hasLights) "One pulse in the system’s colour as the game goes up or down" else noLights,
+                        checked = fxLaunch && hasLights,
+                        divider = true,
+                    ) { if (hasLights) { fxLaunch = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.LAUNCH, it) } }
+                    var fxBattery by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.BATTERY)) }
+                    SettingSwitch(
+                        "Low battery",
+                        if (hasLights) "At 15% or less during a game, the lights slowly breathe amber until you plug in" else noLights,
+                        checked = fxBattery && hasLights,
+                        divider = true,
+                    ) { if (hasLights) { fxBattery = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.BATTERY, it) } }
+                    var fxCharging by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.CHARGING)) }
+                    SettingSwitch(
+                        "Charging",
+                        if (hasLights) "When you plug in, the lights fill up in green, and they stay green once the battery’s full" else noLights,
+                        checked = fxCharging && hasLights,
+                        divider = true,
+                    ) { if (hasLights) { fxCharging = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.CHARGING, it) } }
+                    var fxNotify by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.NOTIFY)) }
+                    SettingSwitch(
+                        "Notifications",
+                        if (hasLights) "A short double flash in the app’s colour when a notification comes in. Needs Notifications on the bottom screen" else noLights,
+                        checked = fxNotify && hasLights,
+                        divider = true,
+                    ) { if (hasLights) { fxNotify = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.NOTIFY, it) } }
+                    var fxCountdown by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.COUNTDOWN)) }
+                    SettingSwitch(
+                        "Close all countdown",
+                        if (hasLights) "The lights drain along with the countdown before everything closes" else noLights,
+                        checked = fxCountdown && hasLights,
+                        divider = true,
+                    ) { if (hasLights) { fxCountdown = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.COUNTDOWN, it) } }
+                    var fxFavorite by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.FAVORITE)) }
+                    SettingSwitch(
+                        "Favorites",
+                        if (hasLights) "A quick double blink when you add a game to Favorites" else noLights,
+                        checked = fxFavorite && hasLights,
+                        divider = true,
+                    ) { if (hasLights) { fxFavorite = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.FAVORITE, it) } }
+                }
                 SettingsGroup("WalkThor’s folder") {
                     val dataTree by com.nerfherder.walkthor.data.DataFolder.tree.collectAsState()
                     val dataMoving by com.nerfherder.walkthor.data.DataFolder.moving.collectAsState()
