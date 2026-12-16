@@ -308,10 +308,10 @@ internal fun GamesIcon(tint: Color) {
 
 /** An arrow down into a tray: updates. */
 @Composable
-internal fun UpdatesIcon(tint: Color) {
-    Canvas(Modifier.size(20.dp)) {
+internal fun UpdatesIcon(tint: Color, modifier: Modifier = Modifier.size(20.dp)) {
+    Canvas(modifier) {
         val s = size.width
-        val st = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)
+        val st = Stroke(s * 0.08f, cap = StrokeCap.Round)
         val p = androidx.compose.ui.graphics.Path().apply {
             moveTo(s * 0.5f, s * 0.1f); lineTo(s * 0.5f, s * 0.62f)
             moveTo(s * 0.3f, s * 0.43f); lineTo(s * 0.5f, s * 0.63f); lineTo(s * 0.7f, s * 0.43f)

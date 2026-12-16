@@ -2,6 +2,7 @@
 
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.ui.draw.shadow
 import android.net.Uri
 import android.view.KeyEvent
 import androidx.compose.foundation.background
@@ -131,26 +132,28 @@ fun GameMenuPage(
                 // Shaped as the games screen shows it: a bubble, a cover, a square…
                 val layout by GamesLayout.current.collectAsState()
                 when (layout) {
+                    // (No ring: the picture alone, with a soft shadow, as on the games screen.)
                     GamesLayout.BUBBLES, GamesLayout.WHEEL -> Box(
-                        Modifier.size(170.dp).border(3.dp, systemColor, CircleShape).padding(8.dp).clip(CircleShape),
+                        Modifier.size(170.dp).shadow(24.dp, CircleShape).clip(CircleShape),
                     ) { picture() }
                     GamesLayout.SHELF -> SystemFrame(systemColor, null, 10.dp, false, accent, Modifier.width(150.dp).aspectRatio(0.71f), stroke = 3.dp) { picture() }
                     GamesLayout.LIST -> SystemFrame(systemColor, null, 22.dp, false, accent, Modifier.size(170.dp), stroke = 3.dp) { picture() }
                     GamesLayout.GRID -> SystemFrame(systemColor, null, 8.dp, false, accent, Modifier.size(170.dp), stroke = 3.dp) { picture() }
                 }
+                // Its system in small capitals in your accent, then its name.
+                systemName?.let {
+                    Text(
+                        it.uppercase(), color = accent, fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, lineHeight = 13.sp, modifier = Modifier.padding(top = 22.dp),
+                    )
+                }
                 Text(
-                    title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
+                    title, color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
                     // Smaller for long names, so the whole name shows.
                     fontSize = when { title.length > 40 -> 17.sp; title.length > 24 -> 20.sp; else -> 24.sp },
                     lineHeight = when { title.length > 40 -> 20.sp; title.length > 24 -> 23.sp; else -> 27.sp },
-                    modifier = Modifier.padding(top = 22.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
-                systemName?.let {
-                    Text(
-                        it.uppercase(), color = SystemColors.readable(systemColor, 0.25f), fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
             }
             Spacer(Modifier.width(34.dp))
             // What you can do with it.
@@ -166,19 +169,19 @@ fun GameMenuPage(
                             .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
                             .onFocusChanged { focused = it.isFocused; if (it.isFocused) focusedAt = i }
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (focused) accent.copy(alpha = 0.12f) else Color.Transparent)
+                            .background(if (focused) Color.White.copy(alpha = 0.07f) else Color.Transparent)
                             .clickable { item.action() }
                             .padding(horizontal = 12.dp, vertical = 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(item.icon, contentDescription = null, tint = if (focused) accent else Color(0xFF8A847A), modifier = Modifier.size(20.dp))
+                        Icon(item.icon, contentDescription = null, tint = if (focused) accent else Color.White.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
                         // Everything fits: the name wraps if it must, and its detail goes underneath it.
                         Column(Modifier.padding(start = 14.dp).weight(1f)) {
                             Text(
-                                item.label, color = if (focused) Color.White else Color(0xFFCFC8BC), fontSize = 15.sp, lineHeight = 18.sp,
-                                fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium, letterSpacing = 0.sp,
+                                item.label, color = if (focused) Color.White else Color.White.copy(alpha = 0.82f), fontSize = 15.sp, lineHeight = 18.sp,
+                                fontWeight = if (focused) FontWeight.Normal else FontWeight.Light, letterSpacing = 0.sp,
                             )
-                            item.detail?.let { Text(it, color = Color(0xFF8A847A), fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 0.sp, modifier = Modifier.padding(top = 2.dp)) }
+                            item.detail?.let { Text(it, color = Color.White.copy(alpha = 0.42f), fontSize = 11.sp, fontWeight = FontWeight.Light, lineHeight = 15.sp, letterSpacing = 0.sp, modifier = Modifier.padding(top = 2.dp)) }
                         }
                         item.thumb?.let { thumb ->
                             Box(
@@ -188,14 +191,15 @@ fun GameMenuPage(
                             ) { thumb() }
                         }
                     }
-                    if (i < items.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Color(0xFF26232A)))
+                    if (i < items.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Color.White.copy(alpha = 0.06f)))
                 }
             }
         }
-        Text(
-            items.getOrNull(focusedAt)?.takeIf { it.onX != null }?.let { "A choose  ·  X ${it.xLabel ?: "back to the usual one"}  ·  B closes" } ?: "B closes",
-            color = Color(0xFF6D665E), fontSize = 11.sp,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = 12.dp),
+        // What the buttons do, small, along the bottom right.
+        val xOn = items.getOrNull(focusedAt)?.takeIf { it.onX != null }
+        QuietHints(
+            Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = 14.dp),
+            a = if (xOn != null) "Choose" else null, x = xOn?.let { it.xLabel ?: "Usual one" }, b = "Close",
         )
     }
 }

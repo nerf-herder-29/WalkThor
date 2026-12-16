@@ -1543,8 +1543,8 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
         val long = spot.rom.title.length > 18
         Text(
             spot.rom.title,
-            color = Color.White, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.6).sp,
-            fontSize = if (long) 38.sp else 50.sp, lineHeight = if (long) 40.sp else 52.sp,
+            color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
+            fontSize = if (long) 36.sp else 46.sp, lineHeight = if (long) 39.sp else 49.sp,
             maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 10.dp),
         )

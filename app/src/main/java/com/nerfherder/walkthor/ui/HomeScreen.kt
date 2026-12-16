@@ -163,10 +163,10 @@ internal fun ClockRow(preview: Pair<String, String>?, roomy: Boolean, report: Bo
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(time, color = BookColors.Text, fontSize = if (roomy) 60.sp else 50.sp, fontWeight = FontWeight.SemiBold, fontFamily = DisplayFont, letterSpacing = (-1.5).sp, maxLines = 1, lineHeight = if (roomy) 62.sp else 52.sp)
+                Text(time, color = Color.White, fontSize = if (roomy) 62.sp else 52.sp, fontWeight = FontWeight.ExtraLight, fontFamily = DisplayFont, letterSpacing = (-1.5).sp, maxLines = 1, lineHeight = if (roomy) 64.sp else 54.sp)
                 if (ampm.isNotEmpty()) Text(ampm, color = BookColors.TextMuted, fontSize = 16.sp, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp))
             }
-            Text(date, color = BookColors.TextMuted, fontSize = 15.sp, maxLines = 1)
+            Text(date, color = Color.White.copy(alpha = 0.5f), fontSize = 15.sp, fontWeight = FontWeight.Light, maxLines = 1)
         }
         if (level >= 0) {
             Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {

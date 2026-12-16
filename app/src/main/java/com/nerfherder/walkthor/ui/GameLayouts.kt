@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -724,24 +725,32 @@ private fun BottomTitle(title: String, system: String?, played: String?, modifie
  * The one you're on, along the bottom left: its system and time played in small capitals in your
  * accent (the stick lights' colour), its name in large thin type under them.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FocusCaption(title: String, system: String?, played: String?, modifier: Modifier = Modifier) {
     val accent = frontAccent()
     Column(modifier) {
         val line = listOfNotNull(system?.takeIf { it.isNotBlank() }, played).joinToString(" · ").uppercase()
         if (line.isNotEmpty()) Text(line, color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1)
+        // Too long to fit: once you've rested on it (when the top screen brings up its disc or
+        // cartridge), it scrolls across, pausing at the start each time round.
+        var roll by remember(title) { mutableStateOf(false) }
+        LaunchedEffect(title) { kotlinx.coroutines.delay(1_600); roll = true }
         Text(
             title, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.4).sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+            maxLines = 1, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 2.dp).then(
+                if (roll) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500, velocity = 36.dp) else Modifier,
+            ),
         )
     }
 }
 
 /** What A and X do, small, along the bottom right. */
 @Composable
-fun QuietHints(modifier: Modifier = Modifier, a: String = "Play", x: String? = "Options") {
+fun QuietHints(modifier: Modifier = Modifier, a: String? = "Play", x: String? = "Options", b: String? = null) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOfNotNull("A" to a, x?.let { "X" to it }).forEach { (k, what) ->
+        listOfNotNull(a?.let { "A" to it }, x?.let { "X" to it }, b?.let { "B" to it }).forEach { (k, what) ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(13.dp).border(1.dp, Color.White.copy(alpha = 0.45f), androidx.compose.foundation.shape.CircleShape),

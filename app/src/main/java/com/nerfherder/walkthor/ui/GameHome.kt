@@ -71,23 +71,14 @@ fun GameHome(rom: Rom, emulator: String?, bar: @Composable () -> Unit) {
                 Brush.verticalGradient(0f to Color(0x99060608), 0.2f to Color.Transparent, 0.5f to Color.Transparent, 1f to Color(0xE6060608)),
             ),
         )
-        // The game's logo in the middle, or its name when it has none.
-        Box(Modifier.fillMaxSize().padding(top = 64.dp), contentAlignment = Alignment.Center) {
-            if (logo != null) {
-                AsyncImage(
-                    model = coil.request.ImageRequest.Builder(context).data(logo).crossfade(220).build(),
-                    contentDescription = rom.title,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth(0.6f).fillMaxHeight(0.34f),
-                )
-            } else {
-                Text(
-                    rom.title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                    fontSize = if (rom.title.length > 24) 30.sp else 40.sp, lineHeight = 42.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 40.dp),
-                )
-            }
+        // The game's logo in the middle (its name is along the bottom).
+        if (logo != null) Box(Modifier.fillMaxSize().padding(top = 64.dp, bottom = 70.dp), contentAlignment = Alignment.Center) {
+            AsyncImage(
+                model = coil.request.ImageRequest.Builder(context).data(logo).crossfade(220).build(),
+                contentDescription = rom.title,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(0.6f).fillMaxHeight(0.34f),
+            )
         }
         CompositionLocalProvider(LocalBackdrop provides true) {
             Column(Modifier.fillMaxSize()) {
@@ -95,14 +86,18 @@ fun GameHome(rom: Rom, emulator: String?, bar: @Composable () -> Unit) {
                 ClockLine(Modifier.padding(start = 28.dp, top = 10.dp))
             }
         }
-        // Bottom left: a short line in your stick-light colour (white with the lights off), then the
-        // system and the emulator it's running in.
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 28.dp, end = 28.dp, bottom = 26.dp)) {
-            Box(Modifier.padding(bottom = 10.dp).width(34.dp).height(3.dp).clip(RoundedCornerShape(50)).background(frontAccent()))
+        // Bottom left, as on the games screen: its system and the emulator it's running in, in small
+        // capitals in your stick-light colour (white with the lights off), then its name in bold.
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 28.dp, end = 28.dp, bottom = 24.dp)) {
             Text(
-                listOfNotNull(RomLibrary.system(rom.system)?.name ?: rom.system, emulator).joinToString(" · "),
-                color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp,
+                listOfNotNull(RomLibrary.system(rom.system)?.name ?: rom.system, emulator).joinToString(" · ").uppercase(),
+                color = frontAccent(), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                rom.title, color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp,
+                fontSize = if (rom.title.length > 26) 24.sp else 30.sp, lineHeight = if (rom.title.length > 26) 27.sp else 33.sp,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),
             )
         }
     }

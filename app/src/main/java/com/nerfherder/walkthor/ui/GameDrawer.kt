@@ -66,8 +66,8 @@ private val Rule = Color(0xFF1A191D)
 
 /** A small heading in spaced capitals. */
 @Composable
-internal fun DrawerHeading(text: String, modifier: Modifier = Modifier, color: Color = Muted) {
-    Text(text.uppercase(), style = SystemNameStyle.copy(color = color, fontSize = 11.sp, letterSpacing = 1.6.sp), maxLines = 1, modifier = modifier)
+internal fun DrawerHeading(text: String, modifier: Modifier = Modifier, color: Color = frontAccent()) {
+    Text(text.uppercase(), style = SystemNameStyle.copy(color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp), maxLines = 1, modifier = modifier)
 }
 
 /** A word that's picked like a chip: brighter, with corner brackets, when [on]. */
@@ -75,8 +75,8 @@ internal fun DrawerHeading(text: String, modifier: Modifier = Modifier, color: C
 internal fun WordChip(label: String, on: Boolean, enabled: Boolean = true, fontSize: Int = 14, onClick: () -> Unit) {
     val accent = frontAccent()
     Text(
-        label, color = if (on) BookColors.Text else Dim.copy(alpha = if (enabled) 1f else 0.5f),
-        fontSize = fontSize.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false,
+        label, color = if (on) Color.White else Color.White.copy(alpha = if (enabled) 0.45f else 0.22f),
+        fontSize = fontSize.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Light, maxLines = 1, softWrap = false,
         modifier = Modifier.bracketed(on, accent, 6.dp, 2.dp).clip(RoundedCornerShape(6.dp))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 9.dp, vertical = 5.dp),
     )
@@ -88,10 +88,11 @@ internal fun DrawerRule(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(1.dp).background(Rule))
 }
 
-/** Corner brackets in the accent round whatever this is on, when [on]. */
+/** A small dot in the accent under whatever this is on, when [on] (as on the games screen). */
+@Suppress("UNUSED_PARAMETER")
 internal fun Modifier.bracketed(on: Boolean, accent: Color, corner: Dp = 8.dp, out: Dp = 4.dp, width: Dp? = null, arm: Dp? = null): Modifier =
     if (!on) this else drawBehind {
-        cornerBrackets(Rect(0f, 0f, size.width, size.height), accent, out.toPx(), corner.toPx(), width = width?.toPx(), armLength = arm?.toPx())
+        drawCircle(accent, 2.5.dp.toPx(), androidx.compose.ui.geometry.Offset(size.width / 2f, size.height + out.toPx() + 1.dp.toPx()))
     }
 
 /** A label, its big value, and a thin slider under them. */
@@ -101,7 +102,7 @@ private fun BigSlider(label: String, value: String, fraction: Float, fill: Color
         Row(verticalAlignment = Alignment.Bottom) {
             DrawerHeading(label, Modifier.padding(bottom = 4.dp))
             Spacer(Modifier.weight(1f))
-            Text(value, color = BookColors.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            Text(value, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false)
         }
         ThinSlider(fraction, onDrag = onDrag, onChange = onChange, modifier = Modifier.fillMaxWidth(), fill = fill)
         extra()
@@ -239,8 +240,8 @@ private fun WordChoice(label: String, options: List<String>, selected: Int, onPi
             options.forEachIndexed { i, o ->
                 val on = i == selected
                 Text(
-                    o, color = if (on) BookColors.Text else Dim, fontSize = size,
-                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, softWrap = false,
+                    o, color = if (on) Color.White else Color.White.copy(alpha = 0.45f), fontSize = size,
+                    fontWeight = if (on) FontWeight.Medium else FontWeight.Light, maxLines = 1, softWrap = false,
                     modifier = Modifier.bracketed(on, accent, 6.dp, 2.dp).clip(RoundedCornerShape(6.dp))
                         .clickable { onPick(i) }.padding(horizontal = 6.dp, vertical = 4.dp),
                 )
@@ -476,8 +477,8 @@ private fun GameSettingRow(label: String, value: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = Muted, fontSize = 14.sp, modifier = Modifier.width(84.dp))
-        Text(value, color = BookColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(label, color = Color.White.copy(alpha = 0.45f), fontSize = 14.sp, fontWeight = FontWeight.Light, modifier = Modifier.width(84.dp))
+        Text(value, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Normal, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text("›", color = Dim, fontSize = 16.sp)
     }
 }
@@ -513,7 +514,7 @@ internal fun DrawerTab(
                     // The game's name on its own lines (up to two), so long names fit.
                     DrawerHeading("This game", color = tint)
                     if (gameName != null) Text(
-                        gameName, color = BookColors.Text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 23.sp,
+                        gameName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, lineHeight = 26.sp,
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp),
                     )
                     Spacer(Modifier.height(6.dp))

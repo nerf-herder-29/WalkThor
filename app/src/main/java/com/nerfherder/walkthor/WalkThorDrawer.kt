@@ -351,7 +351,14 @@ class WalkThorDrawer(private val service: AccessibilityService, val displayId: I
                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnLifecycleDestroyed(this@WalkThorDrawer))
                 setParentCompositionContext(recomposer)
                 val boot = firstShow
-                setContent { DrawerContent(boot) }
+                // (Its own window, outside WalkThor's screens: given WalkThor's typeface itself.)
+                setContent {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.material3.LocalTextStyle provides androidx.compose.ui.text.TextStyle(
+                            fontFamily = com.nerfherder.walkthor.ui.AppFont.family, fontFeatureSettings = "tnum",
+                        ),
+                    ) { DrawerContent(boot) }
+                }
             }
             firstShow = false
             f.addView(compose, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
