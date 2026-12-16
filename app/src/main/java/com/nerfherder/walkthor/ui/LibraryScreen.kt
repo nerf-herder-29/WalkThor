@@ -1034,13 +1034,6 @@ private fun SettingsScreen(
                             "Tilting the Thor moves the game’s art on both screens one way and its logo and your games the other, like looking into the picture. Nothing moves on its own. Off keeps it all still",
                             checked = topMotion,
                         ) { com.nerfherder.walkthor.ui.Frontend.setTopMotion(context, it) }
-                        LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.RoomLight.load(context) }
-                        val roomLight by com.nerfherder.walkthor.ui.RoomLight.enabled.collectAsState()
-                        SettingSwitch(
-                            "Adapt to the room’s light",
-                            "In the dark, the screens go a little dimmer and warmer (black stays black); in daylight, the art shows a bit more. Follows the Thor’s light sensor, slowly",
-                            checked = roomLight,
-                        ) { com.nerfherder.walkthor.ui.RoomLight.setEnabled(context, it) }
                     }
                 }
                 SettingsNote("Pictures for your games (icons, boxes, heroes, logos) are on the Artwork tab.")

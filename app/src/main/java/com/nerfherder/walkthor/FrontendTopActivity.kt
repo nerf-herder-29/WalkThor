@@ -44,7 +44,7 @@ class FrontendTopActivity : ComponentActivity() {
         setContent {
             WalkThorTheme {
               // Adjusted to the room's light, like the bottom screen.
-              androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().then(com.nerfherder.walkthor.ui.roomLightModifier())) {
+              androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                 val spot by Frontend.spotlight.collectAsState()
                 val settings by SettingsTop.section.collectAsState()
                 val setting by SettingsTop.current.collectAsState()
