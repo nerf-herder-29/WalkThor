@@ -377,7 +377,7 @@ fun GameLayout(
                         ) { item(i) }
                     }
                     // The one you're on: its name (and time played) along the bottom, as in the Grid.
-                    if (selected in 0 until count) BottomTitle(facts.title(selected), facts.system(selected).takeIf { facts.named }, facts.played(selected), Modifier.align(Alignment.BottomStart))
+                    // (Its name is on the floor line along the bottom, for every layout: FloorLine.)
                 }
                 GamesLayout.GRID -> {
                     val size by GamesLayout.gridSize.collectAsState()
@@ -415,14 +415,14 @@ fun GameLayout(
                         }
                     }
                     // The one you're on: its name (and time played) along the bottom.
-                    if (selected in 0 until count) BottomTitle(facts.title(selected), facts.system(selected).takeIf { facts.named }, facts.played(selected), Modifier.align(Alignment.BottomStart))
+                    // (Its name is on the floor line along the bottom, for every layout: FloorLine.)
                 }
                 GamesLayout.LIST -> {
                     val state = rememberLazyListState()
                     LaunchedEffect(selected) { state.animateScrollToItem((selected - 3).coerceAtLeast(0)) }
                     LazyColumn(
                         state = state,
-                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 54.dp, bottom = 18.dp),
+                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 54.dp, bottom = 60.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -526,7 +526,8 @@ fun GameLayout(
                     if (selected in 0 until count) {
                         val tip = cx + radius + big / 2f + 14.dp
                         Box(Modifier.offset(tip, cy - 1.5.dp).size(26.dp, 3.dp).background(ring, RoundedCornerShape(2.dp)))
-                        Column(
+                        // (Its name is on the floor line along the bottom now, as in the other layouts.)
+                        if (false) Column(
                             // The first line's middle level with the pointer, whether or not there's a line below.
                             Modifier.offset(tip + 40.dp, cy - 14.dp).width(w - tip - 40.dp - 18.dp),
                         ) {
@@ -705,13 +706,20 @@ fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Colo
             .drawBehind {
                 val r = target ?: return@drawBehind
                 if (shown <= 0f) return@drawBehind
-                val p = pinch.value
-                // A small dot in your accent: under it, or beside a row in the list.
-                val c = ring.copy(alpha = shown)
-                val rad = 3.dp.toPx() * (1f + 0.6f * p.coerceIn(0f, 1f))
-                val at = if (layout == GamesLayout.LIST) androidx.compose.ui.geometry.Offset(r.left - 9.dp.toPx(), r.center.y)
-                else androidx.compose.ui.geometry.Offset(r.center.x, r.bottom + 10.dp.toPx())
-                drawCircle(c, rad, at)
+                // A soft pool of white light under it, as if lit from above (the list's row is lit itself).
+                if (layout == GamesLayout.LIST) return@drawBehind
+                val p = pinch.value.coerceIn(0f, 1f)
+                val w = r.width * (0.82f - 0.12f * p)
+                val h = 16.dp.toPx()
+                val at = androidx.compose.ui.geometry.Offset(r.center.x, r.bottom + 7.dp.toPx())
+                scale(1f, h / w, pivot = at) {
+                    drawCircle(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            0f to Color.White.copy(alpha = 0.30f * shown), 1f to Color.Transparent, center = at, radius = w / 2f,
+                        ),
+                        radius = w / 2f, center = at,
+                    )
+                }
             },
     )
 }
@@ -743,6 +751,37 @@ fun FocusCaption(title: String, system: String?, played: String?, modifier: Modi
                 if (roll) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500, velocity = 36.dp) else Modifier,
             ),
         )
+    }
+}
+
+/**
+ * The floor line: a thin line across the bottom, and under it the one you're on: its name in
+ * bold, its system in small capitals in your accent, and on the right how long you've played it
+ * and where it is in the list. The same for every layout. A name too long for the line scrolls
+ * once you've rested on it.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun FloorLine(title: String, system: String?, right: String?, modifier: Modifier = Modifier) {
+    val accent = frontAccent()
+    Column(modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, bottom = 12.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f)))
+        Row(Modifier.padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            var roll by remember(title) { mutableStateOf(false) }
+            LaunchedEffect(title) { kotlinx.coroutines.delay(1_600); roll = true }
+            Text(
+                title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp,
+                maxLines = 1, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false).then(
+                    if (roll) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500, velocity = 36.dp) else Modifier,
+                ),
+            )
+            system?.takeIf { it.isNotBlank() }?.let {
+                Text(it.uppercase(), color = accent, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp))
+            }
+            Spacer(Modifier.weight(0.01f))
+            right?.let { Text(it, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 14.dp)) }
+        }
     }
 }
 

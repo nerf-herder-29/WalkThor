@@ -1061,7 +1061,8 @@ fun FrontendScreen(
                         } else BubbleCloud(
                             step = 84.dp * bubbleScale,
                             baseSize = 72.dp * bubbleScale,
-                            plate = if (plateRom != null && plateAlpha > 0f) { { NamePlate(plateRom.title, labelOf(plateRom), Modifier.graphicsLayer { alpha = plateAlpha }, played = GamePlays.timeText(GamePlays.playTime(context, plateRom))) } } else null,
+                            // (Its name is on the floor line along the bottom.)
+                            plate = null,
                             count = shown.size,
                             selected = selected,
                             onSelect = { if (holding == null && launchAnim.value == 0f) select(it) },
@@ -1116,8 +1117,17 @@ fun FrontendScreen(
                             onArrange = { nextArrange() },
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
+                        // The floor line: the one you're on, along the bottom (every layout).
                         if (!searching && query.isBlank() && !CloudSwap.moving.value && holding == null && launchAnim.value == 0f) {
-                            QuietHints(Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 22.dp))
+                            shown.getOrNull(selected)?.let { r ->
+                                val played = folderOf(r)?.let { f -> GamePlays.timeText(gamesIn(f).sumOf { GamePlays.playTime(context, it) }) }
+                                    ?: GamePlays.timeText(GamePlays.playTime(context, r))
+                                FloorLine(
+                                    r.title, labelOf(r),
+                                    listOfNotNull(played, "${selected + 1} / ${shown.size}").joinToString(" · "),
+                                    Modifier.align(Alignment.BottomCenter),
+                                )
+                            }
                         }
                         // Lit: the rest sit in gentle shadow around the one you're on.
                         if (LocalLit.current) LitShade()

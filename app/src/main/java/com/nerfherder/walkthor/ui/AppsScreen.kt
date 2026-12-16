@@ -517,9 +517,8 @@ fun AppsScreen(
                     spotKey = "apps",
                     step = 84.dp * bubbleScale,
                     baseSize = 72.dp * bubbleScale,
-                    plate = if (plateApp != null && plateAlpha > 0f && whereFor == null) {
-                        { NamePlate(plateApp.label, "Android", Modifier.graphicsLayer { alpha = plateAlpha }) }
-                    } else null,
+                    // (Its name is on the floor line along the bottom.)
+                    plate = null,
                     count = list.size,
                     selected = selected,
                     onSelect = ::select,
@@ -542,7 +541,10 @@ fun AppsScreen(
                     onApps = true, onSwitch = onSwitch, onSettings = onSettings,
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                 )
-                if (whereFor == null && !CloudSwap.moving.value) QuietHints(Modifier.align(Alignment.BottomEnd).padding(end = 22.dp, bottom = 22.dp), a = "Open")
+                // The floor line: the app you're on, along the bottom.
+                if (whereFor == null && !CloudSwap.moving.value) list.getOrNull(selected)?.let { a ->
+                    FloorLine(a.label, "Android", "${selected + 1} / ${list.size}", Modifier.align(Alignment.BottomCenter))
+                }
             }
         } else {
             val byPkg = remember(all) { all.associateBy { it.packageName } }

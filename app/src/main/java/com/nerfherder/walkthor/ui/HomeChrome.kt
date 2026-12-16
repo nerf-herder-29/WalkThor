@@ -106,16 +106,20 @@ fun QuietLine(
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 5.dp, vertical = 4.dp),
     )
     Row(modifier.padding(start = 20.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Where you are, large and thin, and the other beside it (L1 / R1, or tap, to switch).
+        // Where you are and the other, small, with the keys that switch between them (L1 / R1, or tap).
         Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onSwitch).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.Bottom,
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onSwitch).padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(if (onApps) "Apps" else "Games", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.4).sp, maxLines = 1)
-            Text(
-                if (onApps) "Games" else "Apps", color = Color.White.copy(alpha = 0.3f), fontSize = 13.sp, fontWeight = FontWeight.Light, maxLines = 1,
-                modifier = Modifier.padding(start = 12.dp, bottom = 5.dp),
+            Text("Games", color = Color.White.copy(alpha = if (onApps) 0.3f else 0.85f), fontSize = 12.sp, fontWeight = if (onApps) FontWeight.Light else FontWeight.Normal, maxLines = 1)
+            Text("Apps", color = Color.White.copy(alpha = if (onApps) 0.85f else 0.3f), fontSize = 12.sp, fontWeight = if (onApps) FontWeight.Normal else FontWeight.Light, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
+            @Composable
+            fun Key(k: String) = Text(
+                k, color = Color.White.copy(alpha = 0.45f), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp).border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
             )
+            Box(Modifier.padding(start = 4.dp)) {}
+            Key("L1"); Key("R1")
         }
         Box(Modifier.weight(1f))
         // Search (Select), how they're arranged (L3) and Settings (Start), then the time.
