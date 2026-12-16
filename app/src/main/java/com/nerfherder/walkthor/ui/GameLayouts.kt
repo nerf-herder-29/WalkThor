@@ -764,9 +764,15 @@ fun FocusCaption(title: String, system: String?, played: String?, modifier: Modi
 @Composable
 fun FloorLine(title: String, system: String?, right: String?, modifier: Modifier = Modifier) {
     val accent = frontAccent()
-    Column(modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, bottom = 12.dp)) {
+    // (Black behind it, fading up, so whatever scrolls beneath it doesn't show through.)
+    Column(
+        modifier.fillMaxWidth()
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color(0xF2000000), 1f to Color.Black))
+            .padding(start = 26.dp, end = 26.dp, top = 18.dp, bottom = 12.dp),
+    ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f)))
         Row(Modifier.padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+          Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             var roll by remember(title) { mutableStateOf(false) }
             LaunchedEffect(title) { kotlinx.coroutines.delay(1_600); roll = true }
             Text(
@@ -779,7 +785,7 @@ fun FloorLine(title: String, system: String?, right: String?, modifier: Modifier
             system?.takeIf { it.isNotBlank() }?.let {
                 Text(it.uppercase(), color = accent, fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp))
             }
-            Spacer(Modifier.weight(0.01f))
+          }
             right?.let { Text(it, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 14.dp)) }
         }
     }
