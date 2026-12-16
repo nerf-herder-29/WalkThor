@@ -1488,64 +1488,31 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             PlaceholderArt(spot.rom.title, Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt) }, showTitle = false, big = true)
         }
         val logo = spot.logo
-        if (logo == null) {
-            // Dark to the left and along the bottom, so the words read over any picture.
-            Box(
-                Modifier.fillMaxSize().background(
-                    Brush.horizontalGradient(0f to Color(0xEB08080A), 0.45f to Color(0x8C08080A), 0.75f to Color.Transparent),
-                ),
-            )
-        }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color(0xE608080A))))
-        // The game's logo, in the middle of its picture.
+        // The picture on the left, falling away to black on the right, where the game is written.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xE608080A), 0.72f to Color(0xFA08080A), 1f to Color(0xFF08080A)),
+            ),
+        )
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
+        // The game's logo, in the middle of its picture (giving way to its disc or cartridge).
         if (logo != null) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(logo).crossfade(180).build(),
                 contentDescription = spot.rom.title,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.5f).fillMaxHeight(0.38f)
-                    .graphicsLayer { logoMotion(this, clock.floatValue, drift, tilt); alpha *= 1f - r },
+                modifier = Modifier.align(Alignment.CenterStart).padding(start = 40.dp).fillMaxWidth(0.42f).fillMaxHeight(0.36f)
+                    .graphicsLayer { logoMotion(this, clock.floatValue, drift, tilt); alpha *= 1f - (if (media != null) r else 0f) },
             )
         }
         // (A folder's name takes the clock's place.)
         if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
         // Each screen's brightness, top right (as the time and battery are top left).
         if (!inFolder) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 56.dp).fillMaxWidth(0.55f).graphicsLayer { alpha = 1f - r }) {
-            val eyebrow = listOfNotNull(spot.system, spot.lastPlayed?.let { "last played $it" }).joinToString(" · ").uppercase()
-            Text(
-                eyebrow, color = frontAccent(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp,
-                modifier = Modifier.graphicsLayer { riseIn(this, clock.floatValue, 0.5f) },
-            )
-            // With a logo in the middle, the title isn't written out again.
-            if (logo == null) Text(
-                spot.rom.title,
-                color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                fontSize = if (spot.rom.title.length > 22) 44.sp else 64.sp,
-                lineHeight = if (spot.rom.title.length > 22) 46.sp else 62.sp,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp).graphicsLayer { riseIn(this, clock.floatValue, 0.3f) },
-            )
-            val facts = listOfNotNull(spot.playTime?.let { "$it played" }, spot.guide?.let { "Guide: $it" }).joinToString(" · ")
-            if (logo != null) Spacer(Modifier.height(8.dp))
-            spot.description?.takeIf { logo == null }?.let {
-                Text(
-                    it, color = Color(0xFFCFC8BC), fontSize = 15.sp, lineHeight = 21.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.graphicsLayer { riseIn(this, clock.floatValue, 0.62f) },
-                )
-            }
-            if (facts.isNotEmpty()) {
-                Text(
-                    facts, color = Color(0xFFCFC8BC), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp).graphicsLayer { riseIn(this, clock.floatValue, 0.7f) },
-                )
-            }
-        }
         if (r > 0f) RestedDetails(spot, media, r) { clock.floatValue }
+        GameColumn(spot, r, Modifier.align(Alignment.TopEnd))
         Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 56.dp)
-                .clip(RoundedCornerShape(50)).background(Color(0xB3000000))
-                .padding(horizontal = 16.dp, vertical = 9.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1557,70 +1524,70 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
 }
 
 /**
- * After resting on a game: its case on the left (for systems with physical media), and on the
- * right its logo (or name), description, details and play time. [r] fades it all in.
+ * The game, on the right of the top screen: its system in small capitals in your accent, its name
+ * in large thin type, its description, then how long you've played it and when you last did. After
+ * resting on it ([r]), what else WalkThor knows and your recent sessions.
  */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spotlight, media: Media?, r: Float, t: () -> Float) {
-    // Darker, so the words read over any picture.
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = r }.background(Brush.verticalGradient(0f to Color(0x4D08080A), 1f to Color(0xD908080A))))
-    if (media != null) CoverAndMedia(spot, media, r, t)
+private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier) {
+    val accent = frontAccent()
     Column(
-        Modifier.align(if (media != null) Alignment.TopEnd else Alignment.TopCenter)
-            // Below the line with the time (left) and the screens' brightness (right).
-            .padding(top = 92.dp, end = if (media != null) 55.dp else 0.dp)
-            // Stopping above the A Play · X Options pill along the bottom (it used to run under it).
-            .padding(bottom = 108.dp)
-            .fillMaxWidth(if (media != null) 0.56f else 0.7f)
-            .graphicsLayer { alpha = r; translationY = (1f - r) * 18.dp.toPx() },
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier
+            // Below the time and brightness, above A Play · X Options.
+            .padding(top = 104.dp, end = 55.dp, bottom = 96.dp)
+            .fillMaxWidth(0.36f),
     ) {
-        if (spot.logo != null) {
-            AsyncImage(
-                model = coil.request.ImageRequest.Builder(LocalContext.current).data(spot.logo).crossfade(150).build(),
-                contentDescription = spot.rom.title, contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxWidth(0.66f).height(104.dp),
-            )
-        } else {
-            Text(
-                spot.rom.title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                fontSize = if (spot.rom.title.length > 22) 30.sp else 40.sp, lineHeight = 44.sp, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-        }
+        val info = spot.info
+        val eyebrow = listOfNotNull(spot.system, info?.year).joinToString(" · ").uppercase()
+        Text(eyebrow, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val long = spot.rom.title.length > 18
+        Text(
+            spot.rom.title,
+            color = Color.White, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.6).sp,
+            fontSize = if (long) 38.sp else 50.sp, lineHeight = if (long) 40.sp else 52.sp,
+            maxLines = 3, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 10.dp),
+        )
         // (When room's short, the description gives way first: it scrolls.)
-        spot.description?.let { ScrollingDescription(it, Modifier.weight(1f, fill = false).padding(top = 14.dp).fillMaxWidth()) }
-        if (spot.description == null) {
-            // No description: say so plainly, in the same style, and show what WalkThor knows instead.
-            ScrollingDescription("No description available.", Modifier.padding(top = 14.dp).fillMaxWidth())
-            // Until they're looked up, soft bars hold their place (nothing below jumps when they come).
+        val description = spot.description ?: "No description available."
+        ScrollingDescription(description, Modifier.weight(1f, fill = false).padding(top = 16.dp).fillMaxWidth(), start = true, maxHeight = 92.dp)
+        if (spot.description == null && r > 0f) {
+            // No description: what WalkThor knows instead (soft bars hold their place until it's looked up).
             val details = spot.details
             val shown by androidx.compose.animation.core.animateFloatAsState(if (details != null) 1f else 0f, androidx.compose.animation.core.tween(260), label = "details")
-            Box(Modifier.weight(1f, fill = false).padding(top = 18.dp).clipToBounds()) {
+            Box(Modifier.weight(1f, fill = false).padding(top = 14.dp).clipToBounds().graphicsLayer { alpha = r }) {
                 if (shown < 1f) DetailPlaceholder(Modifier.graphicsLayer { alpha = 1f - shown })
                 if (details != null) GameDetailRows(details, Modifier.graphicsLayer { alpha = shown })
             }
         }
-        val info = spot.info
-        val chips = listOfNotNull(info?.year, info?.developer, info?.genre, info?.players)
-        if (chips.isNotEmpty()) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            chips.forEach {
-                Text(
-                    it, color = Color(0xFFEDE6DA), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 180.dp).clip(RoundedCornerShape(50)).background(Color(0x1FFFFFFF))
-                        .padding(horizontal = 11.dp, vertical = 4.dp),
-                )
+        val chips = listOfNotNull(info?.developer, info?.genre, info?.players)
+        if (chips.isNotEmpty()) Text(
+            chips.joinToString(" · ").uppercase(), color = Color.White.copy(alpha = 0.4f), fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        // Played, and the last time, as large thin numbers.
+        val stats = listOfNotNull(spot.playTime?.let { it to "PLAYED" }, spot.lastPlayed?.let { it to "LAST PLAYED" }, spot.guide?.let { "Ready" to "GUIDE" })
+        if (stats.isNotEmpty()) Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            stats.forEach { (big, small) ->
+                Column {
+                    Text(big, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Light, maxLines = 1)
+                    Text(small, color = Color.White.copy(alpha = 0.4f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                }
             }
         }
-        val facts = listOfNotNull(
-            spot.system,
-            spot.playTime?.let { "$it played" },
-            spot.lastPlayed?.let { "last played $it" }.takeIf { spot.playTime == null },
-            spot.guide?.let { "Guide ready" },
-        ).joinToString(" · ")
-        Text(facts, color = Color(0xFFB9B2A6), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
-        // This game's own last few sessions, under everything else (the description makes room).
-        RecentSessions(spot.rom.id, Modifier.padding(top = 14.dp))
+        // This game's own last few sessions, once you've rested on it.
+        if (r > 0f) RecentSessions(spot.rom.id, Modifier.padding(top = 16.dp).graphicsLayer { alpha = r })
+    }
+}
+
+/** After resting on a game: its disc, cartridge or card on the left (for systems with physical media). [r] fades it in. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spotlight, media: Media?, r: Float, t: () -> Float) {
+    if (media != null) {
+        // The picture darker behind it.
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = r }.background(Brush.horizontalGradient(0f to Color(0x9908080A), 0.6f to Color(0x4D08080A), 1f to Color.Transparent)))
+        CoverAndMedia(spot, media, r, t)
     }
 }
 
@@ -1636,7 +1603,7 @@ private fun RecentSessions(romId: String, modifier: Modifier = Modifier) {
     val last = sessions.lastOrNull() ?: return
     val accent = frontAccent()
     // Kept short, so a game's details (no description) all still fit above it.
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier) {
         Text(
             listOfNotNull("LAST PLAYED " + GamePlays.whenText(last.startedAt + last.ms).orEmpty(), GamePlays.timeText(last.ms))
                 .joinToString(" · ").uppercase(),
@@ -1767,11 +1734,11 @@ private fun riseIn(g: androidx.compose.ui.graphics.GraphicsLayerScope, t: Float,
 internal fun Hint(key: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(24.dp).border(1.5.dp, Color(0xE6FFFFFF), CircleShape),
+            Modifier.size(20.dp).border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                key, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                key, color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                 // Centred in the circle (without the font's extra space above and below).
                 style = androidx.compose.ui.text.TextStyle(
                     platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
@@ -1783,8 +1750,8 @@ internal fun Hint(key: String, label: String) {
                 ),
             )
         }
-        Spacer(Modifier.width(8.dp))
-        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.width(7.dp))
+        Text(label, color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp, fontWeight = FontWeight.Light)
     }
 }
 
@@ -1810,14 +1777,12 @@ internal fun rememberClock(): Pair<String, Int?> {
 @Composable
 internal fun ClockLine(modifier: Modifier) {
     val (time, battery) = rememberClock()
-    // On a dark pill so it reads over any picture.
-    Row(
-        modifier.clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(time, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    // Plain and light (with a soft shadow so it reads over any picture).
+    val shade = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), blurRadius = 8f))
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(time, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Normal, style = shade)
         if (battery != null) {
-            Text("$battery%", color = Color(0xFFE6E0D6), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("$battery%", color = Color.White.copy(alpha = 0.55f), fontSize = 15.sp, fontWeight = FontWeight.Light, style = shade)
         }
     }
 }
@@ -1844,15 +1809,11 @@ internal fun BrightnessLine(modifier: Modifier) {
     val bottom by com.nerfherder.walkthor.BrightnessLevels.bottom.collectAsState()
     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.BrightnessLevels.read(context) } }
     fun pct(v: Float?) = v?.let { "${kotlin.math.round(it * 100).toInt()}%" } ?: "—"
-    Row(
-        modifier.clip(RoundedCornerShape(50)).background(Color(0xB3000000)).padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("TOP", color = Color(0xFF9A948A), fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
-        Text(pct(top), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 0.dp))
-        Text("BOTTOM", color = Color(0xFF9A948A), fontSize = 12.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.SemiBold)
-        Text(pct(bottom), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("TOP", color = Color.White.copy(alpha = 0.4f), fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.SemiBold)
+        Text(pct(top), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Light)
+        Text("BOTTOM", color = Color.White.copy(alpha = 0.4f), fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp))
+        Text(pct(bottom), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Light)
     }
 }
 

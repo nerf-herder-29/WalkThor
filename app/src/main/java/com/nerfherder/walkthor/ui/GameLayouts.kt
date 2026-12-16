@@ -381,8 +381,8 @@ fun GameLayout(
                 GamesLayout.GRID -> {
                     val size by GamesLayout.gridSize.collectAsState()
                     // As many rows as the setting asks, or as fit (searching leaves less room).
-                    val padTop = if (compact) 14.dp else 62.dp
-                    val padBottom = if (compact) 54.dp else 64.dp
+                    val padTop = if (compact) 14.dp else 56.dp
+                    val padBottom = if (compact) 54.dp else 82.dp
                     // (Squares down to 72dp, with the 14dp gaps four rows use, so Small gets its four rows on the
                     // bottom screen; searching, with the keyboard up, still drops to what fits.)
                     val fit = ((h - padTop - padBottom + 14.dp) / (72.dp + 14.dp)).toInt().coerceIn(1, 4)

@@ -317,7 +317,7 @@ fun MediaLaunch(media: Media, cover: Uri?, title: String, system: String, t: Flo
  * again from the top. The edges fade.
  */
 @Composable
-fun ScrollingDescription(text: String, modifier: Modifier = Modifier) {
+fun ScrollingDescription(text: String, modifier: Modifier = Modifier, start: Boolean = false, maxHeight: androidx.compose.ui.unit.Dp = 72.dp) {
     val scroll = rememberScrollState()
     val density = LocalDensity.current
     LaunchedEffect(text, scroll.maxValue) {
@@ -334,7 +334,7 @@ fun ScrollingDescription(text: String, modifier: Modifier = Modifier) {
         }
     }
     Box(
-        modifier.heightIn(max = 72.dp)
+        modifier.heightIn(max = maxHeight)
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
@@ -349,7 +349,10 @@ fun ScrollingDescription(text: String, modifier: Modifier = Modifier) {
             },
     ) {
         Text(
-            text, color = Color(0xFFEDE6DA), fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center,
+            // (On the left, in the new look: lighter and left-aligned.)
+            text, color = if (start) Color.White.copy(alpha = 0.72f) else Color(0xFFEDE6DA), fontSize = if (start) 15.sp else 16.sp,
+            lineHeight = if (start) 23.sp else 24.sp, textAlign = if (start) TextAlign.Start else TextAlign.Center,
+            fontWeight = if (start) androidx.compose.ui.text.font.FontWeight.Light else null,
             modifier = Modifier.fillMaxWidth().verticalScroll(scroll, enabled = false),
         )
     }
