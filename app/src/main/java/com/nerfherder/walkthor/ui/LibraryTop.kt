@@ -1,5 +1,9 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -220,88 +224,153 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             modifier = Modifier.fillMaxSize(),
             label = "app",
         ) { app ->
-        val facts = remember(app?.packageName, pinnedIds) {
+        // What's known about it: its kind, version, last update and size.
+        val facts = remember(app?.packageName) {
             app ?: return@remember null
-            val info = runCatching { context.packageManager.getPackageInfo(app.packageName, 0) }.getOrNull()
-            listOfNotNull(
+            val pm = context.packageManager
+            val info = runCatching { pm.getPackageInfo(app.packageName, 0) }.getOrNull()
+            val ai = info?.applicationInfo
+            val kind = ai?.category?.takeIf { it >= 0 }?.let { c ->
+                runCatching { android.content.pm.ApplicationInfo.getCategoryTitle(context, c)?.toString() }.getOrNull()
+            }
+            val line = listOfNotNull(
                 info?.versionName?.takeIf { it.isNotBlank() && it.length < 24 }?.let { "Version $it" },
                 info?.lastUpdateTime?.takeIf { it > 0 }?.let {
-                    "Updated " + android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS)
+                    "updated " + android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS)
                         .toString().replaceFirstChar { c -> c.lowercase() }
                 },
-                "Pinned".takeIf { app.packageName in pinnedIds },
             ).joinToString(" · ")
+            val size = runCatching {
+                val files = listOfNotNull(ai?.sourceDir) + (ai?.splitSourceDirs?.toList() ?: emptyList())
+                files.sumOf { java.io.File(it).length() }
+            }.getOrNull()?.takeIf { it > 0 }?.let { b ->
+                if (b >= 1_000_000_000L) "%.1f GB".format(b / 1e9) else "${(b / 1_000_000L).coerceAtLeast(1)} MB"
+            }
+            Triple(kind, line, size)
         }
-        // On black, so the new app covers the old one as it fades in (as the games' art does).
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Column(Modifier.align(Alignment.Center).padding(horizontal = 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
             if (app != null) {
                 val icon = app.icon
-                // A halo behind the icon in the icon's own colour.
                 val tint = remember(app.packageName) { iconTint(icon) }
-                Box(Modifier.size(120.dp)) {
-                Box(Modifier.matchParentSize().graphicsLayer { alpha = ghost(app.packageName) }.topHalo(tint, 60.dp, 60.dp, 210.dp, 200.dp, 0.55f))
+                // On the left, a field in the icon's own colour (as a game's art), falling away to
+                // black on the right where the app is written.
                 Box(
-                    Modifier.matchParentSize()
-                        // Where it is, so its launch screen opens out of it.
-                        .onGloballyPositioned { at ->
-                            displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, at.boundsInWindow(), round = false) }
+                    Modifier.fillMaxHeight().fillMaxWidth(0.66f).background(
+                        Brush.linearGradient(listOf(tint.copy(alpha = 0.75f), androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.72f), Color(0xFF08080A)), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset.Infinite),
+                    ).drawBehind {
+                        // A faint grain of diagonal lines across it.
+                        val step = 20.dp.toPx()
+                        var x = -size.height
+                        while (x < size.width) {
+                            drawLine(Color.White.copy(alpha = 0.035f), androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x + size.height * 0.58f, 0f), 1.dp.toPx())
+                            x += step
                         }
-                        .graphicsLayer {
-                            val d = drop?.takeIf { it.pkg == app.packageName } ?: return@graphicsLayer
-                            val p = dropAnim.value
-                            when (d.stage) {
-                                AppDrop.Stage.FALL -> {
-                                    // A lift, then it drops off the bottom edge, turning a little.
-                                    val lift = AppDrop.inOut(AppDrop.ramp(p, 0f, 0.42f))
-                                    val fall = AppDrop.accel(AppDrop.ramp(p, 0.42f, 1f))
-                                    translationY = (-12f * lift + 560f * fall).dp.toPx()
-                                    rotationZ = 9f * fall
-                                    val sc = 1f + 0.08f * lift - 0.06f * fall
-                                    scaleX = sc; scaleY = sc
-                                }
-                                // Up from the bottom edge into its place, settling.
-                                AppDrop.Stage.RISE -> {
-                                    translationY = (560f * (1f - p)).dp.toPx()
-                                    rotationZ = -6f * (1f - p).coerceAtLeast(0f)
-                                }
-                                AppDrop.Stage.BACK -> alpha = p
-                            }
-                        },
-                ) {
-                    // Filling its rounded square, as on the Apps screen (an older icon as it is).
-                    val full = app.full
-                    if (full != null) androidx.compose.foundation.Image(
-                        full, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)),
-                    )
-                    else if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.fillMaxSize())
-                    else Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(28.dp)))
-                }
-                }
-                Text(
-                    app.label, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                    fontSize = if (app.label.length > 24) 40.sp else 56.sp, lineHeight = if (app.label.length > 24) 44.sp else 60.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.padding(top = 26.dp).graphicsLayer { alpha = ghost(app.packageName) },
+                    },
                 )
-                facts?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, color = Color(0xFF9A948A), fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 14.dp).graphicsLayer { alpha = ghost(app.packageName) })
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xEB08080A), 0.72f to Color(0xFF08080A))))
+                // The icon, large, on the left, with its reflection on the floor below.
+                Box(Modifier.fillMaxHeight().fillMaxWidth(0.46f), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 30.dp)) {
+                        val iconModifier = Modifier.size(190.dp)
+                        Box(
+                            iconModifier
+                                .shadow(30.dp, RoundedCornerShape(44.dp))
+                                // Where it is, so its launch screen opens out of it.
+                                .onGloballyPositioned { at ->
+                                    displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, at.boundsInWindow(), round = false) }
+                                }
+                                .graphicsLayer {
+                                    val d = drop?.takeIf { it.pkg == app.packageName } ?: return@graphicsLayer
+                                    val p = dropAnim.value
+                                    when (d.stage) {
+                                        AppDrop.Stage.FALL -> {
+                                            // A lift, then it drops off the bottom edge, turning a little.
+                                            val lift = AppDrop.inOut(AppDrop.ramp(p, 0f, 0.42f))
+                                            val fall = AppDrop.accel(AppDrop.ramp(p, 0.42f, 1f))
+                                            translationY = (-12f * lift + 560f * fall).dp.toPx()
+                                            rotationZ = 9f * fall
+                                            val sc = 1f + 0.08f * lift - 0.06f * fall
+                                            scaleX = sc; scaleY = sc
+                                        }
+                                        // Up from the bottom edge into its place, settling.
+                                        AppDrop.Stage.RISE -> {
+                                            translationY = (560f * (1f - p)).dp.toPx()
+                                            rotationZ = -6f * (1f - p).coerceAtLeast(0f)
+                                        }
+                                        AppDrop.Stage.BACK -> alpha = p
+                                    }
+                                },
+                        ) { AppPicture(app) }
+                        // Its reflection: upside down just under it, fading out (gone while it's away).
+                        Box(
+                            Modifier.padding(top = 10.dp).size(190.dp, 70.dp).clipToBounds()
+                                .graphicsLayer { alpha = 0.16f * ghost(app.packageName); scaleY = -1f }
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                                },
+                        ) { Box(Modifier.requiredSize(190.dp).align(Alignment.BottomCenter)) { AppPicture(app) } }
+                    }
+                }
+                // On the right, as for a game: kind, name, version, then a few numbers.
+                val (kind, line, bytes) = facts ?: Triple(null, "", null)
+                val accent = frontAccent()
+                Column(
+                    Modifier.align(Alignment.TopEnd).padding(top = 96.dp, end = 55.dp, bottom = 88.dp).fillMaxWidth(0.36f)
+                        .graphicsLayer { alpha = ghost(app.packageName) },
+                ) {
+                    Text(
+                        listOfNotNull("Android", kind).joinToString(" · ").uppercase(),
+                        color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1,
+                    )
+                    Text(
+                        app.label, color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
+                        fontSize = if (app.label.length > 18) 36.sp else 46.sp, lineHeight = if (app.label.length > 18) 39.sp else 49.sp,
+                        maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
+                    )
+                    if (line.isNotBlank()) Text(
+                        line, color = Color.White.copy(alpha = 0.72f), fontSize = 15.sp, lineHeight = 23.sp, fontWeight = FontWeight.Light,
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                    val where by AppsWhere.choice.collectAsState()
+                    val stats = listOfNotNull(
+                        when (where) { AppsWhere.TOP -> "Top"; AppsWhere.BOTTOM -> "Bottom"; else -> "Ask" } to "OPENS ON",
+                        bytes?.let { it to "SIZE" },
+                        (if (app.packageName in pinnedIds) "Pinned" else "Not pinned") to "DOCK",
+                    )
+                    Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                        stats.forEach { (big, small) ->
+                            Column {
+                                Text(big, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Light, maxLines = 1)
+                                Text(small, color = Color.White.copy(alpha = 0.4f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                            }
+                        }
+                    }
                 }
             }
-        }
         }
         }
         ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
         // Each screen's brightness, top right, as on the games screen.
         BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (app != null) Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 56.dp).graphicsLayer { alpha = ghost(app.packageName) }
-                .clip(RoundedCornerShape(50)).background(Color(0xB3000000))
-                .padding(horizontal = 16.dp, vertical = 9.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp).graphicsLayer { alpha = ghost(app.packageName) },
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
-        ) { Hint("A", "Open") }
+        ) { Hint("A", "Open"); Hint("X", "Options") }
     }
 }
 
+/** An app's icon filling its rounded square (an older icon as it is), for its top screen. */
+@Composable
+private fun AppPicture(app: InstalledApp) {
+    val full = app.full
+    val icon = app.icon
+    if (full != null) androidx.compose.foundation.Image(
+        full, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(44.dp)),
+    )
+    else if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.fillMaxSize())
+    else Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(44.dp)))
+}
