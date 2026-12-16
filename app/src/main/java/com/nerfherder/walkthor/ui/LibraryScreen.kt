@@ -545,6 +545,58 @@ private fun SettingsScreen(
                         divider = false,
                     ) { reopen = it; com.nerfherder.walkthor.Revive.setEnabled(context, it) }
                 }
+                SettingsGroup("Scripts on boot") {
+                    // Your own .sh files, run as root each time the Thor starts.
+                    val boot = com.nerfherder.walkthor.BootScripts
+                    LaunchedEffect(Unit) { boot.load(context) }
+                    val bootList by boot.scripts.collectAsState()
+                    val bootRan by boot.ran.collectAsState()
+                    val bootScope = androidx.compose.runtime.rememberCoroutineScope()
+                    val pickScript = androidx.activity.compose.rememberLauncherForActivityResult(
+                        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+                    ) { uri ->
+                        if (uri != null) bootScope.launch {
+                            val why = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { boot.add(context, uri) }
+                            if (why != null) android.widget.Toast.makeText(context, why, android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    bootList.forEachIndexed { i, sc ->
+                        val last = remember(sc.id, bootRan) { boot.lastRun(context, sc) }
+                        val said = remember(sc.id, bootRan) { boot.lastLine(context, sc) }
+                        SettingRow(
+                            sc.name,
+                            (if (sc.on) "Runs each time the Thor starts" else "Off: won’t run at start") +
+                                (if (last > 0) " · last ran " + (com.nerfherder.walkthor.data.GamePlays.whenText(last) ?: "") else "") +
+                                (said?.let { "\nLast said: $it" } ?: ""),
+                            value = if (sc.on) "On" else "Off",
+                            divider = i > 0,
+                            wideButtons = true,
+                            buttons = {
+                                PillButton(if (sc.on) "On" else "Off", quiet = !sc.on) { boot.setOn(context, sc, !sc.on) }
+                                PillButton("Run now", quiet = true) {
+                                    bootScope.launch {
+                                        val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { boot.run(context, sc) }
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            if (ok) "Started ${sc.name}" else "Couldn’t start it: AYN’s system helper isn’t usable (Force SELinux needs to be off)",
+                                            android.widget.Toast.LENGTH_LONG,
+                                        ).show()
+                                        kotlinx.coroutines.delay(2_000)
+                                        boot.ran.value++
+                                    }
+                                }
+                                PillButton("Remove", quiet = true) { boot.remove(context, sc) }
+                            },
+                        )
+                    }
+                    SettingRow(
+                        if (bootList.isEmpty()) "Add a script" else "Add another",
+                        "Choose a .sh file with Files. It runs as root, once, each time the Thor starts",
+                        divider = bootList.isNotEmpty(),
+                        buttons = { PillButton("Choose…") { runCatching { pickScript.launch(arrayOf("*/*")) } } },
+                    )
+                }
+                SettingsNote("Scripts run through AYN’s system helper (the one behind AYN’s Run Script as Root), so they have full control of the Thor: only add ones you trust. They need Force SELinux off, as the Thor ships. WalkThor runs the latest version of your file each time, a little after the Thor starts.")
             }
             SettingsSection.SHORTCUTS -> {
                 var pickFor by remember { mutableStateOf<com.nerfherder.walkthor.Shortcuts.Trigger?>(null) }

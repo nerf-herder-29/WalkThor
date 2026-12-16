@@ -195,10 +195,11 @@ class SwipeGestureService : AccessibilityService() {
     }
 
     override fun onServiceConnected() {
-        // Adaptive brightness on both screens, if it's on (works in games too).
         super.onServiceConnected()
         instance = java.lang.ref.WeakReference(this)
         CrashLog.install(this)
+        // Your scripts on boot, once per start of the Thor (if the boot broadcast didn't already).
+        runCatching { BootScripts.onBoot(this) }
         // Your sound boost and CPU underclock, put back (after a reboot too).
         runCatching { SoundBoost.apply(this) }
         runCatching { Underclock.start(this) }
