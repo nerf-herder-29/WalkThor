@@ -275,7 +275,6 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         val iconModifier = Modifier.size(190.dp)
                         Box(
                             iconModifier
-                                .shadow(30.dp, RoundedCornerShape(44.dp))
                                 // Where it is, so its launch screen opens out of it.
                                 .onGloballyPositioned { at ->
                                     displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, at.boundsInWindow(), round = false) }
@@ -300,7 +299,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                                         }
                                         AppDrop.Stage.BACK -> alpha = p
                                     }
-                                },
+                                }
+                                // Its shadow goes with it (it used to stay behind when the icon fell to the bottom screen).
+                                .shadow(30.dp, RoundedCornerShape(44.dp)),
                         ) { AppPicture(app) }
                         // Its reflection: upside down just under it, fading out (gone while it's away).
                         Box(

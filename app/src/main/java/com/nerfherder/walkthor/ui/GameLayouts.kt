@@ -710,6 +710,8 @@ fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Colo
                 if (layout == GamesLayout.LIST) return@drawBehind
                 val p = pinch.value.coerceIn(0f, 1f)
                 val w = r.width * (0.82f - 0.12f * p)
+                // (Nothing to light while it has no size yet: a gradient can't have no radius.)
+                if (w < 2f || shown <= 0f) return@drawBehind
                 val h = 16.dp.toPx()
                 val at = androidx.compose.ui.geometry.Offset(r.center.x, r.bottom + 7.dp.toPx())
                 scale(1f, h / w, pivot = at) {

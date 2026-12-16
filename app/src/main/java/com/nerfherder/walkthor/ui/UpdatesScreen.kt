@@ -456,6 +456,8 @@ fun UpdatesExplainer() {
     Box(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
         Box(
             Modifier.fillMaxSize().drawBehind {
+                // (Not before it has a size: a gradient can't have no radius.)
+                if (size.width < 2f) return@drawBehind
                 val c = androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.55f)
                 drawRect(
                     androidx.compose.ui.graphics.Brush.radialGradient(

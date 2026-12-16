@@ -449,6 +449,8 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
         // (Over the whole screen, so the glow fades out on its own, with no edge.)
         Box(
             Modifier.fillMaxSize().drawBehind {
+                // (Not before it has a size: a gradient can't have no radius.)
+                if (size.width < 2f) return@drawBehind
                 val c = androidx.compose.ui.geometry.Offset(size.width * 0.22f, size.height * 0.55f)
                 drawRect(
                     androidx.compose.ui.graphics.Brush.radialGradient(
