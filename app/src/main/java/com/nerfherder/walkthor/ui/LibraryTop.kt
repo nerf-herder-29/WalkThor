@@ -326,7 +326,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1,
                     )
                     Text(
-                        app.label, color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
+                        thinBold(app.label), color = Color.White, letterSpacing = (-1.2).sp,
                         fontSize = if (app.label.length > 18) 36.sp else 46.sp, lineHeight = if (app.label.length > 18) 39.sp else 49.sp,
                         maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
                     )

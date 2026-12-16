@@ -1535,7 +1535,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
 
 /**
  * The game, on the right of the top screen: its system in small capitals in your accent, its name
- * in large thin type, its description, then how long you've played it and when you last did. After
+ * thin with its last word bold, its description, then how long you've played it and when you last did. After
  * resting on it ([r]), what else WalkThor knows and your recent sessions.
  */
 @Composable
@@ -1552,8 +1552,8 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
         Text(eyebrow, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val long = spot.rom.title.length > 18
         Text(
-            spot.rom.title,
-            color = Color.White, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp,
+            thinBold(spot.rom.title),
+            color = Color.White, letterSpacing = (-1.2).sp,
             fontSize = if (long) 36.sp else 46.sp, lineHeight = if (long) 39.sp else 49.sp,
             maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 10.dp),

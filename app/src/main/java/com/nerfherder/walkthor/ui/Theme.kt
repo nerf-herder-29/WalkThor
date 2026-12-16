@@ -347,3 +347,24 @@ fun FocusTextButton(
         content = content,
     )
 }
+
+/**
+ * A name in two weights, as on the top screen: thin, then its last word bold ("Ember **Hollow**").
+ * A short last word (a number, "II", "DX") takes the word before it along, so "Super **Mario 64**";
+ * a one-word name is bold all through.
+ */
+fun thinBold(name: String): androidx.compose.ui.text.AnnotatedString {
+    val words = name.trim().split(Regex("\\s+"))
+    val bold = when {
+        words.size < 2 -> words.size
+        words.last().length <= 3 -> 2
+        else -> 1
+    }
+    val thin = words.dropLast(bold).joinToString(" ")
+    return androidx.compose.ui.text.buildAnnotatedString {
+        if (thin.isNotEmpty()) {
+            pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Light)); append(thin); append(" "); pop()
+        }
+        pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(words.takeLast(bold).joinToString(" ")); pop()
+    }
+}
