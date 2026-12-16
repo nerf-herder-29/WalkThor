@@ -524,7 +524,7 @@ private fun SettingsScreen(
                     var fxLaunch by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.LAUNCH)) }
                     SettingSwitch(
                         "Fade when a game starts",
-                        if (hasLights) "One pulse in the system’s colour as the game goes up or down" else noLights,
+                        if (hasLights) "From the system’s colour, a slow fade back to yours as the game starts" else noLights,
                         checked = fxLaunch && hasLights,
                         divider = true,
                     ) { if (hasLights) { fxLaunch = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.LAUNCH, it) } }
