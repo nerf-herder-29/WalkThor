@@ -223,7 +223,7 @@ object AppCatalog {
     fun open(context: Context, pkg: String, here: Boolean) {
         val launch = context.packageManager.getLaunchIntentForPackage(pkg)
         if (launch == null) {
-            Toast.makeText(context, "That app can't be opened", Toast.LENGTH_SHORT).show()
+            com.nerfherder.walkthor.ScreenMessage.toast(context, "That app can't be opened", Toast.LENGTH_SHORT).show()
             return
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -255,7 +255,7 @@ object AppCatalog {
         if (card && android.os.Build.VERSION.SDK_INT >= 33) opts.setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR)
         val go = {
             runCatching { context.startActivity(launch, opts.toBundle()) }
-                .onFailure { AppLaunchCard.card.value = null; Toast.makeText(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
+                .onFailure { AppLaunchCard.card.value = null; com.nerfherder.walkthor.ScreenMessage.toast(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
         }
         if (card) {
             val app = apps.value?.firstOrNull { it.packageName == pkg } ?: pinnedOnly.value[pkg]

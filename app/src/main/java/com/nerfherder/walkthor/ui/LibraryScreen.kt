@@ -479,7 +479,7 @@ private fun SettingsScreen(
                         mirrorScope.launch {
                             val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.Mirror.setAgreedForGood(context, want) }
                             mirrorAgreed = com.nerfherder.walkthor.Mirror.agreedForGood(context)
-                            if (!ok) android.widget.Toast.makeText(
+                            if (!ok) com.nerfherder.walkthor.ScreenMessage.toast(
                                 context, "Couldn\u2019t change that: AYN\u2019s system helper didn\u2019t answer (is Force SELinux on?)", android.widget.Toast.LENGTH_LONG,
                             ).show()
                         }
@@ -557,7 +557,7 @@ private fun SettingsScreen(
                     ) { uri ->
                         if (uri != null) bootScope.launch {
                             val why = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { boot.add(context, uri) }
-                            if (why != null) android.widget.Toast.makeText(context, why, android.widget.Toast.LENGTH_LONG).show()
+                            if (why != null) com.nerfherder.walkthor.ScreenMessage.toast(context, why, android.widget.Toast.LENGTH_LONG).show()
                         }
                     }
                     bootList.forEachIndexed { i, sc ->
@@ -576,7 +576,7 @@ private fun SettingsScreen(
                                 PillButton("Run now", quiet = true) {
                                     bootScope.launch {
                                         val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { boot.run(context, sc) }
-                                        android.widget.Toast.makeText(
+                                        com.nerfherder.walkthor.ScreenMessage.toast(
                                             context,
                                             if (ok) "Started ${sc.name}" else "Couldn’t start it: AYN’s system helper isn’t usable (Force SELinux needs to be off)",
                                             android.widget.Toast.LENGTH_LONG,

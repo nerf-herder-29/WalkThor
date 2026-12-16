@@ -22,6 +22,19 @@ object ScreenMessage {
     private val main = Handler(Looper.getMainLooper())
     private val up = mutableListOf<Pair<WindowManager, View>>()
 
+    /**
+     * In place of Android's own toast (which is in the system's typeface): WalkThor's message, in
+     * its own, when its service is running; Android's toast otherwise. Shown with [Note.show].
+     */
+    fun toast(context: android.content.Context, text: CharSequence, length: Int): Note = Note(context, text.toString(), length)
+
+    class Note(private val context: android.content.Context, private val text: String, private val length: Int) {
+        fun show() {
+            if (SwipeGestureService.instance?.get() != null) show(text, if (length == android.widget.Toast.LENGTH_LONG) 4_500 else 2_800)
+            else android.widget.Toast.makeText(context, text, length).show()
+        }
+    }
+
     fun show(text: String, forMs: Long = 4_500) {
         main.post {
             val service = SwipeGestureService.instance?.get() ?: return@post

@@ -21,13 +21,13 @@ class PinShortcutActivity : Activity() {
             val ok = runCatching { request.accept() }.getOrDefault(false)
             if (ok) {
                 val p = PinnedShortcuts.add(this, info)
-                Toast.makeText(this, "Added ${p.label} to your games", Toast.LENGTH_SHORT).show()
+                com.nerfherder.walkthor.ScreenMessage.toast(this, "Added ${p.label} to your games", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "Couldn't add that shortcut", Toast.LENGTH_SHORT).show()
+                com.nerfherder.walkthor.ScreenMessage.toast(this, "Couldn't add that shortcut", Toast.LENGTH_SHORT).show()
             }
         } else {
             // A widget, or nothing usable: WalkThor has nowhere to put those.
-            Toast.makeText(this, "WalkThor can only add shortcuts, not widgets", Toast.LENGTH_SHORT).show()
+            com.nerfherder.walkthor.ScreenMessage.toast(this, "WalkThor can only add shortcuts, not widgets", Toast.LENGTH_SHORT).show()
         }
         finish()
     }

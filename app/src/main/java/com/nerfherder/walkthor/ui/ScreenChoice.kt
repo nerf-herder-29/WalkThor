@@ -210,18 +210,19 @@ fun ScreenChoice(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(130.dp)
                 .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.6f * down)))),
         )
+        // Worded and placed as for a game held as its disc or cartridge (the same screen, for an app).
         Text(
-            "▲  Top screen", color = if (down > 0f) Color(0xFFA39A8E) else accent, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 26.dp).graphicsLayer { alpha = landed },
+            "▲  Top screen", color = if (down > 0f) accent.copy(alpha = 0.75f) else accent, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp).padding(horizontal = 16.dp, vertical = 8.dp).graphicsLayer { alpha = landed },
         )
         Text(
-            "Bottom screen  ▼", color = if (down > 0f) accent else Color(0xFFA39A8E), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 46.dp).graphicsLayer { alpha = landed },
+            "Bottom screen  ▼", color = if (down > 0f) accent else accent.copy(alpha = 0.75f), fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp).padding(horizontal = 16.dp, vertical = 8.dp).graphicsLayer { alpha = landed },
         )
         Text(
-            "Push up or down  ·  hold to always use that screen  ·  B cancels",
-            color = Color(0xFF6D665E), fontSize = 11.sp, textAlign = TextAlign.Center,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp).graphicsLayer { alpha = landed },
+            "B puts it back",
+            color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).graphicsLayer { alpha = landed },
         )
         // The app, flying off towards the screen you chose.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -291,11 +292,7 @@ fun ScreenChoice(
                     GamesLayout.GRID -> SystemFrame(ringColor, null, 8.dp, false, accent, Modifier.size(112.dp).marked(8.dp)) { inside() }
                 }
                 }
-                Text(
-                    title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 22.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 12.dp).graphicsLayer { alpha = (1f - kotlin.math.abs(off) * 2f) * landed },
-                )
+                // (No name under it: as a game's disc or cartridge, the picture's enough.)
             }
         }
     }

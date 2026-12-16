@@ -148,7 +148,7 @@ object Underclock {
         if (nm == null || !allowed || !nm.areNotificationsEnabled()) {
             // Notifications not allowed: a quick message instead.
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                android.widget.Toast.makeText(app, "$title. $text", android.widget.Toast.LENGTH_LONG).show()
+                com.nerfherder.walkthor.ScreenMessage.toast(app, "$title. $text", android.widget.Toast.LENGTH_LONG).show()
             }
             return
         }

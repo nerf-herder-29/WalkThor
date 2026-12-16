@@ -856,7 +856,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                 val next = if (pinned == tab || tab == GameTab.HOME) null else tab
                 GameTabs.setOpenOn(context, PIN_KEY, next)
                 pinned = next
-                Toast.makeText(context, "WalkThor will open on ${next?.label ?: "Home"} while you play", Toast.LENGTH_SHORT).show()
+                com.nerfherder.walkthor.ScreenMessage.toast(context, "WalkThor will open on ${next?.label ?: "Home"} while you play", Toast.LENGTH_SHORT).show()
             },
             onSelect = ::selectTab,
         )

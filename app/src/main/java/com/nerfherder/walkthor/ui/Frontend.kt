@@ -570,7 +570,7 @@ fun FrontendScreen(
         picking = null
         if (uri != null) scope.launch {
             val ok = art.setCustom(rom, kind, uri)
-            if (!ok) Toast.makeText(context, "Couldn't read that picture", Toast.LENGTH_SHORT).show()
+            if (!ok) com.nerfherder.walkthor.ScreenMessage.toast(context, "Couldn't read that picture", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -804,7 +804,7 @@ fun FrontendScreen(
     }
     fun favorite(rom: Rom) {
         val on = GamePlays.toggleFavorite(context, rom)
-        Toast.makeText(context, if (on) "Added to Favorites" else "Taken off Favorites", Toast.LENGTH_SHORT).show()
+        com.nerfherder.walkthor.ScreenMessage.toast(context, if (on) "Added to Favorites" else "Taken off Favorites", Toast.LENGTH_SHORT).show()
     }
     /** Each shown game's group, in the cloud's order. */
     fun groupsOf(list: List<Rom>): List<String> = list.map { arrangeGroup(context, arrange, it).second }
@@ -1153,7 +1153,7 @@ fun FrontendScreen(
                                     .clickable { holding?.let { sendDown(it) } }.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
                             Text(
-                                "B puts it back", color = Color(0xFF6D665E), fontSize = 11.sp,
+                                "B puts it back", color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp,
                                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
                             )
                         }
@@ -1189,7 +1189,7 @@ fun FrontendScreen(
                     GameMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, "Delete this folder", "Its games stay in your library") {
                         menuFor = null
                         com.nerfherder.walkthor.data.GameFolders.delete(context, f.id)
-                        Toast.makeText(context, "Folder deleted. Its games are still here.", Toast.LENGTH_SHORT).show()
+                        com.nerfherder.walkthor.ScreenMessage.toast(context, "Folder deleted. Its games are still here.", Toast.LENGTH_SHORT).show()
                     },
                 ),
                 onClose = { menuFor = null },
@@ -1268,7 +1268,7 @@ fun FrontendScreen(
             add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {
                 menuFor = null
                 GamePlays.setHidden(context, rom, true)
-                Toast.makeText(context, "Hidden. Show it again on the Library tab.", Toast.LENGTH_LONG).show()
+                com.nerfherder.walkthor.ScreenMessage.toast(context, "Hidden. Show it again on the Library tab.", Toast.LENGTH_LONG).show()
             })
         }
         GameMenuPage(

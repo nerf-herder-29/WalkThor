@@ -623,7 +623,7 @@ private fun HomeApp(app: InstalledApp, s: androidx.compose.ui.unit.Dp, label: an
 fun openFromHome(context: Context, pkg: String, drawerDisplay: Int?): Boolean {
     val launch = context.packageManager.getLaunchIntentForPackage(pkg)
     if (launch == null) {
-        Toast.makeText(context, "That app can't be opened", Toast.LENGTH_SHORT).show()
+        com.nerfherder.walkthor.ScreenMessage.toast(context, "That app can't be opened", Toast.LENGTH_SHORT).show()
         return false
     }
     launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -634,7 +634,7 @@ fun openFromHome(context: Context, pkg: String, drawerDisplay: Int?): Boolean {
     } else drawerDisplay
     val options = target?.let { ActivityOptions.makeBasic().setLaunchDisplayId(it).toBundle() }
     return runCatching { context.startActivity(launch, options) }
-        .onFailure { Toast.makeText(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
+        .onFailure { com.nerfherder.walkthor.ScreenMessage.toast(context, "Couldn't open that app", Toast.LENGTH_SHORT).show() }
         .isSuccess
 }
 

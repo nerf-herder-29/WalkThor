@@ -74,13 +74,13 @@ object DataFolder {
     fun choose(c: Context, uri: Uri) {
         val app = c.applicationContext
         if (uri.authority != EXTERNAL) {
-            Toast.makeText(app, "Choose a folder on the Thor’s own storage or an SD card", Toast.LENGTH_LONG).show()
+            com.nerfherder.walkthor.ScreenMessage.toast(app, "Choose a folder on the Thor’s own storage or an SD card", Toast.LENGTH_LONG).show()
             return
         }
         runCatching {
             app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }.onFailure {
-            Toast.makeText(app, "WalkThor couldn’t get access to that folder", Toast.LENGTH_LONG).show()
+            com.nerfherder.walkthor.ScreenMessage.toast(app, "WalkThor couldn’t get access to that folder", Toast.LENGTH_LONG).show()
             return
         }
         load(app)
@@ -99,7 +99,7 @@ object DataFolder {
             copiedAt = 0L
             saveCopies(app)
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                Toast.makeText(app, if (moved > 0) "WalkThor’s folder is ready ($moved pictures moved in)" else "WalkThor’s folder is ready", Toast.LENGTH_LONG).show()
+                com.nerfherder.walkthor.ScreenMessage.toast(app, if (moved > 0) "WalkThor’s folder is ready ($moved pictures moved in)" else "WalkThor’s folder is ready", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -114,7 +114,7 @@ object DataFolder {
         val ok = runCatching { c.startActivity(view) }.isSuccess ||
             runCatching { c.startActivity(Intent(view).setPackage("com.google.android.documentsui")) }.isSuccess ||
             runCatching { c.startActivity(Intent(view).setPackage("com.android.documentsui")) }.isSuccess
-        if (!ok) Toast.makeText(c, "No file manager here can open it. It’s at ${describe(t)}", Toast.LENGTH_LONG).show()
+        if (!ok) com.nerfherder.walkthor.ScreenMessage.toast(c, "No file manager here can open it. It’s at ${describe(t)}", Toast.LENGTH_LONG).show()
     }
 
     // ---- files in the folder ----

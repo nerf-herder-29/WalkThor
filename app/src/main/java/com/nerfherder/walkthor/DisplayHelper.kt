@@ -127,7 +127,7 @@ object DisplayHelper {
     fun moveToOtherScreen(activity: Activity, openBookId: String?) {
         val target = otherDisplay(activity)
         if (target == null) {
-            Toast.makeText(activity, "No other screen found", Toast.LENGTH_SHORT).show()
+            com.nerfherder.walkthor.ScreenMessage.toast(activity, "No other screen found", Toast.LENGTH_SHORT).show()
             return
         }
         val intent = Intent(activity, MainActivity::class.java)
@@ -155,7 +155,7 @@ object DisplayHelper {
             activity.overridePendingTransition(0, 0)
             true
         } catch (e: Exception) {
-            if (!quiet) Toast.makeText(activity, "Couldn't move to that screen", Toast.LENGTH_SHORT).show()
+            if (!quiet) com.nerfherder.walkthor.ScreenMessage.toast(activity, "Couldn't move to that screen", Toast.LENGTH_SHORT).show()
             false
         }
     }

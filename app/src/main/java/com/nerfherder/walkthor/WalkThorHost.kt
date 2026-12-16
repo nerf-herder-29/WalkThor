@@ -44,9 +44,9 @@ internal fun onRomFolderPicked(context: Context, scope: CoroutineScope, uri: Uri
         lib.link(uri)
         val n = lib.roms.value.size
         if (n == 0) {
-            Toast.makeText(context, "No games found. Pick the folder that holds your system folders (3ds, gba, switch…).", Toast.LENGTH_LONG).show()
+            com.nerfherder.walkthor.ScreenMessage.toast(context, "No games found. Pick the folder that holds your system folders (3ds, gba, switch…).", Toast.LENGTH_LONG).show()
         } else {
-            Toast.makeText(context, "Found $n games", Toast.LENGTH_SHORT).show()
+            com.nerfherder.walkthor.ScreenMessage.toast(context, "Found $n games", Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -58,7 +58,7 @@ internal fun onArtFolderPicked(context: Context, scope: CoroutineScope, uri: Uri
         art.link(uri)
         val roms = com.nerfherder.walkthor.data.RomLibrary.get(context).roms.value
         val n = art.covered(roms)
-        Toast.makeText(
+        com.nerfherder.walkthor.ScreenMessage.toast(
             context,
             if (n == 0) "No covers matched your games. ${art.lastScan ?: ""}" else "Found covers for $n games",
             Toast.LENGTH_LONG,

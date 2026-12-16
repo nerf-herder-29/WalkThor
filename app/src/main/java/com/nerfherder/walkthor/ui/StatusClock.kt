@@ -223,7 +223,7 @@ private fun ClipsBadge(recording: Boolean) {
     Row(
         Modifier
             .clickable {
-                Toast.makeText(
+                com.nerfherder.walkthor.ScreenMessage.toast(
                     context,
                     if (recording) "Recording a clip. Stop it in the Shots tab."
                     else "Keeping the last seconds of the top screen in memory. Nothing is saved unless you press Save.",
