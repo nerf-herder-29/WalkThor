@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -156,13 +157,13 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
         RailFocus.request = { runCatching { here.requestFocus() }.isSuccess }
         onDispose { RailFocus.request = null; RailFocus.focused = false }
     }
-    Row(Modifier.fillMaxSize().background(Color.Black)) {
+    Row(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
         Column(
             Modifier.width(150.dp).fillMaxHeight().padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),
         ) {
             Text(
-                "Settings", color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 19.sp,
-                modifier = Modifier.padding(start = 10.dp, bottom = 10.dp),
+                "Settings", color = Color.White, fontWeight = FontWeight.ExtraLight, fontSize = 27.sp, letterSpacing = (-0.4).sp,
+                modifier = Modifier.padding(start = 10.dp, bottom = 12.dp),
             )
             Column(
                 Modifier.weight(1f)
@@ -175,10 +176,10 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
             ) {
                 SettingsTabs.forEach { tab ->
                     val on = tab == selected
-                    val tint = if (on) accent else Color(0xFF9A948A)
+                    val tint = if (on) Color.White else Color.White.copy(alpha = 0.45f)
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(10.dp))
-                            .background(if (on) accent.copy(alpha = 0.10f) else Color.Transparent)
+                            .background(if (on) Color.White.copy(alpha = 0.07f) else Color.Transparent)
                             // On the rail with the controller, moving to a section opens it beside.
                             .then(if (on) Modifier.focusRequester(here) else Modifier)
                             .onFocusChanged { if (it.isFocused && tab != selected) onSelect(tab) }
@@ -187,12 +188,9 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                     ) {
-                        when (tab) {
-                            MainTab.Updates -> UpdatesIcon(tint)
-                            is MainTab.Settings -> SectionIcon(tab.section, tint)
-                            else -> {}
-                        }
-                        Text(tab.label, color = tint, fontSize = 13.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                        // Words only, the open one marked with a dot in your accent.
+                        Box(Modifier.size(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (on) accent else Color.Transparent))
+                        Text(tab.label, color = tint, fontSize = 14.sp, fontWeight = if (on) FontWeight.Normal else FontWeight.Light, maxLines = 1)
                     }
                 }
             }
@@ -204,7 +202,7 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
                 KeyChip("B"); Text("Back to games", color = Quiet, fontSize = 10.sp)
             }
         }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(Color(0xFF17161B)))
+        Box(Modifier.width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.05f)))
         Box(Modifier.weight(1f).fillMaxHeight()) { content() }
     }
 }

@@ -441,66 +441,68 @@ fun SectionIcon(section: SettingsSection, tint: Color, modifier: Modifier = Modi
 @Composable
 fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>) {
     val entry = SettingsSection.entries.firstOrNull { it.label == section }
-    // True black, with a halo in your accent behind the page's title.
-    Box(Modifier.fillMaxSize().background(Color.Black).topHalo(frontAccent(), 165.dp, 125.dp, 310.dp, 180.dp, 0.16f)) {
-        Column(Modifier.fillMaxSize().padding(start = 55.dp, end = 55.dp, top = 40.dp, bottom = 40.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (entry != null) {
-                    SectionIcon(entry, BookColors.TextMuted, Modifier.size(22.dp))
-                    Spacer(Modifier.width(12.dp))
-                }
-                val crumb = listOfNotNull("Settings", section, info?.group?.lowercase()?.replaceFirstChar { it.uppercase() })
-                Text(crumb.joinToString("  ›  "), color = BookColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.height(36.dp))
+    val accent = frontAccent()
+    // Split, as for a game: on the left a soft glow in your accent with the section's mark faint in
+    // it; on the right the setting you're on, in large thin type.
+    Box(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
+        Box(
+            Modifier.fillMaxHeight().fillMaxWidth(0.5f).background(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    0f to accent.copy(alpha = 0.22f), 1f to Color.Transparent,
+                    center = androidx.compose.ui.geometry.Offset(380f, 560f), radius = 820f,
+                ),
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (entry != null) SectionIcon(entry, Color.White.copy(alpha = 0.08f), Modifier.size(150.dp))
+        }
+        Column(
+            Modifier.align(Alignment.TopEnd).fillMaxHeight().fillMaxWidth(0.46f)
+                .padding(end = 55.dp, top = 96.dp, bottom = 46.dp),
+        ) {
+            val crumb = listOfNotNull("Settings", section, info?.group).joinToString(" · ").uppercase()
+            Text(crumb, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (info == null) {
-                Text(section, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 56.sp)
-                Spacer(Modifier.height(20.dp))
-                // What's in the section, in two columns, one size, each name on one line: only as
-                // many as fit above the hint at the bottom (none run under it).
-                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
-                    val perColumn = (maxHeight / 40.dp).toInt().coerceIn(1, 7)
-                    val names = titles.distinct().take(perColumn * 2).chunked(perColumn)
-                    Row(Modifier.fillMaxWidth()) {
-                        Column(Modifier.weight(1f)) { names.getOrNull(0)?.forEach { TitleLine(it) } }
-                        Column(Modifier.weight(1f)) { names.getOrNull(1)?.forEach { TitleLine(it) } }
-                    }
+                Text(section, color = Color.White, fontWeight = FontWeight.ExtraLight, fontSize = 54.sp, letterSpacing = (-0.6).sp, modifier = Modifier.padding(top = 10.dp))
+                // What's in the section, one to a line: only as many as fit above the hint.
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(top = 16.dp).clipToBounds()) {
+                    val fit = (maxHeight / 30.dp).toInt().coerceIn(1, 9)
+                    Column { titles.distinct().take(fit).forEach { TitleLine(it) } }
                 }
-                Spacer(Modifier.height(16.dp))
-                Text("Touch a setting or move to it to read about it here.", color = BookColors.TextMuted, fontSize = 15.sp)
+                Text("Touch a setting or move to it to read about it here.", color = Color.White.copy(alpha = 0.4f), fontSize = 13.sp, fontWeight = FontWeight.Light)
             } else {
                 // One size for each kind of text, whatever the setting.
                 Text(
-                    info.title, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold,
-                    fontSize = 46.sp, lineHeight = 52.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    info.title, color = Color.White, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.5).sp,
+                    fontSize = 42.sp, lineHeight = 44.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 10.dp),
                 )
-                // The rest of the screen down to the button hints: the description gets what's left
-                // after "Now", and shrinks to fit it.
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.fillMaxSize()) {
                         info.text?.let {
                             // Whole lines only: as many as fit, the last ending in "…" if there's more.
-                            BoxWithConstraints(Modifier.weight(1f, fill = false).padding(top = 22.dp).fillMaxWidth(0.86f)) {
-                                val lines = (maxHeight / 29.dp).toInt().coerceAtLeast(1)
+                            BoxWithConstraints(Modifier.weight(1f, fill = false).padding(top = 18.dp).fillMaxWidth()) {
+                                val lines = (maxHeight / 25.dp).toInt().coerceAtLeast(1)
                                 Text(
-                                    it, color = Color(0xFFCFC8BC), fontSize = 20.sp, lineHeight = 29.sp,
+                                    it, color = Color.White.copy(alpha = 0.72f), fontSize = 16.sp, lineHeight = 25.sp, fontWeight = FontWeight.Light,
                                     maxLines = lines, overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
                         info.value?.let {
+                            Text("NOW", color = Color.White.copy(alpha = 0.4f), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp))
                             Text(
-                                "Now: $it", color = frontAccent(), fontSize = 19.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold,
-                                maxLines = 3, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 22.dp, bottom = 12.dp),
+                                it, color = Color.White, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),
                             )
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    KeyHint("A", "Change")
-                    KeyHint("B", "Back")
-                }
+            }
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                KeyHint("A", "Change")
+                KeyHint("B", "Back")
             }
         }
     }
@@ -509,16 +511,16 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
 @Composable
 private fun TitleLine(text: String) {
     Text(
-        text, color = Color(0xFFCFC8BC), fontSize = 19.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.height(40.dp).padding(vertical = 7.dp).padding(end = 24.dp),
+        text, color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.height(30.dp).padding(vertical = 4.dp),
     )
 }
 
 @Composable
 private fun KeyHint(key: String, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(22.dp).border(1.5.dp, Color(0xFF4A4540), CircleShape), contentAlignment = Alignment.Center) {
-            Text(key, color = BookColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        Box(Modifier.size(20.dp).border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
+            Text(key, color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
             style = androidx.compose.ui.text.TextStyle(
                 // Centred in the circle (without the font's extra space above and below).
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
@@ -531,6 +533,6 @@ private fun KeyHint(key: String, label: String) {
         )
         }
         Spacer(Modifier.width(7.dp))
-        Text(label, color = BookColors.TextMuted, fontSize = 13.sp)
+        Text(label, color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Light)
     }
 }

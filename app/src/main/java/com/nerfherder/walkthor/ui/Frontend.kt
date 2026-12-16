@@ -1534,7 +1534,7 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
     Column(
         modifier
             // Below the time and brightness, above A Play · X Options.
-            .padding(top = 104.dp, end = 55.dp, bottom = 96.dp)
+            .padding(top = 96.dp, end = 55.dp, bottom = 88.dp)
             .fillMaxWidth(0.36f),
     ) {
         val info = spot.info
@@ -1549,8 +1549,9 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
             modifier = Modifier.padding(top = 10.dp),
         )
         // (When room's short, the description gives way first: it scrolls.)
-        val description = spot.description ?: "No description available."
-        ScrollingDescription(description, Modifier.weight(1f, fill = false).padding(top = 16.dp).fillMaxWidth(), start = true, maxHeight = 92.dp)
+        // (With no description, once what WalkThor knows is there instead, that says enough.)
+        val description = spot.description ?: "No description available.".takeIf { r <= 0f || spot.details == null }
+        if (description != null) ScrollingDescription(description, Modifier.weight(1f, fill = false).padding(top = 16.dp).fillMaxWidth(), start = true, maxHeight = 92.dp)
         if (spot.description == null && r > 0f) {
             // No description: what WalkThor knows instead (soft bars hold their place until it's looked up).
             val details = spot.details
@@ -1567,11 +1568,12 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
             modifier = Modifier.padding(top = 14.dp),
         )
         // Played, and the last time, as large thin numbers.
-        val stats = listOfNotNull(spot.playTime?.let { it to "PLAYED" }, spot.lastPlayed?.let { it to "LAST PLAYED" }, spot.guide?.let { "Ready" to "GUIDE" })
-        if (stats.isNotEmpty()) Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+        // (Once rested, the recent sessions say when you last played.)
+        val stats = listOfNotNull(spot.playTime?.let { it to "PLAYED" }, spot.lastPlayed?.takeIf { r <= 0f }?.let { it to "LAST PLAYED" })
+        if (stats.isNotEmpty()) Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             stats.forEach { (big, small) ->
                 Column {
-                    Text(big, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Light, maxLines = 1)
+                    Text(big, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Light, maxLines = 1)
                     Text(small, color = Color.White.copy(alpha = 0.4f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
                 }
             }

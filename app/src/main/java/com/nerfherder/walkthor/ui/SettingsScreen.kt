@@ -115,7 +115,7 @@ fun SettingsFrame(
     Column(
         Modifier
             .fillMaxSize()
-            .background(BookColors.Ink)
+            .background(Color(0xFF08080A))
             // Taps on empty space shouldn't fall through to the shelf underneath. (Not a place
             // the controller can land: moving right from Settings' rail landed on this whole
             // page, so the D-pad seemed not to go into the settings.)
@@ -158,29 +158,25 @@ fun SettingsFrame(
     }
 }
 
-/** A titled card of settings rows. */
+/** A group of settings rows under a small heading in your accent (no box round them). */
 @Composable
 fun SettingsGroup(title: String?, content: @Composable ColumnScope.() -> Unit) {
     if (title != null) {
-        Text(title.uppercase(), style = EyebrowStyle, modifier = Modifier.padding(start = 2.dp, bottom = 7.dp))
-    }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSettingsGroup provides title) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(11.dp))
-                .background(BookColors.Surface)
-                .border(1.dp, BookColors.Hairline, RoundedCornerShape(11.dp)),
-            content = content,
+        Text(
+            title.uppercase(), color = frontAccent(), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp,
+            modifier = Modifier.padding(start = 14.dp, bottom = 4.dp),
         )
     }
-    Spacer(Modifier.height(13.dp))
+    androidx.compose.runtime.CompositionLocalProvider(LocalSettingsGroup provides title) {
+        Column(Modifier.fillMaxWidth(), content = content)
+    }
+    Spacer(Modifier.height(20.dp))
 }
 
 /** A short note under a group (what a section needs before its settings appear). */
 @Composable
 fun SettingsNote(text: String) {
-    Text(text, color = BookColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(start = 2.dp, bottom = 13.dp))
+    Text(text, color = Color.White.copy(alpha = 0.42f), fontSize = 12.sp, fontWeight = FontWeight.Light, lineHeight = 17.sp, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 16.dp))
 }
 
 /**
@@ -201,7 +197,7 @@ fun SettingRow(
     wideButtons: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    if (divider) HorizontalDivider(color = BookColors.Hairline.copy(alpha = 0.6f))
+    if (divider) HorizontalDivider(color = Color.White.copy(alpha = 0.06f), modifier = Modifier.padding(horizontal = 14.dp))
     // The top screen explains whichever row you touch or move to.
     val section = LocalSettingsSection.current
     val group = LocalSettingsGroup.current
@@ -242,8 +238,9 @@ fun SettingRow(
                 focused = it.hasFocus
                 if (it.hasFocus) SettingsTop.pick(latest.value)
             }
-            // Where the controller is.
-            .border(2.dp, if (focused || flash) ring else Color.Transparent, RoundedCornerShape(10.dp))
+            // Where the controller is: softly lit (and found with Search: your accent, for a moment).
+            .background(if (focused) Color.White.copy(alpha = 0.07f) else Color.Transparent, RoundedCornerShape(12.dp))
+            .border(1.dp, if (flash) ring else Color.Transparent, RoundedCornerShape(12.dp))
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -257,9 +254,12 @@ fun SettingRow(
         Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = BookColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        title, fontSize = 15.sp, fontWeight = if (focused) FontWeight.Normal else FontWeight.Light,
+                        color = if (focused) Color.White else Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
                     if (subtitle != null) {
-                        Text(subtitle, fontSize = 11.sp, color = BookColors.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                        Text(subtitle, fontSize = 11.sp, fontWeight = FontWeight.Light, color = Color.White.copy(alpha = 0.42f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
                 if (buttons != null && !stack) {
@@ -293,7 +293,7 @@ fun SettingSwitch(title: String, subtitle: String? = null, checked: Boolean, div
             onCheckedChange = null,
             modifier = Modifier.scale(0.8f),
             colors = SwitchDefaults.colors(
-                checkedTrackColor = BookColors.Text,
+                checkedTrackColor = frontAccent(),
                 checkedThumbColor = Color.Black,
                 checkedBorderColor = Color.Transparent,
                 uncheckedTrackColor = BookColors.Hairline,
@@ -324,12 +324,12 @@ fun PillButton(text: String, quiet: Boolean = false, modifier: Modifier = Modifi
     Text(
         text,
         fontSize = 12.sp,
-        fontWeight = FontWeight.Medium,
-        color = if (quiet) BookColors.TextMuted else BookColors.Text,
+        fontWeight = if (quiet) FontWeight.Light else FontWeight.Normal,
+        color = if (quiet) Color.White.copy(alpha = 0.5f) else Color.White,
         maxLines = 1,
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(if (quiet) Color.Transparent else BookColors.SurfaceHigh)
+            .border(1.dp, if (quiet) Color.Transparent else Color.White.copy(alpha = 0.45f), RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 6.dp),
     )
