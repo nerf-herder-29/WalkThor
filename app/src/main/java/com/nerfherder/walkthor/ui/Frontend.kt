@@ -1468,10 +1468,10 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
     Box(Modifier.fillMaxSize().background(Color(0xFF0C0B0E))) {
         if (spot == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("WalkThor", color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 40.sp)
+                Text("WalkThor", color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.ExtraLight, fontSize = 52.sp, letterSpacing = (-1).sp)
                 Text(
-                    "Your games are on the bottom screen",
-                    color = BookColors.TextMuted, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp),
+                    "YOUR GAMES ARE ON THE BOTTOM SCREEN",
+                    color = Color.White.copy(alpha = 0.45f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 10.dp),
                 )
             }
             return@Box

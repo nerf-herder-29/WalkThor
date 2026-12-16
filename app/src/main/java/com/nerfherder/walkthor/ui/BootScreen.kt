@@ -119,7 +119,7 @@ fun BootScreen(
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = 1f - exit.value }
-            .background(BookColors.Ink)
+            .background(Color(0xFF08080A))
             .pointerInput(Unit) { detectTapGestures { onSkip() } },
     ) {
         if (picture != null) {
@@ -169,45 +169,46 @@ fun BootScreen(
                 label = "bootStatus",
             ) { p ->
                 if (p == null) Column {
+                    // The wordmark in large thin type, as the new look's headings are.
                     Text(
                         "WalkThor",
-                        color = BookColors.Text,
+                        color = Color.White,
                         fontFamily = DisplayFont,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = if (short) 40.sp else 56.sp,
+                        fontWeight = FontWeight.ExtraLight,
+                        fontSize = if (short) 46.sp else 64.sp,
                         letterSpacing = (-1.5).sp,
-                        lineHeight = if (short) 42.sp else 58.sp,
+                        lineHeight = if (short) 48.sp else 66.sp,
                     )
                     if (status == BootStatus.Checking) {
                         Spacer(Modifier.height(if (short) 10.dp else 16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier
-                                    .size(8.dp)
+                                    .size(6.dp)
                                     .graphicsLayer { alpha = pulse }
-                                    .background(Color(0xFFF5F5FA), CircleShape)
+                                    .background(frontAccent(), CircleShape)
                             )
-                            Spacer(Modifier.width(12.dp))
-                            Text("Checking what's playing", color = BookColors.TextMuted, fontSize = 15.sp)
+                            Spacer(Modifier.width(10.dp))
+                            Text("CHECKING WHAT’S PLAYING", color = Color.White.copy(alpha = 0.45f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                         }
                     }
                 } else Column {
                     val sub = listOfNotNull("Now playing", p.player?.let(::emulatorName), if (p.guide == null) "No guide yet" else null)
-                    Text(sub.joinToString("  ·  "), color = BookColors.TextMuted, fontSize = 15.sp)
+                    // Small capitals in your accent, then the game's name in bold (as on the top screen).
+                    Text(sub.joinToString(" · ").uppercase(), color = frontAccent(), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         displayTitle(p.title), // always the game, never the guide
-                        color = BookColors.Text,
+                        color = Color.White,
                         fontFamily = DisplayFont,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = if (short) 30.sp else 46.sp,
                         letterSpacing = (-1).sp,
                         lineHeight = if (short) 34.sp else 50.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(if (short) 12.dp else 20.dp))
-                    Box(Modifier.width(28.dp).height(3.dp).background(Color(0xFFF5F5FA), RoundedCornerShape(2.dp)))
+
                 }
             }
         }

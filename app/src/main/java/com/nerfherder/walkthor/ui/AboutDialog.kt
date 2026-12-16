@@ -188,7 +188,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
         ) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 Text("About", style = EyebrowStyle)
-                Text("WalkThor", fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, color = BookColors.Text)
+                Text("WalkThor", fontFamily = DisplayFont, fontWeight = FontWeight.ExtraLight, fontSize = 30.sp, letterSpacing = (-0.5).sp, color = Color.White)
                 Text("Version $version · MIT License · © 2026 nerf-herder-29", color = BookColors.TextMuted, fontSize = 12.sp)
 
                 Section("Privacy")
