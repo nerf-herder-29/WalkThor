@@ -275,11 +275,8 @@ fun ScreenChoice(
                             )
                         }
                     }
+                    // (No corner brackets round it now, as there are none round a game's disc or cartridge.)
                     drawContent()
-                    cornerBrackets(
-                        androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), accent, if (round) 0f else 5.dp.toPx(),
-                        (corner + 6.dp).toPx(), round = round,
-                    )
                 }
                 Box(Modifier.onGloballyPositioned { placed[0] = it }) {
                 when (layout) {
