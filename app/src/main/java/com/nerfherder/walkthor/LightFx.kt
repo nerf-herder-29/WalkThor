@@ -32,6 +32,7 @@ object LightFx {
     private const val PREFS = "light_fx"
     private const val AMBER = 0xFFFF9000.toInt()
     private const val GREEN = 0xFF00FF00.toInt()
+    private const val LAUNCH_MS = 1_800L
 
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun isOn(c: Context, e: Effect) = prefs(c).getBoolean(e.key, true)
@@ -181,7 +182,9 @@ object LightFx {
 
         // Browsing: the system's colour, eased in from the last one.
         val b = browse
-        if (isOn(c, Effect.BROWSE) && !inGame && b != null) {
+        val launching = launch != null && isOn(c, Effect.LAUNCH)
+        if (launching) Unit
+        else if (isOn(c, Effect.BROWSE) && !inGame && b != null) {
             val k = ((t - browseAt) / 220f).coerceIn(0f, 1f)
             color = mix(browseFrom ?: base, b, k)
             if (k < 1f) { moving = true; quick = true }
@@ -234,18 +237,15 @@ object LightFx {
             } else if (s > 900) notify = null
         }
 
-        // A game starting: up to bright in its colour, then back.
+        // A game starting: from the system's colour, a slow fade to yours (at your brightness).
         launch?.let { (lc, at) ->
             val s = t - at
-            if (isOn(c, Effect.LAUNCH) && s in 0..1_500) {
-                val pc = if (lc != 0) lc else base
-                when {
-                    s < 160 -> { lvl = lerp(lvl, peak, s / 160f); color = mix(color, pc, s / 160f) }
-                    s < 500 -> { lvl = peak; color = pc }
-                    else -> { val k = ease((s - 500) / 1_000f); lvl = lerp(peak, lvl, k); color = mix(pc, color, k) }
-                }
+            if (isOn(c, Effect.LAUNCH) && s in 0..LAUNCH_MS) {
+                val from = if (lc != 0) lc else color
+                color = mix(from, base, ease(s.toFloat() / LAUNCH_MS))
+                lvl = level
                 moving = true; quick = true; any = true
-            } else if (s > 1_500) launch = null
+            } else if (s > LAUNCH_MS) launch = null
         }
 
         // Close all: the lights drain with the countdown (and stay dark while closing).
@@ -271,16 +271,22 @@ object LightFx {
     }
 
     /**
-     * A colour as the lights should show it: full strength (the lights mix everything toward pink
-     * and white otherwise), or null for greys, which have no colour of their own to show.
+     * A colour as the lights should show it, or null for greys (no colour of their own to show).
+     * The lights' LEDs make any trace of a second or third colour show strongly (Nintendo's red,
+     * with a little blue in it, glows pink), so the colour is made pure: its weakest channel off,
+     * its strongest full, and the one between turned down the way WalkThor's own light colours
+     * are (screen yellow #FFC21A is #FF9000 on the lights), with tiny traces dropped.
      */
     fun forLights(color: Int): Int? {
         if (color == 0) return null
         val hsv = FloatArray(3)
         android.graphics.Color.colorToHSV(color, hsv)
         if (hsv[1] < 0.25f) return null
-        hsv[1] = maxOf(hsv[1], 0.85f)
-        hsv[2] = 1f
-        return android.graphics.Color.HSVToColor(hsv)
+        val pure = android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], 1f, 1f))
+        fun ch(v: Int): Int {
+            val k = Math.pow(v / 255.0, 1.8)
+            return if (k < 0.06) 0 else Math.round(k * 255).toInt()
+        }
+        return (0xFF shl 24) or (ch((pure shr 16) and 0xFF) shl 16) or (ch((pure shr 8) and 0xFF) shl 8) or ch(pure and 0xFF)
     }
 }
