@@ -760,7 +760,7 @@ internal fun AppMenu(
             GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "App info", "Android\u2019s page for it: storage, permissions, notifications", action = onInfo),
         ),
         onClose = onDismiss,
-        picture = {
+        ownPicture = {
             Box(Modifier.size(150.dp).shadow(24.dp, RoundedCornerShape(34.dp)).clip(RoundedCornerShape(34.dp)), contentAlignment = Alignment.Center) {
                 if (app.icon != null) Image(app.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
             }

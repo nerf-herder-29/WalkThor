@@ -75,7 +75,7 @@ class GameMenuItem(
 /**
  * A game's own page (X, or a long press): its art faded in behind, its cover and name on the
  * left, and what you can do with it as a list on the right. Up and down move, A picks, B closes.
- * An app's page is the same, with its icon ([picture]) in place of the cover.
+ * An app's page is the same, with its icon ([ownPicture]) in place of the cover.
  */
 @Composable
 fun GameMenuPage(
@@ -87,7 +87,7 @@ fun GameMenuPage(
     items: List<GameMenuItem>,
     onClose: () -> Unit,
     /** In place of the game's cover in its layout's shape (an app's icon, say). */
-    picture: (@Composable () -> Unit)? = null,
+    ownPicture: (@Composable () -> Unit)? = null,
 ) {
     val accent = frontAccent()
     val first = remember { FocusRequester() }
@@ -134,7 +134,7 @@ fun GameMenuPage(
                 }
                 // Shaped as the games screen shows it: a bubble, a cover, a square…
                 val layout by GamesLayout.current.collectAsState()
-                if (picture != null) picture() else when (layout) {
+                if (ownPicture != null) ownPicture() else when (layout) {
                     // (No ring: the picture alone, with a soft shadow, as on the games screen.)
                     GamesLayout.BUBBLES, GamesLayout.WHEEL -> Box(
                         Modifier.size(170.dp).shadow(24.dp, CircleShape).clip(CircleShape),
