@@ -75,7 +75,7 @@ class GameMenuItem(
 /**
  * A game's own page (X, or a long press): its art faded in behind, its cover and name on the
  * left, and what you can do with it as a list on the right. Up and down move, A picks, B closes.
- * An app's page is the same, with its icon ([ownPicture]) in place of the cover.
+ * An app's page is the same, with its icon ([innerPicture]) in place of the cover, in the same shape.
  */
 @Composable
 fun GameMenuPage(
@@ -86,8 +86,8 @@ fun GameMenuPage(
     hero: Uri?,
     items: List<GameMenuItem>,
     onClose: () -> Unit,
-    /** In place of the game's cover in its layout's shape (an app's icon, say). */
-    ownPicture: (@Composable () -> Unit)? = null,
+    /** In place of the cover, in the same shape as your games and apps (an app's icon, say). */
+    innerPicture: (@Composable () -> Unit)? = null,
 ) {
     val accent = frontAccent()
     val first = remember { FocusRequester() }
@@ -126,7 +126,8 @@ fun GameMenuPage(
             Column(Modifier.width(210.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
                 val picture: @Composable () -> Unit = {
                     Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22))) {
-                        if (cover != null) AsyncImage(
+                        if (innerPicture != null) innerPicture()
+                        else if (cover != null) AsyncImage(
                             model = coil.request.ImageRequest.Builder(LocalContext.current).data(cover).build(),
                             contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
                         ) else BubbleStandIn("", systemColor) // (its name is just below)
@@ -134,7 +135,7 @@ fun GameMenuPage(
                 }
                 // Shaped as the games screen shows it: a bubble, a cover, a square…
                 val layout by GamesLayout.current.collectAsState()
-                if (ownPicture != null) ownPicture() else when (layout) {
+                when (layout) {
                     // (No ring: the picture alone, with a soft shadow, as on the games screen.)
                     GamesLayout.BUBBLES, GamesLayout.WHEEL -> Box(
                         Modifier.size(170.dp).shadow(24.dp, CircleShape).clip(CircleShape),

@@ -366,10 +366,22 @@ fun AppsScreen(
             else -> {
                 // As a game does: its icon falls off the top screen and lands here to wait for up or down
                 // (when the top screen is showing it).
-                dropping = AppsTop.active.value && Frontend.topVisible && AppsTop.current.value?.packageName == app.packageName
+                // A tap on one you weren't on: the top screen shows it straight away, so it can fall
+                // from there too (before, it only fell when it was already the one you were on).
+                val switched = AppsTop.current.value?.packageName != app.packageName
+                if (switched) AppsTop.current.value = app
+                dropping = AppsTop.active.value && Frontend.topVisible
                 if (dropping) {
-                    AppDrop.set(app.packageName, AppDrop.Stage.FALL)
                     choiceScope.launch {
+                        // (Shown up there first, if it's only just been picked; the choice down here
+                        // waits with it, so it still lands as it leaves the top screen.)
+                        if (switched) {
+                            kotlinx.coroutines.delay(260)
+                            if (whereFor != null || menuFor != null) return@launch
+                            whereFor = app
+                        }
+                        if (whereFor != app) return@launch
+                        AppDrop.set(app.packageName, AppDrop.Stage.FALL)
                         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_SLIDE)
                         kotlinx.coroutines.delay(300)
                         if (whereFor != app) return@launch
@@ -378,8 +390,8 @@ fun AppsScreen(
                         if (whereFor != app) return@launch
                         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_LAND_DISC)
                     }
-                }
-                whereFor = app
+                    if (!switched) whereFor = app
+                } else whereFor = app
             }
         }
     }
@@ -637,7 +649,15 @@ fun AppsScreen(
 
     // Which screen: up (stick or D-pad) for the top one, down for this one; or tap a half.
     whereFor?.let { app -> ScreenChoice(app, choice, pick = { top, always -> chosen(app, top, always) }, cancel = { cancelChoice() }, dropIn = dropping) }
-    menuFor?.let { app ->
+    // Its page: fading in and out, as a game's does (not popping).
+    var menuShown by remember { mutableStateOf<InstalledApp?>(null) }
+    if (menuFor != null) menuShown = menuFor
+    androidx.compose.animation.AnimatedVisibility(
+        visible = menuFor != null,
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(240)) +
+            androidx.compose.animation.scaleIn(androidx.compose.animation.core.tween(240), initialScale = 0.97f),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)),
+    ) { menuShown?.let { app ->
         val isPinned = app.packageName in pinnedIds
         AppMenu(
             app = app,
@@ -648,7 +668,7 @@ fun AppsScreen(
             onTogglePin = { menuFor = null; AppCatalog.setPinned(context, app.packageName, !isPinned) },
             onInfo = { menuFor = null; AppCatalog.openInfo(context, app.packageName) },
         )
-    }
+    } }
 }
 
 @Composable
@@ -746,7 +766,7 @@ internal fun AppMenu(
     GameMenuPage(
         title = app.label,
         systemName = if (pinned) "Android · in your dock" else "Android",
-        systemColor = Color(0xFF3DDC84),
+        systemColor = SystemColors.ANDROID,
         cover = null, hero = null,
         items = listOf(
             GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Open on this screen", action = onOpenHere),
@@ -760,11 +780,8 @@ internal fun AppMenu(
             GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "App info", "Android\u2019s page for it: storage, permissions, notifications", action = onInfo),
         ),
         onClose = onDismiss,
-        ownPicture = {
-            Box(Modifier.size(150.dp).shadow(24.dp, RoundedCornerShape(34.dp)).clip(RoundedCornerShape(34.dp)), contentAlignment = Alignment.Center) {
-                if (app.icon != null) Image(app.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
-            }
-        },
+        // In the shape your apps are in (a bubble, a cover, a square…), as on the games' page.
+        innerPicture = { AppFill(app) },
     )
 }
 

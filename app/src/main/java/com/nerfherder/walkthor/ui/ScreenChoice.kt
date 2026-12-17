@@ -128,7 +128,14 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
         app.label, SystemColors.ANDROID, state, pick, cancel, dropIn = dropIn,
         here = { r, round -> displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, r, round) } },
     ) {
-        // Filling its shape, as on the Apps screen: a layered icon edge to edge, an older one scaled up to fill.
+        AppFill(app)
+    }
+}
+
+/** An app filling its shape, as on the Apps screen: a layered icon edge to edge, an older one scaled up to fill. */
+@Composable
+internal fun AppFill(app: InstalledApp) {
+    run {
         val full = app.full
         if (full != null) {
             androidx.compose.foundation.Image(
