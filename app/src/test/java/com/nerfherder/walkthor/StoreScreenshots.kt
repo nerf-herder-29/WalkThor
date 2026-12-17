@@ -1070,6 +1070,7 @@ class StoreScreenshots {
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun appsTop() {
+        com.nerfherder.walkthor.ui.AppsTop.position.value = 7
         content { com.nerfherder.walkthor.ui.AppsExplainer(fakeApps().first(), 24) }
         settle()
         shot("50-apps-top")
@@ -1651,6 +1652,8 @@ class StoreScreenshots {
                     rom = rom, system = "Nintendo GameCube", hero = null, cover = null,
                     description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out.",
                     lastPlayed = "yesterday", playTime = "12 h 40 m", guide = "Lanterns of Emberfall - Complete Walkthrough", favorite = false,
+                    info = com.nerfherder.walkthor.data.GameInfo.Info(null, "2003", "Lantern Works", "Adventure", "1"),
+                    position = 7, total = 15,
                 ),
             )
         }

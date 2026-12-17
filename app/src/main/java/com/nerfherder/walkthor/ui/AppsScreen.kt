@@ -397,7 +397,10 @@ fun AppsScreen(
             }
             var selectedPkg by remember { mutableStateOf<String?>(null) }
             val selected = list.indexOfFirst { it.packageName == selectedPkg }.takeIf { it >= 0 } ?: 0
-            LaunchedEffect(selected, list) { AppsTop.current.value = list.getOrNull(selected) }
+            LaunchedEffect(selected, list) {
+                AppsTop.current.value = list.getOrNull(selected)
+                AppsTop.position.value = if (list.isEmpty()) 0 else selected + 1
+            }
             // The stick lights go Android green while you're on your apps (awake, in front).
             val fxAwake by rememberScreenAwake()
             val fxLife = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle

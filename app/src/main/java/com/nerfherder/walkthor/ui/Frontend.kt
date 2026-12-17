@@ -136,6 +136,9 @@ data class Spotlight(
     val folderGames: List<Rom> = emptyList(),
     /** Its games' own top screens, shown one after another while you rest on the folder. */
     val folderSpots: List<Spotlight> = emptyList(),
+    /** Where it is in what's shown (1 up), and how many: the big number at the bottom left. 0: none. */
+    val position: Int = 0,
+    val total: Int = 0,
 )
 
 object Frontend {
@@ -647,7 +650,7 @@ fun FrontendScreen(
         favorite = GamePlays.isFavorite(context, rom),
         details = details,
     )
-    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, folders) {
+    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, folders, selected, shown.size) {
         val rom = current ?: run { Frontend.spotlight.value = null; return@LaunchedEffect }
         // A folder: up top, its name, how many games and how long you've played them, over its
         // first game's art.
@@ -671,6 +674,7 @@ fun FrontendScreen(
                 guide = null, favorite = false, details = null,
                 // Up top, its games' own top screens, one after another.
                 folder = f, folderGames = inside, folderSpots = inside.map { spotFor(it) },
+                position = selected + 1, total = shown.size,
             )
             return@LaunchedEffect
         }
@@ -678,6 +682,7 @@ fun FrontendScreen(
         if (Frontend.spotlight.value?.rom?.id != rom.id && Frontend.spotlight.value != null) kotlinx.coroutines.delay(140)
         // Kept while it's the same game (no flicker while they're looked up again).
         Frontend.spotlight.value = spotFor(rom, Frontend.spotlight.value?.takeIf { it.rom.id == rom.id }?.details)
+            .copy(position = selected + 1, total = shown.size)
         // No description: its details take the space (looked up off the main thread).
         val spot = Frontend.spotlight.value
         if (spot != null && spot.rom.id == rom.id && spot.description == null) {
@@ -1540,6 +1545,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         // Each screen's brightness, top right (as the time and battery are top left).
         if (!inFolder) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (r > 0f) RestedDetails(spot, media, r) { clock.floatValue }
+        ColumnRule()
+        PlaceNumber(spot.position, spot.total)
         GameColumn(spot, r, Modifier.align(Alignment.TopEnd))
         Row(
             Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp),
@@ -1556,7 +1563,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
 /**
  * The game, on the right of the top screen: its system in small capitals in your accent, its name
  * thin with its last word bold, its description, then how long you've played it and when you last did. After
- * resting on it ([r]), what else WalkThor knows and your recent sessions.
+ * resting on it ([r]), what else WalkThor knows and your recent sessions. Its year, genre, players
+ * and developer in small boxes at the end.
  */
 @Composable
 private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier) {
@@ -1568,7 +1576,8 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
             .fillMaxWidth(0.36f),
     ) {
         val info = spot.info
-        val eyebrow = listOfNotNull(spot.system, info?.year).joinToString(" · ").uppercase()
+        // (The year's in the boxes below.)
+        val eyebrow = spot.system.uppercase()
         Text(eyebrow, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val long = spot.rom.title.length > 18
         Text(
@@ -1591,12 +1600,6 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
                 if (details != null) GameDetailRows(details, Modifier.graphicsLayer { alpha = shown })
             }
         }
-        val chips = listOfNotNull(info?.developer, info?.genre, info?.players)
-        if (chips.isNotEmpty()) Text(
-            chips.joinToString(" · ").uppercase(), color = Color.White.copy(alpha = 0.4f), fontSize = 9.sp,
-            fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 14.dp),
-        )
         // Played, and the last time, as large thin numbers.
         // (Once rested, the recent sessions say when you last played.)
         val stats = listOfNotNull(spot.playTime?.let { it to "PLAYED" }, spot.lastPlayed?.takeIf { r <= 0f }?.let { it to "LAST PLAYED" })
@@ -1610,6 +1613,16 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
         }
         // This game's own last few sessions, once you've rested on it.
         if (r > 0f) RecentSessions(spot.rom.id, Modifier.padding(top = 16.dp).graphicsLayer { alpha = r })
+        // What ScreenScraper knows, in small boxes.
+        FactBoxes(
+            listOfNotNull(
+                info?.year?.let { "YEAR" to it },
+                info?.genre?.let { "GENRE" to it },
+                info?.players?.let { "PLAYERS" to it },
+                info?.developer?.let { "DEVELOPER" to it },
+            ),
+            Modifier.padding(top = 16.dp),
+        )
     }
 }
 

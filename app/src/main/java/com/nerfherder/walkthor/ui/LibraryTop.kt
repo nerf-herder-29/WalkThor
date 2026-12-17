@@ -175,6 +175,8 @@ object AppsTop {
     /** Whether the Apps screen is up (from your games, with no game running). */
     val active = MutableStateFlow(false)
     val current = MutableStateFlow<InstalledApp?>(null)
+    /** Where it is in your apps (1 up; 0: unknown), for the big number at the bottom left. */
+    val position = MutableStateFlow(0)
 }
 
 /**
@@ -185,6 +187,7 @@ object AppsTop {
 fun AppsExplainer(app: InstalledApp?, count: Int) {
     val context = LocalContext.current
     val pinnedIds by AppCatalog.pinned.collectAsState()
+    val appPosition by AppsTop.position.collectAsState()
     val displayId = remember { runCatching { (context as? android.app.Activity)?.display?.displayId }.getOrNull() }
     // Opening it: its icon falls off this screen to the bottom one, and may come back up (see AppDrop).
     val drop by AppDrop.now.collectAsState()
@@ -233,20 +236,17 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             val kind = ai?.category?.takeIf { it >= 0 }?.let { c ->
                 runCatching { android.content.pm.ApplicationInfo.getCategoryTitle(context, c)?.toString() }.getOrNull()
             }
-            val line = listOfNotNull(
-                info?.versionName?.takeIf { it.isNotBlank() && it.length < 24 }?.let { "Version $it" },
-                info?.lastUpdateTime?.takeIf { it > 0 }?.let {
-                    "updated " + android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS)
-                        .toString().replaceFirstChar { c -> c.lowercase() }
-                },
-            ).joinToString(" · ")
+            val version = info?.versionName?.takeIf { it.isNotBlank() && it.length < 24 }
+            val updated = info?.lastUpdateTime?.takeIf { it > 0 }?.let {
+                android.text.format.DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), android.text.format.DateUtils.DAY_IN_MILLIS).toString()
+            }
             val size = runCatching {
                 val files = listOfNotNull(ai?.sourceDir) + (ai?.splitSourceDirs?.toList() ?: emptyList())
                 files.sumOf { java.io.File(it).length() }
             }.getOrNull()?.takeIf { it > 0 }?.let { b ->
                 if (b >= 1_000_000_000L) "%.1f GB".format(b / 1e9) else "${(b / 1_000_000L).coerceAtLeast(1)} MB"
             }
-            Triple(kind, line, size)
+            AppFacts(kind, version, updated, size)
         }
         Box(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
@@ -258,15 +258,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 Box(
                     Modifier.fillMaxHeight().fillMaxWidth(0.66f).background(
                         Brush.linearGradient(listOf(tint.copy(alpha = 0.75f), androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.72f), Color(0xFF08080A)), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset.Infinite),
-                    ).drawBehind {
-                        // A faint grain of diagonal lines across it.
-                        val step = 20.dp.toPx()
-                        var x = -size.height
-                        while (x < size.width) {
-                            drawLine(Color.White.copy(alpha = 0.035f), androidx.compose.ui.geometry.Offset(x, size.height), androidx.compose.ui.geometry.Offset(x + size.height * 0.58f, 0f), 1.dp.toPx())
-                            x += step
-                        }
-                    },
+                    ),
                 )
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xEB08080A), 0.72f to Color(0xFF08080A))))
                 // The icon, large, on the left, with its reflection on the floor below.
@@ -315,7 +307,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                     }
                 }
                 // On the right, as for a game: kind, name, version, then a few numbers.
-                val (kind, line, bytes) = facts ?: Triple(null, "", null)
+                val kind = facts?.kind
                 val accent = frontAccent()
                 Column(
                     Modifier.align(Alignment.TopEnd).padding(top = 96.dp, end = 55.dp, bottom = 88.dp).fillMaxWidth(0.36f)
@@ -330,14 +322,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         fontSize = if (app.label.length > 18) 36.sp else 46.sp, lineHeight = if (app.label.length > 18) 39.sp else 49.sp,
                         maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
                     )
-                    if (line.isNotBlank()) Text(
-                        line, color = Color.White.copy(alpha = 0.72f), fontSize = 15.sp, lineHeight = 23.sp, fontWeight = FontWeight.Light,
-                        modifier = Modifier.padding(top = 16.dp),
-                    )
                     val where by AppsWhere.choice.collectAsState()
                     val stats = listOfNotNull(
                         when (where) { AppsWhere.TOP -> "Top"; AppsWhere.BOTTOM -> "Bottom"; else -> "Ask" } to "OPENS ON",
-                        bytes?.let { it to "SIZE" },
                         (if (app.packageName in pinnedIds) "Pinned" else "Not pinned") to "DOCK",
                     )
                     Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -348,7 +335,18 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                             }
                         }
                     }
+                    // Its version, last update and size, in small boxes (as a game's facts).
+                    FactBoxes(
+                        listOfNotNull(
+                            facts?.version?.let { "VERSION" to it },
+                            facts?.updated?.let { "UPDATED" to it },
+                            facts?.size?.let { "SIZE" to it },
+                        ),
+                        Modifier.padding(top = 20.dp),
+                    )
                 }
+                ColumnRule()
+                PlaceNumber(appPosition, count, Modifier.graphicsLayer { alpha = ghost(app.packageName) })
             }
         }
         }
@@ -362,6 +360,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         ) { Hint("A", "Open"); Hint("X", "Options") }
     }
 }
+
+/** What's known about an app for its top screen. */
+private data class AppFacts(val kind: String?, val version: String?, val updated: String?, val size: String?)
 
 /** An app's icon filling its rounded square (an older icon as it is), for its top screen. */
 @Composable
