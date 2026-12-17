@@ -445,7 +445,7 @@ fun AppsScreen(
                 val keys = setOf(
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_UP,
                     android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                    android.view.KeyEvent.KEYCODE_ENTER,
+                    android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_BUTTON_X,
                 ) + (if (onSettings != null) setOf(android.view.KeyEvent.KEYCODE_BUTTON_START) else emptySet())
                 if (k.action != android.view.KeyEvent.ACTION_DOWN) return k.keyCode in keys
                 when (k.keyCode) {
@@ -460,6 +460,11 @@ fun AppsScreen(
                             openOrAsk(list.getOrNull(selected))
                         }
                     android.view.KeyEvent.KEYCODE_BUTTON_START -> if (k.repeatCount == 0) onSettings?.invoke() ?: return false
+                    // X: the app's options (as holding it does), which the top screen's hint promises.
+                    android.view.KeyEvent.KEYCODE_BUTTON_X -> if (k.repeatCount == 0) list.getOrNull(selected)?.let {
+                        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+                        menuFor = it
+                    }
                     else -> return false
                 }
                 return true
