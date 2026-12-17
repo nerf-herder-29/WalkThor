@@ -71,10 +71,11 @@ internal fun FactBoxes(facts: List<Pair<String, String>>, modifier: Modifier = M
             Column(
                 (if (i == facts.lastIndex) Modifier.weight(1f, fill = false) else Modifier)
                     .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(5.dp))
-                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
-                Text(label, color = Color.White.copy(alpha = 0.4f), fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, maxLines = 1)
-                Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+                // Kept short, so the description above keeps its lines.
+                Text(label, color = Color.White.copy(alpha = 0.4f), fontSize = 7.sp, lineHeight = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, maxLines = 1)
+                Text(value, color = Color.White, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
             }
         }
     }

@@ -1621,7 +1621,7 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
                 info?.players?.let { "PLAYERS" to it },
                 info?.developer?.let { "DEVELOPER" to it },
             ),
-            Modifier.padding(top = 16.dp),
+            Modifier.padding(top = 12.dp),
         )
     }
 }
