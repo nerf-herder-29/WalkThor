@@ -1476,6 +1476,16 @@ class StoreScreenshots {
     }
 
     @Test
+    @Config(qualifiers = "w620dp-h540dp-land-xhdpi")
+    fun appMenu() {
+        content {
+            com.nerfherder.walkthor.ui.AppMenu(fakeApps().first(), pinned = true, onDismiss = {}, onOpenHere = {}, onOpenTop = {}, onTogglePin = {}, onInfo = {})
+        }
+        settle()
+        shot("check-app-menu")
+    }
+
+    @Test
     fun gameMenuShelf() {
         com.nerfherder.walkthor.ui.GamesLayout.set(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.nerfherder.walkthor.ui.GamesLayout.SHELF)
         content {

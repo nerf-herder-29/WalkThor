@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
@@ -724,8 +725,12 @@ internal fun AppIcon(app: InstalledApp, compact: Boolean, onOpen: () -> Unit, on
     }
 }
 
+/**
+ * An app's page (X, or holding it): the same page as a game's, with its icon on the left over
+ * "Android" and its name, and what you can do with it as a list on the right.
+ */
 @Composable
-private fun AppMenu(
+internal fun AppMenu(
     app: InstalledApp,
     pinned: Boolean,
     onDismiss: () -> Unit,
@@ -734,44 +739,31 @@ private fun AppMenu(
     onTogglePin: () -> Unit,
     onInfo: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .width(300.dp)
-                .background(Color(0xFF0B0B0D), RoundedCornerShape(18.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (app.icon != null) Image(app.icon, contentDescription = null, modifier = Modifier.size(44.dp))
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(app.label, color = BookColors.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (pinned) Text("Pinned", style = EyebrowStyle)
-                }
+    GameMenuPage(
+        title = app.label,
+        systemName = if (pinned) "Android · in your dock" else "Android",
+        systemColor = Color(0xFF3DDC84),
+        cover = null, hero = null,
+        items = listOf(
+            GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Open on this screen", action = onOpenHere),
+            GameMenuItem(androidx.compose.material.icons.Icons.Filled.KeyboardArrowUp, "Open on the top screen", action = onOpenTop),
+            GameMenuItem(
+                androidx.compose.material.icons.Icons.Filled.Star,
+                if (pinned) "Take out of your dock" else "Pin to your dock",
+                if (pinned) "It stays in All apps" else "Kept at the front of your apps",
+                action = onTogglePin,
+            ),
+            GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "App info", "Android\u2019s page for it: storage, permissions, notifications", action = onInfo),
+        ),
+        onClose = onDismiss,
+        picture = {
+            Box(Modifier.size(150.dp).shadow(24.dp, RoundedCornerShape(34.dp)).clip(RoundedCornerShape(34.dp)), contentAlignment = Alignment.Center) {
+                if (app.icon != null) Image(app.icon, contentDescription = null, modifier = Modifier.fillMaxSize())
             }
-            Spacer(Modifier.height(8.dp))
-            MenuRow("Open on this screen", onOpenHere)
-            MenuRow("Open on the top screen", onOpenTop)
-            MenuRow(if (pinned) "Unpin" else "Pin", onTogglePin)
-            MenuRow("App info", onInfo, muted = true)
-        }
-    }
+        },
+    )
 }
 
-@Composable
-private fun MenuRow(text: String, onClick: () -> Unit, muted: Boolean = false) {
-    TakePadPresses()
-    Column(Modifier.fillMaxWidth().pressWithA(onClick = onClick).clickable(onClick = onClick)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.08f)))
-        Text(
-            text,
-            color = if (muted) BookColors.TextMuted else BookColors.Text,
-            fontSize = 15.sp,
-            modifier = Modifier.padding(vertical = 13.dp, horizontal = 4.dp),
-        )
-    }
-}
 
 /** Which screen the Apps tab opens apps on: asked each time, or always the same one. */
 object AppsWhere {
