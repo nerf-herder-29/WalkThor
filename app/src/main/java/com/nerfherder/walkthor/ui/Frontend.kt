@@ -1465,6 +1465,8 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     ) { s -> if (s?.folder != null) FolderSlides(s, tilt) else TopSpotlightBody(s, tilt) }
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
+    // Where you are, outside the fade between games, so it rolls from one number to the next.
+    if (spot != null && launching == null) PlaceNumber(spot.position, spot.total)
     // A game with a disc, cartridge or card: that goes in.
     val media = spot?.let { mediaFor(it.rom.look) }
     if (launching != null && spot != null) {
@@ -1546,7 +1548,6 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         if (!inFolder) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (r > 0f) RestedDetails(spot, media, r) { clock.floatValue }
         ColumnRule()
-        PlaceNumber(spot.position, spot.total)
         GameColumn(spot, r, Modifier.align(Alignment.TopEnd))
         Row(
             Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp),
@@ -1581,7 +1582,7 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
         Text(eyebrow, color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val long = spot.rom.title.length > 18
         Text(
-            thinBold(spot.rom.title),
+            thinBold(spot.rom.title, rememberBoldLanding(spot.rom.id)),
             color = Color.White, letterSpacing = (-1.2).sp,
             fontSize = if (long) 36.sp else 46.sp, lineHeight = if (long) 39.sp else 49.sp,
             maxLines = 3, overflow = TextOverflow.Ellipsis,
@@ -1777,13 +1778,19 @@ private fun riseIn(g: androidx.compose.ui.graphics.GraphicsLayerScope, t: Float,
 
 @Composable
 internal fun Hint(key: String, label: String) {
+    // Pressing the real button: the glyph dips and fills with your accent for a moment.
+    val press = rememberKeyPress(key)
+    val accent = frontAccent()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(20.dp).border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape),
+            Modifier.size(20.dp)
+                .graphicsLayer { val k = 1f - 0.14f * press; scaleX = k; scaleY = k }
+                .background(accent.copy(alpha = 0.9f * press), CircleShape)
+                .border(1.dp, androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.6f), accent, press), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                key, color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                key, color = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.8f), Color.Black, press), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                 // Centred in the circle (without the font's extra space above and below).
                 style = androidx.compose.ui.text.TextStyle(
                     platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),

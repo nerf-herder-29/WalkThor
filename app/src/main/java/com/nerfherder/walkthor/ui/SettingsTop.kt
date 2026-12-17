@@ -522,23 +522,6 @@ private fun TitleLine(text: String) {
     )
 }
 
+/** The same glyphs as the games and apps top screens (they show the press too). */
 @Composable
-private fun KeyHint(key: String, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(20.dp).border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape), contentAlignment = Alignment.Center) {
-            Text(key, color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-            style = androidx.compose.ui.text.TextStyle(
-                // Centred in the circle (without the font's extra space above and below).
-                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
-                lineHeight = 11.sp,
-                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
-                    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
-                    androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
-                ),
-            ),
-        )
-        }
-        Spacer(Modifier.width(7.dp))
-        Text(label, color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Light)
-    }
-}
+private fun KeyHint(key: String, label: String) = Hint(key, label)

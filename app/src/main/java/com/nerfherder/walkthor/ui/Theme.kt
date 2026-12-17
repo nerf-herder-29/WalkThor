@@ -353,7 +353,7 @@ fun FocusTextButton(
  * A short last word (a number, "II", "DX") takes the word before it along, so "Super **Mario 64**";
  * a one-word name is bold all through.
  */
-fun thinBold(name: String): androidx.compose.ui.text.AnnotatedString {
+fun thinBold(name: String, boldAlpha: Float = 1f): androidx.compose.ui.text.AnnotatedString {
     val words = name.trim().split(Regex("\\s+"))
     val bold = when {
         words.size < 2 -> words.size
@@ -365,6 +365,9 @@ fun thinBold(name: String): androidx.compose.ui.text.AnnotatedString {
         if (thin.isNotEmpty()) {
             pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Light)); append(thin); append(" "); pop()
         }
-        pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(words.takeLast(bold).joinToString(" ")); pop()
+        // (With a thin part before it, the bold part can land a beat later: [boldAlpha].)
+        val a = if (thin.isEmpty()) 1f else boldAlpha.coerceIn(0f, 1f)
+        pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White.copy(alpha = a)))
+        append(words.takeLast(bold).joinToString(" ")); pop()
     }
 }

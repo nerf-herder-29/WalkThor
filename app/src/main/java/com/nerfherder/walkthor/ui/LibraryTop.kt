@@ -318,7 +318,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1,
                     )
                     Text(
-                        thinBold(app.label), color = Color.White, letterSpacing = (-1.2).sp,
+                        thinBold(app.label, rememberBoldLanding(app.packageName)), color = Color.White, letterSpacing = (-1.2).sp,
                         fontSize = if (app.label.length > 18) 36.sp else 46.sp, lineHeight = if (app.label.length > 18) 39.sp else 49.sp,
                         maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
                     )
@@ -346,10 +346,11 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                     )
                 }
                 ColumnRule()
-                PlaceNumber(appPosition, count, Modifier.graphicsLayer { alpha = ghost(app.packageName) })
             }
         }
         }
+        // Outside the fade between apps, so it rolls from one number to the next.
+        if (app != null) PlaceNumber(appPosition, count, Modifier.graphicsLayer { alpha = ghost(app.packageName) })
         ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
         // Each screen's brightness, top right, as on the games screen.
         BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))

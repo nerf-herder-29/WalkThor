@@ -496,6 +496,8 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         // Joined Joy-Cons: only the joined controller counts here, not each Joy-Con as well.
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)
+        // The A / X / Y / B glyphs on the top screen show the press (see KeyPresses).
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && !GameFocus.gameRunning.value) com.nerfherder.walkthor.ui.KeyPresses.note(event.keyCode)
         if (!GameFocus.gameRunning.value && !KeyBus.readerActive) {
             // A pop-up open on this screen takes the press (when it came from the top screen, it
             // would otherwise go to the screen behind the pop-up).

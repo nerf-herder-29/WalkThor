@@ -12,17 +12,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -47,19 +49,84 @@ internal fun BoxScope.ColumnRule() {
     )
 }
 
-/** Where you are ([position] of [total]), big and thin at the bottom left; nothing when unknown. */
+/**
+ * Where you are ([position] of [total]), big and thin at the bottom left; nothing when unknown.
+ * Moving on, the number rolls like an odometer: up when you go forward, down when you go back.
+ */
 @Composable
 internal fun BoxScope.PlaceNumber(position: Int, total: Int, modifier: Modifier = Modifier) {
     if (position <= 0 || total <= 0) return
-    Text(
-        buildAnnotatedString {
-            append(position.toString().padStart(2, '0'))
-            withStyle(SpanStyle(fontSize = 18.sp, color = Color.White.copy(alpha = 0.35f), fontWeight = FontWeight.Light, letterSpacing = 0.sp)) { append(" / $total") }
-        },
-        color = Color.White.copy(alpha = 0.85f), fontFamily = DisplayFont, fontWeight = FontWeight.ExtraLight, fontSize = 44.sp,
-        letterSpacing = (-0.8).sp, maxLines = 1,
-        modifier = modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 34.dp),
-    )
+    Row(modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 34.dp)) {
+        androidx.compose.animation.AnimatedContent(
+            targetState = position,
+            transitionSpec = {
+                val up = targetState > initialState
+                val spec = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                val fade = androidx.compose.animation.core.tween<Float>(200)
+                (
+                    androidx.compose.animation.slideInVertically(spec) { h -> if (up) h else -h } + androidx.compose.animation.fadeIn(fade) togetherWith
+                        androidx.compose.animation.slideOutVertically(spec) { h -> if (up) -h else h } + androidx.compose.animation.fadeOut(fade)
+                ).using(androidx.compose.animation.SizeTransform(clip = true))
+            },
+            modifier = Modifier.alignByBaseline().clipToBounds(),
+            label = "place",
+        ) { n ->
+            Text(
+                n.toString().padStart(2, '0'),
+                color = Color.White.copy(alpha = 0.85f), fontFamily = DisplayFont, fontWeight = FontWeight.ExtraLight, fontSize = 44.sp,
+                letterSpacing = (-0.8).sp, maxLines = 1,
+            )
+        }
+        Text(
+            " / $total", color = Color.White.copy(alpha = 0.35f), fontSize = 18.sp, fontWeight = FontWeight.Light, maxLines = 1,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
+}
+
+/**
+ * The bold part of a name landing a beat after the thin part (once per [key]): 0 to 1. Straight
+ * to 1 with the top screen's movement off.
+ */
+@Composable
+internal fun rememberBoldLanding(key: Any?): Float {
+    val motion by Frontend.topMotion.collectAsState()
+    val a = remember(key) { androidx.compose.animation.core.Animatable(if (motion) 0f else 1f) }
+    LaunchedEffect(key, motion) {
+        if (!motion) { a.snapTo(1f); return@LaunchedEffect }
+        kotlinx.coroutines.delay(240)
+        a.animateTo(1f, androidx.compose.animation.core.tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    return a.value
+}
+
+/** Presses of the face buttons, for the glyphs that show them. */
+internal object KeyPresses {
+    val last = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Long>?>(null)
+    fun note(keyCode: Int) {
+        val name = when (keyCode) {
+            android.view.KeyEvent.KEYCODE_BUTTON_A -> "A"
+            android.view.KeyEvent.KEYCODE_BUTTON_B -> "B"
+            android.view.KeyEvent.KEYCODE_BUTTON_X -> "X"
+            android.view.KeyEvent.KEYCODE_BUTTON_Y -> "Y"
+            else -> return
+        }
+        last.value = name to android.os.SystemClock.uptimeMillis()
+    }
+}
+
+/** 1 the moment [key] is pressed, easing back to 0 (about a quarter of a second). */
+@Composable
+internal fun rememberKeyPress(key: String): Float {
+    val last by KeyPresses.last.collectAsState()
+    val a = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(last) {
+        val (k, at) = last ?: return@LaunchedEffect
+        if (k != key || android.os.SystemClock.uptimeMillis() - at > 400) return@LaunchedEffect
+        a.animateTo(1f, androidx.compose.animation.core.tween(70))
+        a.animateTo(0f, androidx.compose.animation.core.tween(260))
+    }
+    return a.value
 }
 
 /** Facts in small outlined boxes (label over value); the last one gives way if room runs short. */
