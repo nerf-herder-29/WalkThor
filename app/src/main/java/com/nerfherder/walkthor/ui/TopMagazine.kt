@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.animation.togetherWith
@@ -57,7 +58,10 @@ internal fun BoxScope.ColumnRule() {
 @Composable
 internal fun BoxScope.PlaceNumber(position: Int, total: Int, modifier: Modifier = Modifier) {
     if (position <= 0 || total <= 0) return
-    Row(modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 34.dp)) {
+    // Both bottoms sit a fixed distance under their own baselines (more than either's descent),
+    // so lining up their bottoms lines up their baselines, even while the number rolls (when it
+    // has no baseline of its own to line up by).
+    Row(modifier.align(Alignment.BottomStart).padding(start = 55.dp, bottom = 33.dp), verticalAlignment = Alignment.Bottom) {
         androidx.compose.animation.AnimatedContent(
             targetState = position,
             transitionSpec = {
@@ -69,18 +73,19 @@ internal fun BoxScope.PlaceNumber(position: Int, total: Int, modifier: Modifier 
                         androidx.compose.animation.slideOutVertically(spec) { h -> if (up) -h else h } + androidx.compose.animation.fadeOut(fade)
                 ).using(androidx.compose.animation.SizeTransform(clip = true))
             },
-            modifier = Modifier.alignByBaseline().clipToBounds(),
+            modifier = Modifier.clipToBounds(),
             label = "place",
         ) { n ->
             Text(
                 n.toString().padStart(2, '0'),
                 color = Color.White.copy(alpha = 0.85f), fontFamily = DisplayFont, fontWeight = FontWeight.ExtraLight, fontSize = 44.sp,
                 letterSpacing = (-0.8).sp, maxLines = 1,
+                modifier = Modifier.paddingFromBaseline(bottom = 12.dp),
             )
         }
         Text(
             " / $total", color = Color.White.copy(alpha = 0.35f), fontSize = 18.sp, fontWeight = FontWeight.Light, maxLines = 1,
-            modifier = Modifier.alignByBaseline(),
+            modifier = Modifier.paddingFromBaseline(bottom = 12.dp),
         )
     }
 }
@@ -104,6 +109,19 @@ internal fun rememberBoldLanding(key: Any?): Float {
 /** Presses of the face buttons, for the glyphs that show them. */
 internal object KeyPresses {
     val last = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Long>?>(null)
+    /**
+     * A press, from wherever it arrives first (WalkThor's service sees every one; either screen's
+     * window sees those sent to it). The same press noted twice counts once.
+     */
+    fun note(event: android.view.KeyEvent) {
+        if (event.action != android.view.KeyEvent.ACTION_DOWN || event.repeatCount != 0) return
+        val at = event.eventTime
+        if (at == lastAt) return
+        lastAt = at
+        note(event.keyCode)
+    }
+    @Volatile private var lastAt = -1L
+
     fun note(keyCode: Int) {
         val name = when (keyCode) {
             android.view.KeyEvent.KEYCODE_BUTTON_A -> "A"
