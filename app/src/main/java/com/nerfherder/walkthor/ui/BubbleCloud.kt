@@ -383,7 +383,7 @@ fun BubbleCloud(
                     .size(baseSize)
                     .graphicsLayer {
                         scaleX = s.coerceAtLeast(0.01f); scaleY = s.coerceAtLeast(0.01f)
-                        alpha = alphaAt(sd) * fade * edgeFade * (if (!isSel && launching == null) 0.42f else 1f)
+                        alpha = alphaAt(sd) * fade * edgeFade * (if (!isSel && launching == null) QuietLook.ALPHA else 1f)
                         // The others drained of most of their colour, so the one you're on stands out.
                         if (!isSel && launching == null) QuietLook.drained?.let { renderEffect = it }
                     }

@@ -814,15 +814,17 @@ fun QuietHints(modifier: Modifier = Modifier, a: String? = "Play", x: String? = 
  * out on its own (no outline round it).
  */
 fun Modifier.quietDim(on: Boolean): Modifier = if (!on) this else graphicsLayer {
-    alpha = 0.42f
+    alpha = QuietLook.ALPHA
     QuietLook.drained?.let { renderEffect = it }
 }
 
 object QuietLook {
-    /** Most of the colour taken out (Android 12 and up: the Thor's 13). */
+    /** How much of them shows: enough to read and see their art, with the one you're on clearly ahead. */
+    const val ALPHA = 0.68f
+    /** Some of the colour taken out (Android 12 and up: the Thor's 13). */
     val drained: androidx.compose.ui.graphics.RenderEffect? by lazy {
         if (android.os.Build.VERSION.SDK_INT < 31) null else runCatching {
-            val m = android.graphics.ColorMatrix().apply { setSaturation(0.3f) }
+            val m = android.graphics.ColorMatrix().apply { setSaturation(0.6f) }
             android.graphics.RenderEffect.createColorFilterEffect(android.graphics.ColorMatrixColorFilter(m)).asComposeRenderEffect()
         }.getOrNull()
     }
