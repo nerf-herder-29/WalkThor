@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -218,6 +219,10 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                 )
                                 // The tiles' faces get the height that's left once their text is measured (a sample
                                 // tile's name, and an extra's "how to earn it", at this text size), so nothing's cut.
+                                val gridScroll = androidx.compose.foundation.rememberScrollState()
+                                var gridRowPx by remember { mutableIntStateOf(0) }
+                                var gridOver by remember { mutableStateOf(false) }
+                                LaunchedEffect(at, tab, gridOver) { if (gridOver && onStyle(at)) gridScroll.animateScrollTo(gridRowPx * (at / COLUMNS)) }
                                 val styleGrid: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { tileFace ->
                                 Column {
                                 part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
@@ -270,9 +275,16 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                     }.first().measure(androidx.compose.ui.unit.Constraints())
                                     val perRow = probe.height + 6.dp.roundToPx() // (and the gap under each line)
                                     val byHeight = (c.maxHeight - perRow * rows) / rows
-                                    val face = minOf((cell * 0.72f).roundToPx(), byHeight).coerceAtLeast(20.dp.roundToPx())
-                                    val grid = subcompose("grid") { styleGrid(face.toDp()) }.first().measure(c.copy(minHeight = 0))
-                                    layout(c.maxWidth, minOf(grid.height, c.maxHeight)) { grid.place(0, 0) }
+                                    val face = minOf((cell * 0.72f).roundToPx(), byHeight).coerceAtLeast(24.dp.roundToPx())
+                                    val grid = subcompose("grid") { styleGrid(face.toDp()) }.first().measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+                                    // Still too tall (very large text on a short screen): it scrolls, keeping the line you're on in view.
+                                    gridRowPx = grid.height / rows
+                                    gridOver = grid.height > c.maxHeight
+                                    val shown = if (gridOver) subcompose("scroll") {
+                                        Box(Modifier.verticalScroll(gridScroll)) { styleGrid(face.toDp()) }
+                                    }.first().measure(c.copy(minHeight = 0)) else grid
+                                    // (Filling its room, the tiles at the top of it.)
+                                    layout(c.maxWidth, c.maxHeight) { shown.place(0, 0) }
                                 }
                             }
                             if (part.colours.isNotEmpty()) {
