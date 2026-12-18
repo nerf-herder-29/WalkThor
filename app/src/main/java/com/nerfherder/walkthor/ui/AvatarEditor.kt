@@ -260,6 +260,7 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                     }
                                 }
                                 }
+                                }
                                 androidx.compose.ui.layout.SubcomposeLayout(Modifier.weight(1f).fillMaxWidth()) { c ->
                                     val probe = subcompose("probe") {
                                         Column(Modifier.padding(vertical = 4.dp)) {
