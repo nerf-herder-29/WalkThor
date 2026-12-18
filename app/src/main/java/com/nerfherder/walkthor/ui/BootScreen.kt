@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -169,9 +170,15 @@ fun BootScreen(
                 label = "bootStatus",
             ) { p ->
                 if (p == null) Column {
+                    // Your avatar and "Welcome back" (Settings › General › Your avatar); otherwise the wordmark.
+                    val bootContext = androidx.compose.ui.platform.LocalContext.current
+                    androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(bootContext) }
+                    val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
+                    val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
+                    if (meShown) AvatarFace(me, if (short) 64.dp else 96.dp, Modifier.padding(bottom = if (short) 12.dp else 18.dp), ring = true)
                     // The wordmark in large thin type, as the new look's headings are.
                     Text(
-                        "WalkThor",
+                        if (meShown) thinBold("Welcome back") else androidx.compose.ui.text.AnnotatedString("WalkThor"),
                         color = Color.White,
                         fontFamily = DisplayFont,
                         fontWeight = FontWeight.ExtraLight,

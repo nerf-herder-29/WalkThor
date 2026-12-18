@@ -1,0 +1,100 @@
+package com.nerfherder.walkthor.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * Your avatar: a face built from parts (Settings › General › Your avatar), shown at the end of the
+ * Games and Apps header and on the top screen as WalkThor starts. Just for fun: it isn't a
+ * profile, and nothing about it leaves the Thor. Each part is a choice from a short list; the
+ * colours come from the palettes below. Drawn by AvatarFace.
+ */
+data class Avatar(
+    val shape: Int = 0,
+    val skin: Int = 2,
+    val freckles: Boolean = false,
+    val hair: Int = 1,
+    val hairColor: Int = 1,
+    val eyes: Int = 0,
+    val eyeColor: Int = 1,
+    val brows: Int = 1,
+    val nose: Int = 0,
+    val mouth: Int = 0,
+    val beard: Int = 0,
+    val extra: Int = 3,
+    val extraColor: Int = 0,
+    val shirt: Int = 0,
+) {
+    /** As kept in the settings: the numbers in order. */
+    fun encode(): String = listOf(shape, skin, if (freckles) 1 else 0, hair, hairColor, eyes, eyeColor, brows, nose, mouth, beard, extra, extraColor, shirt).joinToString(",")
+
+    companion object {
+        fun decode(s: String?): Avatar? = runCatching {
+            val n = s!!.split(",").map { it.trim().toInt() }
+            Avatar(n[0], n[1], n[2] == 1, n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13]).clamped()
+        }.getOrNull()
+    }
+
+    /** Every part inside its list (an older or hand-edited setting can't break the drawing). */
+    fun clamped() = copy(
+        shape = shape.mod(Avatars.SHAPES.size), skin = skin.mod(Avatars.SKIN.size), hair = hair.mod(Avatars.HAIR.size),
+        hairColor = hairColor.mod(Avatars.HAIR_COLORS.size), eyes = eyes.mod(Avatars.EYES.size), eyeColor = eyeColor.mod(Avatars.EYE_COLORS.size),
+        brows = brows.mod(Avatars.BROWS.size), nose = nose.mod(Avatars.NOSES.size), mouth = mouth.mod(Avatars.MOUTHS.size),
+        beard = beard.mod(Avatars.BEARDS.size), extra = extra.mod(Avatars.EXTRAS.size), extraColor = extraColor.mod(Avatars.EXTRA_COLORS.size),
+        shirt = shirt.mod(Avatars.SHIRTS.size),
+    )
+}
+
+object Avatars {
+    // The parts' names (as shown when building it) and colours.
+    val SHAPES = listOf("Oval", "Round", "Long", "Square")
+    val SKIN = listOf(0xFFF6DCC6, 0xFFF0C9A8, 0xFFE9B48F, 0xFFD9A27D, 0xFFC68A62, 0xFFA86F4A, 0xFF8D5A3B, 0xFF5E3A26).map { it.toInt() }
+    val HAIR = listOf("Short", "Side part", "Long", "Bun", "Curly", "Buzz", "Spiky", "None")
+    val HAIR_COLORS = listOf(0xFF120D0B, 0xFF3B2A20, 0xFF6B4A33, 0xFFC78C3C, 0xFFE8D1A0, 0xFFB8332D, 0xFF8A8A94, 0xFFEDEDED, 0xFF3F6FD8, 0xFFD94F8C).map { it.toInt() }
+    val EYES = listOf("Open", "Narrow", "Happy", "Wide")
+    val EYE_COLORS = listOf(0xFF3A2418, 0xFF4A6B8A, 0xFF3F7A50, 0xFF5A4030, 0xFF6C7A86, 0xFF7A5A2A).map { it.toInt() }
+    val BROWS = listOf("Thin", "Thick", "Arched", "Flat")
+    val NOSES = listOf("Small", "Long", "Round", "Button")
+    val MOUTHS = listOf("Smile", "Grin", "Calm", "Smirk", "Open")
+    val BEARDS = listOf("None", "Stubble", "Mustache", "Full", "Goatee")
+    val EXTRAS = listOf("None", "Glasses", "Round glasses", "Headphones", "Cap", "Beanie")
+    val EXTRA_COLORS = listOf(0xFF1D1D22, 0xFFB8332D, 0xFF2A5BD7, 0xFF1FA34A, 0xFFF39800, 0xFF7A4FD6, 0xFFEDEDED, 0xFFD94F8C).map { it.toInt() }
+    val SHIRTS = listOf(0xFF2A6F8F, 0xFF55555F, 0xFFD94F8C, 0xFF7A4FD6, 0xFFF39800, 0xFF1FA34A, 0xFFB8332D, 0xFFEDEDED, 0xFF1D1D22, 0xFF2A5BD7).map { it.toInt() }
+
+    private const val PREFS = "avatar"
+    val current = MutableStateFlow(Avatar())
+    /** Whether it shows (on the header and as WalkThor starts). */
+    val shown = MutableStateFlow(true)
+    @Volatile private var loaded = false
+
+    fun load(c: Context) {
+        if (loaded) return
+        loaded = true
+        val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        Avatar.decode(p.getString("face", null))?.let { current.value = it }
+        shown.value = p.getBoolean("shown", true)
+    }
+
+    fun save(c: Context, a: Avatar) {
+        current.value = a.clamped()
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("face", current.value.encode()).apply()
+    }
+
+    fun setShown(c: Context, on: Boolean) {
+        shown.value = on
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("shown", on).apply()
+    }
+
+    /** A face at random (Y while building it). */
+    fun random(): Avatar {
+        val r = kotlin.random.Random
+        return Avatar(
+            shape = r.nextInt(SHAPES.size), skin = r.nextInt(SKIN.size), freckles = r.nextInt(5) == 0,
+            hair = r.nextInt(HAIR.size), hairColor = r.nextInt(HAIR_COLORS.size), eyes = r.nextInt(EYES.size),
+            eyeColor = r.nextInt(EYE_COLORS.size), brows = r.nextInt(BROWS.size), nose = r.nextInt(NOSES.size),
+            mouth = r.nextInt(MOUTHS.size), beard = if (r.nextInt(3) == 0) 1 + r.nextInt(BEARDS.size - 1) else 0,
+            extra = if (r.nextInt(2) == 0) r.nextInt(EXTRAS.size) else 0, extraColor = r.nextInt(EXTRA_COLORS.size),
+            shirt = r.nextInt(SHIRTS.size),
+        )
+    }
+}

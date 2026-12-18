@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -130,6 +132,12 @@ fun QuietLine(
             val (time, battery) = rememberClock()
             Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
             battery?.let { Text("$it%", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light) }
+            // Your avatar at the very end (Settings › General › Your avatar).
+            val hdrContext = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(hdrContext) }
+            val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
+            val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
+            if (meShown) AvatarFace(me, 26.dp, Modifier.padding(start = 6.dp), ring = true)
         }
     }
 }

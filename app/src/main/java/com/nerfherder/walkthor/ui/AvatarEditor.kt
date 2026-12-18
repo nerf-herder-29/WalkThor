@@ -1,0 +1,228 @@
+package com.nerfherder.walkthor.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
+import com.nerfherder.walkthor.data.Avatar
+import com.nerfherder.walkthor.data.Avatars
+
+/** One part of the avatar to choose: its styles (by name) and colours (either may be empty). */
+private class AvatarPart(
+    val name: String,
+    val styles: List<String>,
+    val styleOf: (Avatar) -> Int,
+    val withStyle: (Avatar, Int) -> Avatar,
+    val colours: List<Int> = emptyList(),
+    val colourOf: (Avatar) -> Int = { 0 },
+    val withColour: (Avatar, Int) -> Avatar = { a, _ -> a },
+)
+
+private val PARTS = listOf(
+    AvatarPart("Face", Avatars.SHAPES, { it.shape }, { a, i -> a.copy(shape = i) }),
+    AvatarPart("Skin", listOf("Clear", "Freckles"), { if (it.freckles) 1 else 0 }, { a, i -> a.copy(freckles = i == 1) }, Avatars.SKIN, { it.skin }, { a, i -> a.copy(skin = i) }),
+    AvatarPart("Hair", Avatars.HAIR, { it.hair }, { a, i -> a.copy(hair = i) }, Avatars.HAIR_COLORS, { it.hairColor }, { a, i -> a.copy(hairColor = i) }),
+    AvatarPart("Eyes", Avatars.EYES, { it.eyes }, { a, i -> a.copy(eyes = i) }, Avatars.EYE_COLORS, { it.eyeColor }, { a, i -> a.copy(eyeColor = i) }),
+    AvatarPart("Brows", Avatars.BROWS, { it.brows }, { a, i -> a.copy(brows = i) }),
+    AvatarPart("Nose", Avatars.NOSES, { it.nose }, { a, i -> a.copy(nose = i) }),
+    AvatarPart("Mouth", Avatars.MOUTHS, { it.mouth }, { a, i -> a.copy(mouth = i) }),
+    AvatarPart("Beard", Avatars.BEARDS, { it.beard }, { a, i -> a.copy(beard = i) }, Avatars.HAIR_COLORS, { it.hairColor }, { a, i -> a.copy(hairColor = i) }),
+    AvatarPart("Extras", Avatars.EXTRAS, { it.extra }, { a, i -> a.copy(extra = i) }, Avatars.EXTRA_COLORS, { it.extraColor }, { a, i -> a.copy(extraColor = i) }),
+    AvatarPart("Shirt", emptyList(), { 0 }, { a, _ -> a }, Avatars.SHIRTS, { it.shirt }, { a, i -> a.copy(shirt = i) }),
+)
+
+private const val COLUMNS = 4
+
+/**
+ * Building your avatar (Settings › General › Your avatar): your face large on the left; on the
+ * right the parts in one line (L1 / R1, or tap), that part's styles as little faces and its
+ * colours. Moving onto a style or colour puts it on straight away. Y: a face at random. B: done.
+ */
+@Composable
+fun AvatarEditor(onDone: () -> Unit) {
+    val context = LocalContext.current
+    val avatar by Avatars.current.collectAsState()
+    var tab by remember { mutableIntStateOf(2) }
+    /** Where the controller is: a style (0 until styles.size), then the colours after them. */
+    var at by remember { mutableIntStateOf(0) }
+    val part = PARTS[tab]
+    fun spots() = part.styles.size + part.colours.size
+    fun onStyle(i: Int) = i < part.styles.size
+    // On a new part: on whatever it has now.
+    LaunchedEffect(tab) { at = if (part.styles.isNotEmpty()) part.styleOf(avatar) else part.colourOf(avatar) }
+    fun put(i: Int) {
+        val p = PARTS[tab]
+        val a = if (i < p.styles.size) p.withStyle(avatar, i) else p.withColour(avatar, i - p.styles.size)
+        if (a != avatar) Avatars.save(context, a)
+    }
+    fun move(to: Int) {
+        val n = spots()
+        if (n == 0) return
+        val i = to.coerceIn(0, n - 1)
+        if (i != at) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.MOVE)
+        at = i
+        put(i)
+    }
+    fun switchTab(d: Int) {
+        tab = (tab + d).mod(PARTS.size)
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.MOVE)
+    }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+
+    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        androidx.activity.compose.BackHandler { onDone() }
+        Box(
+            Modifier.fillMaxSize().background(Color(0xFF08080A))
+                .focusRequester(focus)
+                .onPreviewKeyEvent { e ->
+                    val k = e.nativeKeyEvent
+                    if (k.action != android.view.KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent k.keyCode != android.view.KeyEvent.KEYCODE_BACK
+                    val styles = part.styles.size
+                    when (k.keyCode) {
+                        android.view.KeyEvent.KEYCODE_BUTTON_L1 -> switchTab(-1)
+                        android.view.KeyEvent.KEYCODE_BUTTON_R1 -> switchTab(1)
+                        android.view.KeyEvent.KEYCODE_DPAD_LEFT -> move(at - 1)
+                        android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> move(at + 1)
+                        android.view.KeyEvent.KEYCODE_DPAD_UP -> when {
+                            !onStyle(at) && styles > 0 -> move(minOf(styles - 1, ((styles - 1) / COLUMNS) * COLUMNS + minOf(at - styles, COLUMNS - 1)))
+                            onStyle(at) && at >= COLUMNS -> move(at - COLUMNS)
+                        }
+                        android.view.KeyEvent.KEYCODE_DPAD_DOWN -> when {
+                            onStyle(at) && at + COLUMNS < styles -> move(at + COLUMNS)
+                            onStyle(at) && part.colours.isNotEmpty() -> move(styles + minOf(at % COLUMNS, part.colours.size - 1))
+                        }
+                        android.view.KeyEvent.KEYCODE_BUTTON_Y -> if (k.repeatCount == 0) {
+                            Avatars.save(context, Avatars.random())
+                            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+                        }
+                        android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_BUTTON_A ->
+                            if (k.repeatCount == 0) onDone()
+                        else -> return@onPreviewKeyEvent false
+                    }
+                    true
+                }
+                .focusable(),
+        ) {
+            val accent = frontAccent()
+            Column(Modifier.padding(start = 28.dp, top = 22.dp)) {
+                Text("SETTINGS › GENERAL", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                Text(thinBold("Your avatar"), color = Color.White, fontFamily = DisplayFont, fontSize = 30.sp, letterSpacing = (-0.6).sp, modifier = Modifier.padding(top = 2.dp))
+            }
+            Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 26.dp, top = 96.dp, bottom = 36.dp)) {
+                // You, large.
+                Column(Modifier.width(190.dp).padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    AvatarFace(avatar, 172.dp, ring = true)
+                    Text(
+                        "Y: surprise me", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 14.dp).clickable { Avatars.save(context, Avatars.random()) },
+                    )
+                }
+                Spacer(Modifier.width(22.dp))
+                Column(Modifier.weight(1f)) {
+                    // The parts in one line, as Games and Apps are: L1 and R1 at the ends.
+                    val tabs = rememberLazyListState()
+                    LaunchedEffect(tab) { tabs.animateScrollToItem((tab - 1).coerceAtLeast(0)) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        KeyGlyph("L1") { switchTab(-1) }
+                        LazyRow(state = tabs, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            itemsIndexed(PARTS) { i, p ->
+                                Text(
+                                    p.name, maxLines = 1,
+                                    color = if (i == tab) Color.White else Color.White.copy(alpha = 0.4f),
+                                    fontSize = 15.sp, fontWeight = if (i == tab) FontWeight.SemiBold else FontWeight.Light,
+                                    modifier = Modifier.clickable { tab = i },
+                                )
+                            }
+                        }
+                        KeyGlyph("R1") { switchTab(1) }
+                    }
+                    if (part.styles.isNotEmpty()) {
+                        Text("STYLE", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+                        part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                                names.forEachIndexed { j, name ->
+                                    val i = line * COLUMNS + j
+                                    val chosen = part.styleOf(avatar) == i
+                                    val here = at == i
+                                    Column(
+                                        Modifier.width(76.dp).clickable { at = i; put(i) }
+                                            .background(if (here) Color.White.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(14.dp))
+                                            .border(if (chosen) 2.dp else 0.dp, if (chosen) accent else Color.Transparent, RoundedCornerShape(14.dp))
+                                            .padding(vertical = 6.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        AvatarFace(part.withStyle(avatar, i), 54.dp)
+                                        Text(name, color = Color.White.copy(alpha = if (chosen) 0.9f else 0.5f), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (part.colours.isNotEmpty()) {
+                        Text("COLOUR", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 10.dp, bottom = 10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            part.colours.forEachIndexed { j, c ->
+                                val i = part.styles.size + j
+                                val chosen = part.colourOf(avatar) == j
+                                Box(
+                                    Modifier.size(28.dp)
+                                        .border(if (chosen || at == i) 2.dp else 0.dp, if (at == i) Color.White else if (chosen) Color.White.copy(alpha = 0.5f) else Color.Transparent, CircleShape)
+                                        .padding(4.dp).background(Color(c), CircleShape).clickable { at = i; put(i) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Text(
+                "L1 R1 part · D-pad choose · Y surprise me · B done",
+                color = Color.White.copy(alpha = 0.4f), fontSize = 10.sp,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 26.dp, bottom = 14.dp),
+            )
+        }
+    }
+}
+
+/** A bordered L1 / R1 glyph, as on the Games and Apps header. */
+@Composable
+private fun KeyGlyph(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(5.dp)).clickable(onClick = onClick).padding(horizontal = 5.dp, vertical = 2.dp),
+    ) { Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, fontWeight = FontWeight.SemiBold) }
+}

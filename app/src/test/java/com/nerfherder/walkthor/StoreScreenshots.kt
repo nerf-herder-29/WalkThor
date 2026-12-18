@@ -2,6 +2,7 @@ package com.nerfherder.walkthor
 
 import com.nerfherder.walkthor.ui.SystemNameInside
 import androidx.compose.ui.unit.dp
+import com.nerfherder.walkthor.ui.VoiceOverlay
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Info
@@ -1473,6 +1474,62 @@ class StoreScreenshots {
         }
         settle()
         shot("49-game-menu")
+    }
+
+    @Test
+    @Config(qualifiers = "w620dp-h540dp-land-xhdpi")
+    fun avatarEditor() {
+        com.nerfherder.walkthor.data.Avatars.current.value = com.nerfherder.walkthor.data.Avatar()
+        content { com.nerfherder.walkthor.ui.AvatarEditor(onDone = {}) }
+        settle()
+        shot("check-avatar-editor")
+    }
+
+    @Test
+    fun avatarFaces() {
+        // A row of faces from the same parts (seeded, so the picture stays the same).
+        val faces = listOf(
+            com.nerfherder.walkthor.data.Avatar(),
+            com.nerfherder.walkthor.data.Avatar(shape = 1, skin = 4, hair = 4, hairColor = 0, eyes = 0, eyeColor = 0, brows = 2, nose = 2, mouth = 1, extra = 0, shirt = 2),
+            com.nerfherder.walkthor.data.Avatar(shape = 2, skin = 0, freckles = true, hair = 2, hairColor = 3, eyeColor = 2, brows = 0, nose = 1, mouth = 2, extra = 2, shirt = 3),
+            com.nerfherder.walkthor.data.Avatar(shape = 3, skin = 6, hair = 5, hairColor = 0, eyes = 1, brows = 1, nose = 2, mouth = 3, beard = 3, extra = 0, shirt = 4),
+            com.nerfherder.walkthor.data.Avatar(shape = 1, skin = 1, hair = 3, hairColor = 6, eyes = 2, brows = 2, mouth = 1, extra = 1, shirt = 5),
+            com.nerfherder.walkthor.data.Avatar(shape = 0, skin = 3, hair = 6, hairColor = 2, eyes = 3, brows = 3, nose = 3, mouth = 4, beard = 4, extra = 4, extraColor = 1, shirt = 1),
+            com.nerfherder.walkthor.data.Avatar(shape = 0, skin = 5, hair = 7, eyes = 0, mouth = 0, beard = 2, extra = 5, extraColor = 2, shirt = 9),
+        )
+        content {
+            androidx.compose.foundation.layout.Row(
+                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(24.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) { faces.forEach { com.nerfherder.walkthor.ui.AvatarFace(it, 112.dp, ring = true) } }
+        }
+        settle()
+        shot("check-avatar-faces")
+    }
+
+    @Test
+    @Config(qualifiers = "w620dp-h540dp-land-xhdpi")
+    fun sayIt() {
+        val games = listOf(
+            com.nerfherder.walkthor.data.Rom("gc", "Ember Hollow.iso", "Ember Hollow"),
+            com.nerfherder.walkthor.data.Rom("ps2", "Embergate.iso", "Embergate"),
+            com.nerfherder.walkthor.data.Rom("switch", "Hollow Crown.nsp", "Hollow Crown"),
+            com.nerfherder.walkthor.data.Rom("gba", "Copper Tide.gba", "Copper Tide"),
+        )
+        com.nerfherder.walkthor.data.VoiceSearch.phase.value = com.nerfherder.walkthor.data.VoiceSearch.Phase.LISTENING
+        com.nerfherder.walkthor.data.VoiceSearch.heard.value = "ember hol"
+        com.nerfherder.walkthor.data.VoiceSearch.level.value = 0.7f
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF101014))) {
+                VoiceOverlay(
+                    matches = { com.nerfherder.walkthor.data.VoiceSearch.best("ember hol", games) { it.title } },
+                    pick = 0, onPick = {}, onClose = {},
+                )
+            }
+        }
+        settle()
+        shot("check-say-it")
     }
 
     @Test

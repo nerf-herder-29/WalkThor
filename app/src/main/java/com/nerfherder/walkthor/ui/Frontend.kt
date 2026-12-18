@@ -857,7 +857,55 @@ fun FrontendScreen(
     }
 
     /** A button press, from either screen. */
+    // ---- Say it: hold Select and say a game's name (a tap still searches by typing) ----
+    var voiceOpen by remember { mutableStateOf(false) }
+    var voicePick by remember { mutableStateOf(0) }
+    val selectHold = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+    val voiceGames = remember(roms) { roms.filter { RomLibrary.isGame(it) } }
+    val micAsk = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { ok ->
+        com.nerfherder.walkthor.ScreenMessage.toast(
+            context, if (ok) "Ready: hold Select and say a game’s name" else "Say it needs the microphone", Toast.LENGTH_SHORT,
+        ).show()
+    }
+    fun startVoice() {
+        val mic = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!mic) { runCatching { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }; return }
+        voicePick = 0
+        voiceOpen = true
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+        com.nerfherder.walkthor.data.VoiceSearch.start(context, voiceGames.map { it.title })
+    }
+    fun closeVoice() {
+        com.nerfherder.walkthor.data.VoiceSearch.cancel()
+        voiceOpen = false
+    }
+    fun voiceMatches() = com.nerfherder.walkthor.data.VoiceSearch.best(com.nerfherder.walkthor.data.VoiceSearch.heard.value, voiceGames) { it.title }
+    fun voiceJump(rom: Rom) {
+        closeVoice()
+        query = ""
+        val i = shown.indexOfFirst { it.id == rom.id }
+        if (i >= 0) select(i) else selectedId = rom.id
+    }
+
     fun onKey(k: KeyEvent): Boolean {
+        // Saying it: letting go of Select finishes; up and down pick a match, A goes to it, B stops.
+        if (voiceOpen) {
+            if (k.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
+                if (k.action == KeyEvent.ACTION_UP) com.nerfherder.walkthor.data.VoiceSearch.finish()
+                return true
+            }
+            if (k.action == KeyEvent.ACTION_DOWN && k.repeatCount == 0) when (k.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP -> voicePick = (voicePick - 1).coerceAtLeast(0)
+                KeyEvent.KEYCODE_DPAD_DOWN -> voicePick = (voicePick + 1).coerceAtMost((voiceMatches().size - 1).coerceAtLeast(0))
+                KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER ->
+                    voiceMatches().getOrNull(voicePick)?.let { voiceJump(it) }
+                KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> closeVoice()
+            }
+            return true
+        }
         // Letting go of L2 / R2 always stops them, whatever's open.
         if (k.action == KeyEvent.ACTION_UP && (k.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || k.keyCode == KeyEvent.KEYCODE_BUTTON_R2)) {
             triggerRepeat[0]?.cancel(); triggerRepeat[0] = null
@@ -885,6 +933,11 @@ fun FrontendScreen(
         // Letting go of L2 / R2 stops them.
         if (k.action == KeyEvent.ACTION_UP && (k.keyCode == KeyEvent.KEYCODE_BUTTON_L2 || k.keyCode == KeyEvent.KEYCODE_BUTTON_R2)) {
             triggerRepeat[0]?.cancel(); triggerRepeat[0] = null
+            return true
+        }
+        // Letting go of Select before it's held long enough: search by typing, as before.
+        if (k.action == KeyEvent.ACTION_UP && k.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) {
+            if (selectHold[0]?.isActive == true) { selectHold[0]?.cancel(); selectHold[0] = null; searching = true }
             return true
         }
         if (k.action != KeyEvent.ACTION_DOWN) return k.keyCode in HANDLED
@@ -932,7 +985,15 @@ fun FrontendScreen(
             }
             // L3: the next way of arranging the cloud.
             KeyEvent.KEYCODE_BUTTON_THUMBL -> if (k.repeatCount == 0) nextArrange()
-            KeyEvent.KEYCODE_BUTTON_SELECT -> if (k.repeatCount == 0) searching = true
+            // Select: a tap searches by typing; held, Say it.
+            KeyEvent.KEYCODE_BUTTON_SELECT -> if (k.repeatCount == 0) {
+                selectHold[0]?.cancel()
+                selectHold[0] = scope.launch {
+                    kotlinx.coroutines.delay(380)
+                    selectHold[0] = null
+                    startVoice()
+                }
+            }
             KeyEvent.KEYCODE_BUTTON_START -> if (k.repeatCount == 0) onOpenLibrary()
             else -> return false
         }
@@ -1196,6 +1257,13 @@ fun FrontendScreen(
                 }
             }
         }
+        // Say it: over everything while you're holding Select (and after, to pick).
+        if (voiceOpen) VoiceOverlay(
+            matches = { voiceMatches() },
+            pick = voicePick,
+            onPick = { voiceJump(it) },
+            onClose = { closeVoice() },
+        )
     }
 
     // The game's own page: what you can do with it (fading in and out, not popping).
