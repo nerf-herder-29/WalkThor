@@ -151,7 +151,11 @@ fun QuietLine(
         val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
         val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
         // (Y opens it too: a small Y on its corner.)
-        if (meShown) Box(Modifier.padding(start = 8.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { com.nerfherder.walkthor.data.Avatars.editing.value = true }) {
+        if (meShown) Box(
+            Modifier.padding(start = 8.dp).clickable(
+                interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
+            ) { com.nerfherder.walkthor.data.Avatars.editing.value = true },
+        ) {
             LiveAvatar(me, 28.dp, ring = true)
             Box(Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp)) { RoundGlyph("Y") }
         }
