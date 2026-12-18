@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.performScrollTo
@@ -1474,6 +1475,28 @@ class StoreScreenshots {
         }
         settle()
         shot("49-game-menu")
+    }
+
+    @Test
+    @Config(qualifiers = "w620dp-h540dp-land-xhdpi")
+    fun ribbonTight() {
+        // The header at its fullest (a long arrangement name), at full width and squeezed narrower,
+        // as a larger display size makes it: nothing should go off the edge.
+        content {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).padding(top = 20.dp)) {
+                listOf(620, 540, 460, 380).forEach { w ->
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(bottom = 30.dp).then(androidx.compose.ui.Modifier.width(w.dp))) {
+                        com.nerfherder.walkthor.ui.QuietLine(
+                            onApps = false, onSwitch = {}, onSettings = {}, onSearch = {},
+                            arrange = "Most played", onArrange = {}, onSayIt = {},
+                            modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        settle()
+        shot("check-ribbon-tight")
     }
 
     @Test

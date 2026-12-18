@@ -137,10 +137,7 @@ internal fun BoxScope.VoiceOverlay(matches: () -> List<Rom>, pick: Int, onPick: 
                 Hint("B", "Close")
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "SEL", color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.background(Color.Transparent).border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
-                    )
+                    PressGlyph("SEL", fontSize = 8.sp, dim = 0.7f)
                     Text("Let go when you’re done", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
                 }
                 Hint("B", "Stop")

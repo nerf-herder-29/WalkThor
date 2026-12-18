@@ -2,6 +2,7 @@ package com.nerfherder.walkthor.ui
 
 import android.view.KeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -133,10 +134,18 @@ fun MiniKeyboard(
         ) {
             listOf("A" to "Type", "X" to "Delete", "Y" to "Space", "B" to "Done").forEach { (k, label) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(15.dp).border(1.dp, Color.White.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                    val press = rememberKeyPress(k)
+                    val accent = frontAccent()
+                    Box(
+                        Modifier.size(15.dp)
+                            .graphicsLayer { val q = 1f - 0.14f * press; scaleX = q; scaleY = q }
+                            .background(accent.copy(alpha = 0.9f * press), androidx.compose.foundation.shape.CircleShape)
+                            .border(1.dp, androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.4f), accent, press), androidx.compose.foundation.shape.CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         // (Trimmed to the letter, so it sits in the middle of so small a circle.)
                         Text(
-                            k, color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            k, color = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.7f), Color.Black, press), fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                             style = androidx.compose.ui.text.TextStyle(
                                 lineHeight = 8.sp,
                                 lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(

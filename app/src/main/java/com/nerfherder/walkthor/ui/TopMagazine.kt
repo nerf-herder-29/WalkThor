@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -128,6 +130,12 @@ internal object KeyPresses {
             android.view.KeyEvent.KEYCODE_BUTTON_B -> "B"
             android.view.KeyEvent.KEYCODE_BUTTON_X -> "X"
             android.view.KeyEvent.KEYCODE_BUTTON_Y -> "Y"
+            android.view.KeyEvent.KEYCODE_BUTTON_L1 -> "L1"
+            android.view.KeyEvent.KEYCODE_BUTTON_R1 -> "R1"
+            android.view.KeyEvent.KEYCODE_BUTTON_SELECT -> "SEL"
+            android.view.KeyEvent.KEYCODE_BUTTON_START -> "START"
+            android.view.KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"
+            android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN -> "▲▼"
             else -> return
         }
         last.value = name to android.os.SystemClock.uptimeMillis()
@@ -174,4 +182,56 @@ internal fun FactBoxes(facts: List<Pair<String, String>>, modifier: Modifier = M
  */
 internal object KeyGrab {
     @Volatile var handler: ((android.view.KeyEvent) -> Boolean)? = null
+}
+
+/**
+ * A button's name in a small outlined box (L1, R1, SEL, START, L3), as on the Games and Apps
+ * header. Pressing that button: it dips and fills with your accent for a moment, as the round
+ * glyphs do. [key] is the button it shows ("HOLD SEL" is SEL).
+ */
+@Composable
+internal fun PressGlyph(label: String, key: String = label, modifier: Modifier = Modifier, fontSize: androidx.compose.ui.unit.TextUnit = 7.sp, dim: Float = 0.45f) {
+    val press = rememberKeyPress(key)
+    val accent = frontAccent()
+    val shape = RoundedCornerShape(4.dp)
+    Text(
+        label,
+        color = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = dim), Color.Black, press),
+        fontSize = fontSize, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, maxLines = 1, softWrap = false,
+        modifier = modifier
+            .graphicsLayer { val k = 1f - 0.12f * press; scaleX = k; scaleY = k }
+            .background(accent.copy(alpha = 0.9f * press), shape)
+            .border(1.dp, androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = dim * 0.55f), accent, press), shape)
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+    )
+}
+
+/**
+ * Lays out [count] things in a line, right-aligned, keeping as many as fit: when there isn't room
+ * for all, the ones least needed go first ([keep]: their order of importance, most needed first).
+ * Nothing is squeezed or pushed off the edge.
+ */
+@Composable
+internal fun FitRow(count: Int, keep: List<Int>, modifier: Modifier = Modifier, gap: androidx.compose.ui.unit.Dp = 2.dp, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, modifier) { measurables, constraints ->
+        val gapPx = gap.roundToPx()
+        val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints(maxHeight = constraints.maxHeight)) }
+        val shown = BooleanArray(placeables.size)
+        var used = 0
+        for (i in keep) {
+            if (i !in placeables.indices) continue
+            val w = placeables[i].width + if (used > 0) gapPx else 0
+            if (used + w <= constraints.maxWidth) { shown[i] = true; used += w }
+        }
+        val height = placeables.filterIndexed { i, _ -> shown[i] }.maxOfOrNull { it.height } ?: 0
+        val width = constraints.maxWidth.takeIf { it != androidx.compose.ui.unit.Constraints.Infinity } ?: used
+        layout(width, height) {
+            var x = width - used
+            placeables.forEachIndexed { i, p ->
+                if (!shown[i]) return@forEachIndexed
+                p.placeRelative(x, (height - p.height) / 2)
+                x += p.width + gapPx
+            }
+        }
+    }
 }

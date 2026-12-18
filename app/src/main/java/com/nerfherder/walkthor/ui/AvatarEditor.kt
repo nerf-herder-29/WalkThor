@@ -247,10 +247,8 @@ fun AvatarEditor(onDone: () -> Unit) {
     }
 }
 
-/** A bordered L1 / R1 glyph, as on the Games and Apps header. */
+/** A bordered L1 / R1 glyph, as on the Games and Apps header (it shows the press too). */
 @Composable
 private fun KeyGlyph(label: String, onClick: () -> Unit) {
-    Box(
-        Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(5.dp)).clickable(onClick = onClick).padding(horizontal = 5.dp, vertical = 2.dp),
-    ) { Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, fontWeight = FontWeight.SemiBold) }
+    Box(Modifier.clickable(onClick = onClick)) { PressGlyph(label, fontSize = 9.sp, dim = 0.7f) }
 }

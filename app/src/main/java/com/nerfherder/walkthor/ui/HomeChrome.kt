@@ -105,58 +105,53 @@ fun QuietLine(
     /** Say it (holding Select): on the games screen. */
     onSayIt: (() -> Unit)? = null,
 ) {
-    /** A button's name in a small outlined box, as L1 and R1 are. */
-    @Composable
-    fun Glyph(k: String) = Text(
-        k, color = Color.White.copy(alpha = 0.45f), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, maxLines = 1,
-        modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
-    )
     /** What you can do, with the button that does it in front (tap it too). */
     @Composable
-    fun Link(text: String, key: String? = null, onClick: () -> Unit) = Row(
-        Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 4.dp),
+    fun Link(text: String, key: String, glyph: String = key, onClick: () -> Unit) = Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 3.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (key != null) { Glyph(key); Box(Modifier.width(4.dp)) }
-        Text(text, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1)
+        PressGlyph(glyph, key)
+        Box(Modifier.width(4.dp))
+        Text(text, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false)
     }
-    Row(modifier.padding(start = 20.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.padding(start = 16.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         // Where you are and the other, small, with the keys that switch between them (L1 / R1, or tap).
         Row(
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onSwitch).padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Games", color = Color.White.copy(alpha = if (onApps) 0.3f else 0.85f), fontSize = 12.sp, fontWeight = if (onApps) FontWeight.Light else FontWeight.Normal, maxLines = 1)
-            Text("Apps", color = Color.White.copy(alpha = if (onApps) 0.85f else 0.3f), fontSize = 12.sp, fontWeight = if (onApps) FontWeight.Normal else FontWeight.Light, maxLines = 1, modifier = Modifier.padding(start = 10.dp))
-            @Composable
-            fun Key(k: String) = Text(
-                k, color = Color.White.copy(alpha = 0.45f), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, maxLines = 1,
-                modifier = Modifier.padding(start = 6.dp).border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
-            )
-            Box(Modifier.padding(start = 4.dp)) {}
-            Key("L1"); Key("R1")
+            Text("Games", color = Color.White.copy(alpha = if (onApps) 0.3f else 0.85f), fontSize = 12.sp, fontWeight = if (onApps) FontWeight.Light else FontWeight.Normal, maxLines = 1, softWrap = false)
+            Text("Apps", color = Color.White.copy(alpha = if (onApps) 0.85f else 0.3f), fontSize = 12.sp, fontWeight = if (onApps) FontWeight.Normal else FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp))
+            PressGlyph("L1", modifier = Modifier.padding(start = 8.dp))
+            PressGlyph("R1", modifier = Modifier.padding(start = 4.dp))
         }
-        Box(Modifier.weight(1f))
         // Search (Select), Say it (holding Select), how they're arranged (L3) and Settings (Start),
-        // each with its button in front; then the time, and your avatar (tap it to change it).
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onSearch != null) Link("Search", "SEL", onSearch)
-            if (onSayIt != null) Link("Say it", "HOLD SEL", onSayIt)
-            if (arrange != null && onArrange != null) Link(arrange, "L3", onArrange)
-            Link("Settings", "START", onSettings)
-            val (time, battery) = rememberClock()
-            Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
-            battery?.let { Text("$it%", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light) }
-            // Your avatar at the very end (Settings › General › Your avatar).
-            val hdrContext = androidx.compose.ui.platform.LocalContext.current
-            androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(hdrContext) }
-            val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
-            val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-            // Tap it to change it.
-            var buildingAvatar by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-            if (meShown) AvatarFace(me, 26.dp, Modifier.padding(start = 6.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { buildingAvatar = true }, ring = true)
-            if (buildingAvatar) AvatarEditor(onDone = { buildingAvatar = false })
+        // each with its button in front. They take the room that's left: if it's short, the least
+        // needed step aside (how they're arranged first), so nothing is pushed off the screen.
+        val links = buildList<Pair<Int, @Composable () -> Unit>> {
+            if (onSearch != null) add(1 to { Link("Search", "SEL", onClick = onSearch) })
+            if (onSayIt != null) add(2 to { Link("Say it", "SEL", "HOLD SEL", onClick = onSayIt) })
+            if (arrange != null && onArrange != null) add(3 to { Link(arrange, "L3", onClick = onArrange) })
+            add(0 to { Link("Settings", "START", onClick = onSettings) })
         }
+        FitRow(
+            count = links.size,
+            keep = links.indices.sortedBy { links[it].first },
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
+        ) { links.forEach { it.second() } }
+        // Then the time, the battery and your avatar: always in their place.
+        val (time, battery) = rememberClock()
+        Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
+        battery?.let { Text("$it%", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp)) }
+        // Your avatar at the very end (Settings › General › Your avatar). Tap it to change it.
+        val hdrContext = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(hdrContext) }
+        val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
+        val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
+        var buildingAvatar by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        if (meShown) AvatarFace(me, 26.dp, Modifier.padding(start = 8.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { buildingAvatar = true }, ring = true)
+        if (buildingAvatar) AvatarEditor(onDone = { buildingAvatar = false })
     }
 }
 
