@@ -1519,6 +1519,25 @@ class StoreScreenshots {
     }
 
     @Test
+    @Config(qualifiers = "w600dp-h500dp-land-xhdpi", fontScale = 1.3f)
+    fun avatarEditorBigText() {
+        // A larger text size and a slightly smaller screen, on the busiest part (Extras: three lines).
+        com.nerfherder.walkthor.data.Avatars.current.value = com.nerfherder.walkthor.data.Avatar()
+        content { com.nerfherder.walkthor.ui.AvatarEditor(onDone = {}, startTab = 8) }
+        settle()
+        shot("check-avatar-editor-bigtext")
+    }
+
+    @Test
+    @Config(qualifiers = "w480dp-h400dp-land-xhdpi", fontScale = 1.15f)
+    fun avatarEditorSmall() {
+        com.nerfherder.walkthor.data.Avatars.current.value = com.nerfherder.walkthor.data.Avatar()
+        content { com.nerfherder.walkthor.ui.AvatarEditor(onDone = {}, startTab = 2) }
+        settle()
+        shot("check-avatar-editor-small")
+    }
+
+    @Test
     fun avatarFaces() {
         // A row of faces from the same parts (seeded, so the picture stays the same).
         val faces = listOf(

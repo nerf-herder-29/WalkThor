@@ -49,6 +49,8 @@ internal fun BoxScope.VoiceOverlay(
     matches: () -> List<VoiceSearch.Item>,
     pick: Int,
     onClose: () -> Unit,
+    /** What to say, before anything's heard. */
+    prompt: String = "Say a game’s name",
     /** Things to try, under the choices while it listens. */
     tips: String = "Try: “play my last game” · “something random” · “my favorites” · “GameCube games” · “lights blue” · “brightness 40”",
 ) {
@@ -83,7 +85,7 @@ internal fun BoxScope.VoiceOverlay(
                 )
             }
             Text(
-                if (heard.isBlank()) androidx.compose.ui.text.AnnotatedString(if (problem != null) "" else "Say a game’s name") else saidThinBold(heard),
+                if (heard.isBlank()) androidx.compose.ui.text.AnnotatedString(if (problem != null) "" else prompt) else saidThinBold(heard),
                 color = if (heard.isBlank()) Color.White.copy(alpha = 0.35f) else Color.White,
                 fontFamily = DisplayFont, fontWeight = FontWeight.Light, fontSize = 32.sp, letterSpacing = (-0.6).sp,
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,

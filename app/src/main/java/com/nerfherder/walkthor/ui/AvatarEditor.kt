@@ -85,10 +85,10 @@ private val EDITOR_KEYS = setOf(
  * Also opened by tapping your avatar on the Games or Apps header.
  */
 @Composable
-fun AvatarEditor(onDone: () -> Unit) {
+fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
     val context = LocalContext.current
     val avatar by Avatars.current.collectAsState()
-    var tab by remember { mutableIntStateOf(2) }
+    var tab by remember { mutableIntStateOf(startTab) }
     LaunchedEffect(Unit) { com.nerfherder.walkthor.data.AvatarUnlocks.load(context) }
     val earnedNow by com.nerfherder.walkthor.data.AvatarUnlocks.earned.collectAsState()
     /** Faces at random so far (each one: a grin). */
@@ -167,127 +167,130 @@ fun AvatarEditor(onDone: () -> Unit) {
                 .focusable(),
         ) {
             val accent = frontAccent()
-            Column(Modifier.padding(start = 28.dp, top = 22.dp)) {
-                Text("SETTINGS › GENERAL", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-                Text(thinBold("Your avatar"), color = Color.White, fontFamily = DisplayFont, fontSize = 30.sp, letterSpacing = (-0.6).sp, modifier = Modifier.padding(top = 2.dp))
-            }
-            // Sized to the room this screen has (its width in dp differs with Android's display
-            // size), so nothing's squeezed: the face, the gaps and the style tiles all scale with it.
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(start = 24.dp, end = 22.dp, top = 90.dp, bottom = 36.dp)) {
-            val left = (maxWidth * 0.3f).coerceIn(118.dp, 190.dp)
-            val gap = (maxWidth * 0.035f).coerceIn(12.dp, 22.dp)
-            val right = maxWidth - left - gap
-            val cell = ((right - 30.dp) / COLUMNS).coerceIn(52.dp, 76.dp)
-            // (And by height: two lines of styles, the colours and their labels have to fit under the parts.)
-            val rows = ((part.styles.size + COLUMNS - 1) / COLUMNS).coerceAtLeast(1)
-            val tileFace = minOf(cell * 0.72f, (maxHeight - 126.dp - 42.dp * rows) / rows).coerceAtLeast(34.dp)
-            val bigFace = minOf(left - 16.dp, maxHeight - 60.dp).coerceAtLeast(90.dp)
-            Row(Modifier.fillMaxSize()) {
-                // You, large.
-                Column(Modifier.width(left).padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Turning slowly on its stand; a hop with each change, a grin with a face at random.
-                    LiveAvatar(avatar, bigFace, ring = true, sway = true, hopOnChange = true, grin = grins)
-                    Row(
-                        Modifier.padding(top = 14.dp).clickable { grins++; Avatars.save(context, Avatars.random(com.nerfherder.walkthor.data.AvatarUnlocks.wearable())) },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RoundGlyph("Y", 15.dp)
-                        Text("Surprise me", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(start = 5.dp))
-                    }
-                }
-                Spacer(Modifier.width(gap))
-                // (Scrolls if a short screen can't fit a part's styles and colours.)
-                Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                    // The parts in one line, as Games and Apps are: L1 and R1 at the ends.
-                    val tabs = rememberLazyListState()
-                    LaunchedEffect(tab) { tabs.animateScrollToItem((tab - 1).coerceAtLeast(0)) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        KeyGlyph("L1") { switchTab(-1) }
-                        LazyRow(state = tabs, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            itemsIndexed(PARTS) { i, p ->
-                                Text(
-                                    p.name, maxLines = 1,
-                                    color = if (i == tab) Color.White else Color.White.copy(alpha = 0.4f),
-                                    fontSize = 15.sp, fontWeight = if (i == tab) FontWeight.SemiBold else FontWeight.Light,
-                                    modifier = Modifier.clickable { tab = i },
-                                )
-                            }
+            // Stacked: the title, then you and the parts (taking whatever room is left), then the
+            // buttons. Nothing is placed by fixed offsets, so a larger text or display size can't
+            // push anything off the edges; everything in the middle is sized to the room it has.
+            val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 20.dp, top = 14.dp, bottom = 10.dp)) {
+                Text("SETTINGS › GENERAL", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1)
+                Text(thinBold("Your avatar"), color = Color.White, fontFamily = DisplayFont, fontSize = 26.sp, letterSpacing = (-0.6).sp, maxLines = 1)
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
+                    val left = (maxWidth * 0.3f).coerceIn(104.dp, 190.dp)
+                    val gap = (maxWidth * 0.03f).coerceIn(10.dp, 20.dp)
+                    val right = maxWidth - left - gap
+                    val cell = ((right - 24.dp) / COLUMNS).coerceIn(48.dp, 78.dp)
+                    // Height: the parts line, the labels and the colours (text grows with the text size),
+                    // then the style tiles share what's left.
+                    val rows = ((part.styles.size + COLUMNS - 1) / COLUMNS).coerceAtLeast(1)
+                    val captions = if (part.name == "Extras") 2 else 1
+                    val fixed = (26f * fs + (if (part.styles.isNotEmpty()) 24f * fs else 0f) + (if (part.colours.isNotEmpty()) 22f * fs + 30f else 0f) + 4f).dp
+                    val perRow = (12f + 12f * fs * captions + 8f).dp
+                    val tileFace = minOf(cell * 0.72f, (maxHeight - fixed) / rows - perRow).coerceAtLeast(28.dp)
+                    val bigFace = minOf(left - 12.dp, maxHeight - (24f * fs + 12f).dp).coerceAtLeast(72.dp)
+                    Row(Modifier.fillMaxSize()) {
+                        // You, large.
+                        Column(Modifier.width(left).padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            // Turning slowly on its stand; a hop with each change, a grin with a face at random.
+                            LiveAvatar(avatar, bigFace, ring = true, sway = true, hopOnChange = true, grin = grins)
                         }
-                        KeyGlyph("R1") { switchTab(1) }
-                    }
-                    if (part.styles.isNotEmpty()) {
-                        Text(
-                            if (part.name == "Extras") "STYLE · ${earnedNow.size} OF ${com.nerfherder.walkthor.data.AvatarUnlocks.Unlock.entries.size} EARNED" else "STYLE",
-                            color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-                        )
-                        part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                                names.forEachIndexed { j, name ->
-                                    val i = line * COLUMNS + j
-                                    val chosen = part.styleOf(avatar) == i
-                                    val here = at == i
-                                    val locked = part.name == "Extras" && i in com.nerfherder.walkthor.data.Avatars.EARNED_EXTRAS &&
-                                        com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(i)?.key !in earnedNow
-                                    Column(
-                                        Modifier.width(cell).clickable { at = i; put(i) }
-                                            .background(if (here) Color.White.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(14.dp))
-                                            .border(if (chosen) 2.dp else 0.dp, if (chosen) accent else Color.Transparent, RoundedCornerShape(14.dp))
-                                            .padding(vertical = 5.dp),
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            // Still to earn: dark, with a lock.
-                                            AvatarFace(
-                                                part.withStyle(avatar, i), tileFace,
-                                                if (locked) Modifier.graphicsLayer { alpha = 0.3f } else Modifier,
-                                            )
-                                            if (locked) Padlock(Modifier.size(tileFace * 0.32f))
+                        Spacer(Modifier.width(gap))
+                        // (Scrolls, rather than squeezing, if there's ever still too little room.)
+                        Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                            // The parts in one line, as Games and Apps are: L1 and R1 at the ends.
+                            val tabs = rememberLazyListState()
+                            LaunchedEffect(tab) { tabs.animateScrollToItem((tab - 1).coerceAtLeast(0)) }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                KeyGlyph("L1") { switchTab(-1) }
+                                LazyRow(state = tabs, modifier = Modifier.weight(1f).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    itemsIndexed(PARTS) { i, p ->
+                                        Text(
+                                            p.name, maxLines = 1,
+                                            color = if (i == tab) Color.White else Color.White.copy(alpha = 0.4f),
+                                            fontSize = 14.sp, fontWeight = if (i == tab) FontWeight.SemiBold else FontWeight.Light,
+                                            modifier = Modifier.clickable { tab = i },
+                                        )
+                                    }
+                                }
+                                KeyGlyph("R1") { switchTab(1) }
+                            }
+                            if (part.styles.isNotEmpty()) {
+                                Text(
+                                    if (part.name == "Extras") "STYLE · ${earnedNow.size} OF ${com.nerfherder.walkthor.data.AvatarUnlocks.Unlock.entries.size} EARNED" else "STYLE",
+                                    color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1,
+                                    modifier = Modifier.padding(top = 10.dp, bottom = 5.dp),
+                                )
+                                part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
+                                        names.forEachIndexed { j, name ->
+                                            val i = line * COLUMNS + j
+                                            val chosen = part.styleOf(avatar) == i
+                                            val here = at == i
+                                            val locked = part.name == "Extras" && i in com.nerfherder.walkthor.data.Avatars.EARNED_EXTRAS &&
+                                                com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(i)?.key !in earnedNow
+                                            Column(
+                                                Modifier.width(cell).clickable { at = i; put(i) }
+                                                    .background(if (here) Color.White.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(12.dp))
+                                                    .border(if (chosen) 2.dp else 0.dp, if (chosen) accent else Color.Transparent, RoundedCornerShape(12.dp))
+                                                    .padding(vertical = 4.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    // Still to earn: dark, with a lock.
+                                                    AvatarFace(
+                                                        part.withStyle(avatar, i), tileFace,
+                                                        if (locked) Modifier.graphicsLayer { alpha = 0.3f } else Modifier,
+                                                    )
+                                                    if (locked) Padlock(Modifier.size(tileFace * 0.32f))
+                                                }
+                                                Text(
+                                                    name, color = Color.White.copy(alpha = if (chosen) 0.9f else if (locked) 0.4f else 0.5f), fontSize = 9.sp, maxLines = 1,
+                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
+                                                )
+                                                // How to earn it, or that you have.
+                                                com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(i)?.takeIf { part.name == "Extras" }?.let { u ->
+                                                    Text(
+                                                        if (locked) u.how else "Earned", color = if (locked) Color.White.copy(alpha = 0.4f) else accent,
+                                                        fontSize = 7.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                                        modifier = Modifier.padding(horizontal = 2.dp),
+                                                    )
+                                                }
+                                            }
                                         }
-                                        Text(name, color = Color.White.copy(alpha = if (chosen) 0.9f else if (locked) 0.4f else 0.5f), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
-                                        // How to earn it, or that you have.
-                                        com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(i)?.takeIf { part.name == "Extras" }?.let { u ->
-                                            Text(
-                                                if (locked) u.how else "Earned", color = if (locked) Color.White.copy(alpha = 0.4f) else accent,
-                                                fontSize = 7.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                                modifier = Modifier.padding(horizontal = 2.dp),
-                                            )
-                                        }
+                                    }
+                                }
+                            }
+                            if (part.colours.isNotEmpty()) {
+                                Text("COLOUR", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+                                // In a line that scrolls when there are more than fit, keeping the one you're on in view.
+                                val swatches = rememberLazyListState()
+                                LaunchedEffect(at, tab) { if (!onStyle(at)) swatches.animateScrollToItem((at - part.styles.size - 3).coerceAtLeast(0)) }
+                                LazyRow(state = swatches, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    itemsIndexed(part.colours) { j, c ->
+                                        val i = part.styles.size + j
+                                        val chosen = part.colourOf(avatar) == j
+                                        Box(
+                                            Modifier.size(28.dp)
+                                                .border(if (chosen || at == i) 2.dp else 0.dp, if (at == i) Color.White else if (chosen) Color.White.copy(alpha = 0.5f) else Color.Transparent, CircleShape)
+                                                .padding(4.dp).background(Color(c), CircleShape).clickable { at = i; put(i) },
+                                        )
                                     }
                                 }
                             }
                         }
                     }
-                    if (part.colours.isNotEmpty()) {
-                        Text("COLOUR", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
-                        // In a line that scrolls when there are more than fit, keeping the one you're on in view.
-                        val swatches = rememberLazyListState()
-                        LaunchedEffect(at, tab) { if (!onStyle(at)) swatches.animateScrollToItem((at - part.styles.size - 3).coerceAtLeast(0)) }
-                        LazyRow(state = swatches, horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                            itemsIndexed(part.colours) { j, c ->
-                                val i = part.styles.size + j
-                                val chosen = part.colourOf(avatar) == j
-                                Box(
-                                    Modifier.size(28.dp)
-                                        .border(if (chosen || at == i) 2.dp else 0.dp, if (at == i) Color.White else if (chosen) Color.White.copy(alpha = 0.5f) else Color.Transparent, CircleShape)
-                                        .padding(4.dp).background(Color(c), CircleShape).clickable { at = i; put(i) },
-                                )
-                            }
-                        }
+                }
+                // The buttons, as glyphs (as on the top screen), along the bottom.
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        KeyGlyph("L1") { switchTab(-1) }; Spacer(Modifier.width(4.dp)); KeyGlyph("R1") { switchTab(1) }
+                        Text("Part", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
                     }
+                    Box(Modifier.clickable { grins++; Avatars.save(context, Avatars.random(com.nerfherder.walkthor.data.AvatarUnlocks.wearable())) }) { Hint("Y", "Surprise me") }
+                    Box(Modifier.clickable { onDone() }) { Hint("B", "Done") }
                 }
-            }
-            }
-            // The buttons, as glyphs (as on the top screen).
-            Row(
-                Modifier.align(Alignment.BottomEnd).padding(end = 26.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    KeyGlyph("L1") { switchTab(-1) }; Spacer(Modifier.width(4.dp)); KeyGlyph("R1") { switchTab(1) }
-                    Text("Part", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
-                }
-                Hint("Y", "Surprise me")
-                Hint("B", "Done")
             }
         }
     }

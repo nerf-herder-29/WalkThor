@@ -664,7 +664,7 @@ fun AppsScreen(
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         VoiceOverlay(
-                            matches = { voiceMatches() }, pick = voicePick, onClose = { closeVoice() },
+                            matches = { voiceMatches() }, pick = voicePick, onClose = { closeVoice() }, prompt = "Say an app’s name",
                             tips = "Try: “open Spotify” · “something random” · “my games” · “lights blue” · “brightness 40”",
                         )
                     }
