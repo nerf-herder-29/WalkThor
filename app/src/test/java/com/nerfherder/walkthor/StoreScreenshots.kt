@@ -1567,13 +1567,13 @@ class StoreScreenshots {
         content {
             androidx.compose.foundation.layout.Column(
                 androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(24.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(22.dp, androidx.compose.ui.Alignment.CenterVertically),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.CenterVertically),
             ) {
-                com.nerfherder.walkthor.data.Avatars.EXTRAS_SHOWN.drop(1).chunked(10).forEach { line ->
-                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                com.nerfherder.walkthor.data.Avatars.EXTRAS_SHOWN.drop(1).chunked(5).forEach { line ->
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
                         line.forEach { e ->
                             androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                                com.nerfherder.walkthor.ui.AvatarFace(com.nerfherder.walkthor.data.Avatar(extra = e, extraColor = 1 + e % 7), 76.dp, ring = true)
+                                com.nerfherder.walkthor.ui.AvatarFace(com.nerfherder.walkthor.data.Avatar(extra = e, extraColor = 1 + e % 7), 84.dp, ring = true)
                                 androidx.compose.material3.Text(com.nerfherder.walkthor.data.Avatars.EXTRAS[e], color = androidx.compose.ui.graphics.Color.White, fontSize = 10.sp)
                             }
                         }
@@ -1592,12 +1592,12 @@ class StoreScreenshots {
         content {
             androidx.compose.foundation.layout.Row(
                 androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(24.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 levels.forEach { (l, charging) ->
                     androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                        com.nerfherder.walkthor.ui.LiveAvatar(com.nerfherder.walkthor.data.Avatar(), 120.dp, ring = true, power = com.nerfherder.walkthor.ui.AvatarPower(l, charging))
+                        com.nerfherder.walkthor.ui.LiveAvatar(com.nerfherder.walkthor.data.Avatar(), 80.dp, ring = true, power = com.nerfherder.walkthor.ui.AvatarPower(l, charging))
                         androidx.compose.material3.Text("${(l * 100).toInt()}%" + if (charging) " charging" else "", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp)
                     }
                 }
