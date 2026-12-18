@@ -88,6 +88,8 @@ class FrontendTopActivity : ComponentActivity() {
                         }
                     }
                 }
+                // A new extra for your avatar, celebrated over whatever's showing (see AvatarUnlockCard).
+                com.nerfherder.walkthor.ui.AvatarUnlockCard()
                 // Waking the Thor: light opens up from the seam with the bottom screen.
                 com.nerfherder.walkthor.ui.WakeGreeting(hingeAtBottom = true)
                 com.nerfherder.walkthor.ui.AppLaunchOverlay()

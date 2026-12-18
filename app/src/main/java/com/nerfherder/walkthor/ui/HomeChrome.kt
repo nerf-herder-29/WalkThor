@@ -147,6 +147,8 @@ fun QuietLine(
                     )
                 }
             })
+            // (No search here, as on Apps: Say it on its own.)
+            if (onSearch == null && onSayIt != null) add(1 to { Link("Say it", "SEL", "HOLD SEL", onClick = onSayIt) })
             if (arrange != null && onArrange != null) add(2 to { Link(arrange, "L3", onClick = onArrange) })
             add(0 to { Link("Settings", "START", onClick = onSettings) })
         }

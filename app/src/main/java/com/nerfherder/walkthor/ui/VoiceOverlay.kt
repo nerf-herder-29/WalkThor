@@ -36,10 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.nerfherder.walkthor.data.Rom
-import com.nerfherder.walkthor.data.RomLibrary
 import com.nerfherder.walkthor.data.VoiceSearch
-import com.nerfherder.walkthor.data.look
 import kotlin.math.sin
 
 /**
@@ -48,7 +45,13 @@ import kotlin.math.sin
  * choose, A goes to that game, B closes.
  */
 @Composable
-internal fun BoxScope.VoiceOverlay(matches: () -> List<Rom>, pick: Int, onPick: (Rom) -> Unit, onClose: () -> Unit) {
+internal fun BoxScope.VoiceOverlay(
+    matches: () -> List<VoiceSearch.Item>,
+    pick: Int,
+    onClose: () -> Unit,
+    /** Things to try, under the choices while it listens. */
+    tips: String = "Try: “play my last game” · “something random” · “my favorites” · “GameCube games” · “lights blue” · “brightness 40”",
+) {
     val phase by VoiceSearch.phase.collectAsState()
     val heard by VoiceSearch.heard.collectAsState()
     val level by VoiceSearch.level.collectAsState()
@@ -95,34 +98,37 @@ internal fun BoxScope.VoiceOverlay(matches: () -> List<Rom>, pick: Int, onPick: 
                     Box(Modifier.width(7.dp).height(h.dp).background(accent.copy(alpha = 0.5f + 0.04f * (i % 5)), RoundedCornerShape(4.dp)))
                 }
             }
+            if (phase != VoiceSearch.Phase.DONE && problem == null && tips.isNotEmpty()) Text(
+                tips, color = Color.White.copy(alpha = 0.38f), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+            )
             problem?.let {
                 Text(it, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
             }
             // The closest games.
             Column(Modifier.padding(top = 18.dp).fillMaxWidth(0.78f)) {
-                found.forEachIndexed { i, rom ->
+                found.forEachIndexed { i, item ->
                     val here = i == pick && phase == VoiceSearch.Phase.DONE
                     Row(
                         Modifier.fillMaxWidth()
                             .background(if (here) Color.White.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(9.dp))
-                            .clickable { onPick(rom) }
+                            .clickable { item.run() }
                             .padding(horizontal = 14.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            displayTitle(rom.title), color = Color.White.copy(alpha = if (here || i == 0) 1f else 0.6f), fontSize = 15.sp,
+                            item.title, color = Color.White.copy(alpha = if (here || i == 0) 1f else 0.6f), fontSize = 15.sp,
                             fontWeight = if (here) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            (RomLibrary.system(rom.look)?.name ?: "").uppercase(), color = accent.copy(alpha = if (here) 1f else 0.6f),
+                            item.tag, color = accent.copy(alpha = if (here) 1f else 0.6f),
                             fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1,
                             modifier = Modifier.padding(start = 12.dp),
                         )
                     }
                 }
                 if (phase == VoiceSearch.Phase.DONE && found.isEmpty() && problem == null && heard.isNotBlank()) Text(
-                    "No game matches that. Hold Select and try again.", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp,
+                    "Nothing matches that. Hold Select and try again.", color = Color.White.copy(alpha = 0.6f), fontSize = 13.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
             }

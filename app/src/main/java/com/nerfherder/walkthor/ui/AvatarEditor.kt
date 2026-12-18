@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -88,6 +89,8 @@ fun AvatarEditor(onDone: () -> Unit) {
     val context = LocalContext.current
     val avatar by Avatars.current.collectAsState()
     var tab by remember { mutableIntStateOf(2) }
+    LaunchedEffect(Unit) { com.nerfherder.walkthor.data.AvatarUnlocks.load(context) }
+    val earnedNow by com.nerfherder.walkthor.data.AvatarUnlocks.earned.collectAsState()
     /** Faces at random so far (each one: a grin). */
     var grins by remember { mutableIntStateOf(0) }
     /** Where the controller is: a style (0 until styles.size), then the colours after them. */
@@ -99,6 +102,8 @@ fun AvatarEditor(onDone: () -> Unit) {
     LaunchedEffect(tab) { at = if (part.styles.isNotEmpty()) part.styleOf(avatar) else part.colourOf(avatar) }
     fun put(i: Int) {
         val p = PARTS[tab]
+        // An extra still to earn: it can't be worn yet (its tile says how to earn it).
+        if (p.name == "Extras" && i < p.styles.size && com.nerfherder.walkthor.data.AvatarUnlocks.isLocked(i)) return
         val a = if (i < p.styles.size) p.withStyle(avatar, i) else p.withColour(avatar, i - p.styles.size)
         if (a != avatar) Avatars.save(context, a)
     }
@@ -138,7 +143,7 @@ fun AvatarEditor(onDone: () -> Unit) {
                         }
                         android.view.KeyEvent.KEYCODE_BUTTON_Y -> if (k.repeatCount == 0) {
                             grins++
-                            Avatars.save(context, Avatars.random())
+                            Avatars.save(context, Avatars.random(com.nerfherder.walkthor.data.AvatarUnlocks.wearable()))
                             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                         }
                         android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_BUTTON_A -> Unit
@@ -174,7 +179,8 @@ fun AvatarEditor(onDone: () -> Unit) {
             val right = maxWidth - left - gap
             val cell = ((right - 30.dp) / COLUMNS).coerceIn(52.dp, 76.dp)
             // (And by height: two lines of styles, the colours and their labels have to fit under the parts.)
-            val tileFace = minOf(cell * 0.72f, (maxHeight - 236.dp) / 2).coerceAtLeast(36.dp)
+            val rows = ((part.styles.size + COLUMNS - 1) / COLUMNS).coerceAtLeast(1)
+            val tileFace = minOf(cell * 0.72f, (maxHeight - 126.dp - 42.dp * rows) / rows).coerceAtLeast(34.dp)
             val bigFace = minOf(left - 16.dp, maxHeight - 60.dp).coerceAtLeast(90.dp)
             Row(Modifier.fillMaxSize()) {
                 // You, large.
@@ -182,7 +188,7 @@ fun AvatarEditor(onDone: () -> Unit) {
                     // Turning slowly on its stand; a hop with each change, a grin with a face at random.
                     LiveAvatar(avatar, bigFace, ring = true, sway = true, hopOnChange = true, grin = grins)
                     Row(
-                        Modifier.padding(top = 14.dp).clickable { grins++; Avatars.save(context, Avatars.random()) },
+                        Modifier.padding(top = 14.dp).clickable { grins++; Avatars.save(context, Avatars.random(com.nerfherder.walkthor.data.AvatarUnlocks.wearable())) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RoundGlyph("Y", 15.dp)
@@ -210,13 +216,18 @@ fun AvatarEditor(onDone: () -> Unit) {
                         KeyGlyph("R1") { switchTab(1) }
                     }
                     if (part.styles.isNotEmpty()) {
-                        Text("STYLE", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                        Text(
+                            if (part.name == "Extras") "STYLE · ${earnedNow.size} OF ${com.nerfherder.walkthor.data.AvatarUnlocks.Unlock.entries.size} EARNED" else "STYLE",
+                            color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+                        )
                         part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                                 names.forEachIndexed { j, name ->
                                     val i = line * COLUMNS + j
                                     val chosen = part.styleOf(avatar) == i
                                     val here = at == i
+                                    val locked = part.name == "Extras" && i in com.nerfherder.walkthor.data.Avatars.EARNED_EXTRAS &&
+                                        com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(i)?.key !in earnedNow
                                     Column(
                                         Modifier.width(cell).clickable { at = i; put(i) }
                                             .background(if (here) Color.White.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(14.dp))
@@ -224,8 +235,23 @@ fun AvatarEditor(onDone: () -> Unit) {
                                             .padding(vertical = 5.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                        AvatarFace(part.withStyle(avatar, i), tileFace)
-                                        Text(name, color = Color.White.copy(alpha = if (chosen) 0.9f else 0.5f), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+                                        Box(contentAlignment = Alignment.Center) {
+                                            // Still to earn: dark, with a lock.
+                                            AvatarFace(
+                                                part.withStyle(avatar, i), tileFace,
+                                                if (locked) Modifier.graphicsLayer { alpha = 0.3f } else Modifier,
+                                            )
+                                            if (locked) Padlock(Modifier.size(tileFace * 0.32f))
+                                        }
+                                        Text(name, color = Color.White.copy(alpha = if (chosen) 0.9f else if (locked) 0.4f else 0.5f), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+                                        // How to earn it, or that you have.
+                                        com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(i)?.takeIf { part.name == "Extras" }?.let { u ->
+                                            Text(
+                                                if (locked) u.how else "Earned", color = if (locked) Color.White.copy(alpha = 0.4f) else accent,
+                                                fontSize = 7.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(horizontal = 2.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -278,4 +304,19 @@ private fun KeyGlyph(label: String, onClick: () -> Unit) {
 fun AvatarEditorHost() {
     val editing by Avatars.editing.collectAsState()
     if (editing) AvatarEditor(onDone = { Avatars.editing.value = false })
+}
+
+/** A small padlock (on an extra still to earn). */
+@Composable
+private fun Padlock(modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width; val h = size.height
+        val body = androidx.compose.ui.geometry.Rect(w * 0.12f, h * 0.45f, w * 0.88f, h * 0.98f)
+        drawArc(Color.White.copy(alpha = 0.85f), 180f, 180f, false, androidx.compose.ui.geometry.Offset(w * 0.26f, h * 0.06f), androidx.compose.ui.geometry.Size(w * 0.48f, h * 0.7f),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(w * 0.11f))
+        drawLine(Color.White.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(w * 0.26f, h * 0.41f), androidx.compose.ui.geometry.Offset(w * 0.26f, h * 0.5f), w * 0.11f)
+        drawLine(Color.White.copy(alpha = 0.85f), androidx.compose.ui.geometry.Offset(w * 0.74f, h * 0.41f), androidx.compose.ui.geometry.Offset(w * 0.74f, h * 0.5f), w * 0.11f)
+        drawRoundRect(Color.White.copy(alpha = 0.9f), body.topLeft, body.size, androidx.compose.ui.geometry.CornerRadius(w * 0.12f))
+        drawCircle(Color(0xFF08080A), w * 0.07f, androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.7f))
+    }
 }

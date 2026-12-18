@@ -57,7 +57,9 @@ object Avatars {
     val NOSES = listOf("Small", "Long", "Round", "Button")
     val MOUTHS = listOf("Smile", "Grin", "Calm", "Smirk", "Open")
     val BEARDS = listOf("None", "Stubble", "Mustache", "Full", "Goatee")
-    val EXTRAS = listOf("None", "Glasses", "Round glasses", "Headphones", "Cap", "Beanie")
+    val EXTRAS = listOf("None", "Glasses", "Round glasses", "Headphones", "Cap", "Beanie", "Crown", "Scarf", "Party hat", "Night cap", "Shades", "Star")
+    /** The extras you earn by playing (see AvatarUnlocks): their places in [EXTRAS]. */
+    val EARNED_EXTRAS = 6..11
     val EXTRA_COLORS = listOf(0xFF1D1D22, 0xFFB8332D, 0xFF2A5BD7, 0xFF1FA34A, 0xFFF39800, 0xFF7A4FD6, 0xFFEDEDED, 0xFFD94F8C).map { it.toInt() }
     val SHIRTS = listOf(0xFF2A6F8F, 0xFF55555F, 0xFFD94F8C, 0xFF7A4FD6, 0xFFF39800, 0xFF1FA34A, 0xFFB8332D, 0xFFEDEDED, 0xFF1D1D22, 0xFF2A5BD7).map { it.toInt() }
 
@@ -87,15 +89,15 @@ object Avatars {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("shown", on).apply()
     }
 
-    /** A face at random (Y while building it). */
-    fun random(): Avatar {
+    /** A face at random (Y while building it), wearing only extras you have. */
+    fun random(have: Set<Int> = emptySet()): Avatar {
         val r = kotlin.random.Random
         return Avatar(
             shape = r.nextInt(SHAPES.size), skin = r.nextInt(SKIN.size), freckles = r.nextInt(5) == 0,
             hair = r.nextInt(HAIR.size), hairColor = r.nextInt(HAIR_COLORS.size), eyes = r.nextInt(EYES.size),
             eyeColor = r.nextInt(EYE_COLORS.size), brows = r.nextInt(BROWS.size), nose = r.nextInt(NOSES.size),
             mouth = r.nextInt(MOUTHS.size), beard = if (r.nextInt(3) == 0) 1 + r.nextInt(BEARDS.size - 1) else 0,
-            extra = if (r.nextInt(2) == 0) r.nextInt(EXTRAS.size) else 0, extraColor = r.nextInt(EXTRA_COLORS.size),
+            extra = if (r.nextInt(2) == 0) EXTRAS.indices.filter { it !in EARNED_EXTRAS || it in have }.random(r) else 0, extraColor = r.nextInt(EXTRA_COLORS.size),
             shirt = r.nextInt(SHIRTS.size),
         )
     }

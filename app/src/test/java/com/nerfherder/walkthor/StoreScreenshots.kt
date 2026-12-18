@@ -1542,6 +1542,31 @@ class StoreScreenshots {
     }
 
     @Test
+    fun avatarExtras() {
+        // The six to earn, worn.
+        content {
+            androidx.compose.foundation.layout.Row(
+                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(24.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) { (6..11).forEach { e -> com.nerfherder.walkthor.ui.AvatarFace(com.nerfherder.walkthor.data.Avatar(extra = e, extraColor = 2), 88.dp, ring = true) } }
+        }
+        settle()
+        shot("check-avatar-extras")
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun avatarUnlock() {
+        com.nerfherder.walkthor.data.Avatars.editing.value = false
+        com.nerfherder.walkthor.data.AvatarUnlocks.toCelebrate.value = listOf(com.nerfherder.walkthor.data.AvatarUnlocks.Unlock.CROWN to "Ember Hollow passed 50 hours")
+        content { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF101418))) { com.nerfherder.walkthor.ui.AvatarUnlockCard() } }
+        settle()
+        shot("check-avatar-unlock")
+        com.nerfherder.walkthor.data.AvatarUnlocks.toCelebrate.value = emptyList()
+    }
+
+    @Test
     fun avatarLooks() {
         // Looking up, down, left (its right) and right, and as it starts a game (smiling).
         val poses = listOf(
@@ -1571,12 +1596,16 @@ class StoreScreenshots {
         )
         com.nerfherder.walkthor.data.VoiceSearch.phase.value = com.nerfherder.walkthor.data.VoiceSearch.Phase.LISTENING
         com.nerfherder.walkthor.data.VoiceSearch.heard.value = "ember hol"
+        com.nerfherder.walkthor.data.VoiceSearch.problem.value = null
         com.nerfherder.walkthor.data.VoiceSearch.level.value = 0.7f
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF101014))) {
                 VoiceOverlay(
-                    matches = { com.nerfherder.walkthor.data.VoiceSearch.best("ember hol", games) { it.title } },
-                    pick = 0, onPick = {}, onClose = {},
+                    matches = {
+                        listOf(com.nerfherder.walkthor.data.VoiceSearch.Item("Show GameCube games", "COMMAND") {}) +
+                            com.nerfherder.walkthor.data.VoiceSearch.best("ember hol", games) { it.title }.map { com.nerfherder.walkthor.data.VoiceSearch.Item(it.title, "GAMECUBE") {} }
+                    },
+                    pick = 0, onClose = {},
                 )
             }
         }

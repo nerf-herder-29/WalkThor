@@ -479,7 +479,9 @@ fun FrontendScreen(
     // All your games on one screen.
     val shelves = remember { listOf<Shelf>(Shelf.All) }
     var shelfIndex by remember { mutableStateOf(0) }
-    val shelf = shelves[shelfIndex.coerceIn(0, shelves.lastIndex)]
+    /** Your favorites or one system's games, from Say it ("my favorites", "GameCube games"); B goes back to all. */
+    var voiceShelf by remember { mutableStateOf<Shelf?>(null) }
+    val shelf = voiceShelf ?: shelves[shelfIndex.coerceIn(0, shelves.lastIndex)]
     var searching by remember { mutableStateOf(false) }
     /** B cleared a search (its release is taken too, so it isn't also Back). */
     var bTaken by remember { mutableStateOf(false) }
@@ -507,8 +509,8 @@ fun FrontendScreen(
                 }
             }
             Shelf.Recent -> roms.filter { GamePlays.lastPlayed(context, it) > 0 }.sortedByDescending { GamePlays.lastPlayed(context, it) }
-            Shelf.Favorites -> GamePlays.favorites(context).let { f -> roms.filter { it.id in f }.sortedBy { it.title.lowercase() } }
-            is Shelf.System -> roms.filter { it.look == shelf.key }.sortedBy { it.title.lowercase() }
+            Shelf.Favorites -> GamePlays.favorites(context).let { f -> visible.filter { it.id in f }.sortedBy { it.title.lowercase() } }
+            is Shelf.System -> visible.filter { it.look == shelf.key }.sortedBy { it.title.lowercase() }
         }
         // Each game once (the same title can be in two folders of a system).
         base.filter { q.isEmpty() || it.title.contains(q, ignoreCase = true) }
@@ -862,6 +864,12 @@ fun FrontendScreen(
     var voicePick by remember { mutableStateOf(0) }
     val selectHold = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     val voiceGames = remember(roms) { roms.filter { RomLibrary.isGame(it) } }
+    /** The systems in your library: (key, name), for "GameCube games". */
+    val voiceSystems = remember(voiceGames) { voiceGames.map { it.look }.distinct().map { it to systemName(it) } }
+    // Your avatar's extras: earned by playing (checked as your play changes).
+    LaunchedEffect(plays, roms) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.nerfherder.walkthor.data.AvatarUnlocks.check(context, voiceGames) } }
+    }
     val micAsk = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { ok ->
@@ -876,18 +884,45 @@ fun FrontendScreen(
         voicePick = 0
         voiceOpen = true
         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
-        com.nerfherder.walkthor.data.VoiceSearch.start(context, voiceGames.map { it.title })
+        com.nerfherder.walkthor.data.VoiceSearch.start(
+            context, voiceGames.map { it.title }, com.nerfherder.walkthor.data.VoiceCommands.words(voiceSystems.map { it.second }),
+        )
     }
     fun closeVoice() {
         com.nerfherder.walkthor.data.VoiceSearch.cancel()
         voiceOpen = false
     }
-    fun voiceMatches() = com.nerfherder.walkthor.data.VoiceSearch.best(com.nerfherder.walkthor.data.VoiceSearch.heard.value, voiceGames) { it.title }
     fun voiceJump(rom: Rom) {
         closeVoice()
         query = ""
-        val i = shown.indexOfFirst { it.id == rom.id }
+        voiceShelf = null
+        val i = games.indexOfFirst { it.id == rom.id }.let { if (it >= 0) it + (shown.size - games.size) else -1 }
         if (i >= 0) select(i) else selectedId = rom.id
+    }
+    /** What you said as choices: a command first (if it was one), then the closest games. */
+    fun voiceMatches(): List<com.nerfherder.walkthor.data.VoiceSearch.Item> {
+        val said = com.nerfherder.walkthor.data.VoiceSearch.heard.value
+        val cmd = com.nerfherder.walkthor.data.VoiceCommands.find(said, voiceSystems, games = true)
+        val command = cmd?.let { c ->
+            val (title, tag) = com.nerfherder.walkthor.data.VoiceCommands.label(c)
+            com.nerfherder.walkthor.data.VoiceSearch.Item(title, tag) {
+                closeVoice()
+                when (c) {
+                    com.nerfherder.walkthor.data.VoiceCommands.Command.PlayLast ->
+                        voiceGames.filter { GamePlays.lastPlayed(context, it) > 0 }.maxByOrNull { GamePlays.lastPlayed(context, it) }?.let { play(it) }
+                            ?: com.nerfherder.walkthor.ScreenMessage.toast(context, "Nothing played yet", Toast.LENGTH_SHORT).show()
+                    com.nerfherder.walkthor.data.VoiceCommands.Command.Random -> games.randomOrNull()?.let { voiceJump(it) }
+                    com.nerfherder.walkthor.data.VoiceCommands.Command.Favorites -> { query = ""; voiceShelf = Shelf.Favorites; selectedId = null }
+                    com.nerfherder.walkthor.data.VoiceCommands.Command.AllGames -> { query = ""; voiceShelf = null }
+                    is com.nerfherder.walkthor.data.VoiceCommands.Command.System -> { query = ""; voiceShelf = Shelf.System(c.key, c.name); selectedId = null }
+                    else -> com.nerfherder.walkthor.data.VoiceCommands.doEverywhere(context, c)
+                }
+            }
+        }
+        val found = com.nerfherder.walkthor.data.VoiceSearch.best(said, voiceGames, if (command != null) 2 else 3) { it.title }.map { rom ->
+            com.nerfherder.walkthor.data.VoiceSearch.Item(displayTitle(rom.title), systemName(rom.look).uppercase()) { voiceJump(rom) }
+        }
+        return listOfNotNull(command) + found
     }
 
     fun onKey(k: KeyEvent): Boolean {
@@ -901,7 +936,7 @@ fun FrontendScreen(
                 KeyEvent.KEYCODE_DPAD_UP -> voicePick = (voicePick - 1).coerceAtLeast(0)
                 KeyEvent.KEYCODE_DPAD_DOWN -> voicePick = (voicePick + 1).coerceAtMost((voiceMatches().size - 1).coerceAtLeast(0))
                 KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER ->
-                    voiceMatches().getOrNull(voicePick)?.let { voiceJump(it) }
+                    voiceMatches().getOrNull(voicePick)?.run?.invoke()
                 KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> closeVoice()
             }
             return true
@@ -926,7 +961,7 @@ fun FrontendScreen(
         if (searching || choosingFor != null || launchError != null || menuFor != null || emulatorFor != null || folderPickFor != null || naming != null) return false
         // B with a search showing clears it (otherwise B is Back as usual).
         if (k.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
-            if (k.action == KeyEvent.ACTION_DOWN && query.isNotBlank()) { query = ""; bTaken = true; return true }
+            if (k.action == KeyEvent.ACTION_DOWN && (query.isNotBlank() || voiceShelf != null)) { query = ""; voiceShelf = null; bTaken = true; return true }
             if (k.action == KeyEvent.ACTION_UP && bTaken) { bTaken = false; return true }
             return false
         }
@@ -1044,7 +1079,7 @@ fun FrontendScreen(
         Column(Modifier.fillMaxSize().padding(bottom = if (searching) 212.dp else 0.dp)) {
             // ---- search (from the search button on the tabs, or Select) ----
             androidx.compose.animation.AnimatedVisibility(
-                visible = searching || query.isNotBlank(),
+                visible = searching || query.isNotBlank() || voiceShelf != null,
                 enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) + androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(220)),
                 exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(200)),
             ) { Row(
@@ -1066,11 +1101,12 @@ fun FrontendScreen(
                     Pill("Done") { searching = false }
                 } else {
                     Text(
-                        "${shown.size} games matching",
+                        if (query.isNotBlank()) "${shown.size} games matching" else "${shown.size} games",
                         color = Color(0xFF7D766D), fontSize = 14.sp,
                     )
                     Spacer(Modifier.width(8.dp))
-                    Pill("“${query.trim()}” ×") { query = "" }
+                    voiceShelf?.let { sh -> Pill("${sh.label} ×") { voiceShelf = null }; Spacer(Modifier.width(6.dp)) }
+                    if (query.isNotBlank()) Pill("“${query.trim()}” ×") { query = "" }
                     Spacer(Modifier.weight(1f))
                 }
             } }
@@ -1290,7 +1326,6 @@ fun FrontendScreen(
                 VoiceOverlay(
                     matches = { voiceMatches() },
                     pick = voicePick,
-                    onPick = { voiceJump(it) },
                     onClose = { closeVoice() },
                 )
             }

@@ -456,7 +456,76 @@ fun AppsScreen(
             fun move(dx: Int, dy: Int): Int? =
                 if (layout == GamesLayout.BUBBLES) BubbleLayout.neighbor(selected, list.size, dx, dy)
                 else GamesLayout.step(layout, selected, list.size, dx, dy)
+            // ---- Say it: hold Select and say an app's name, or a command ----
+            var voiceOpen by remember { mutableStateOf(false) }
+            var voicePick by remember { mutableStateOf(0) }
+            val selectHold = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
+            val micAsk = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { ok ->
+                com.nerfherder.walkthor.ScreenMessage.toast(context, if (ok) "Ready: hold Select and say an app’s name" else "Say it needs the microphone", Toast.LENGTH_SHORT).show()
+            }
+            fun startVoice() {
+                val mic = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) ==
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                if (!mic) { runCatching { micAsk.launch(android.Manifest.permission.RECORD_AUDIO) }; return }
+                voicePick = 0
+                voiceOpen = true
+                com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+                com.nerfherder.walkthor.data.VoiceSearch.start(context, list.map { it.label }, com.nerfherder.walkthor.data.VoiceCommands.words(emptyList()))
+            }
+            fun closeVoice() { com.nerfherder.walkthor.data.VoiceSearch.cancel(); voiceOpen = false }
+            /** What you said as choices: a command first (if it was one), then the closest apps ("open …" opens it). */
+            fun voiceMatches(): List<com.nerfherder.walkthor.data.VoiceSearch.Item> {
+                val said = com.nerfherder.walkthor.data.VoiceSearch.heard.value
+                val opening = com.nerfherder.walkthor.data.VoiceSearch.words(said).firstOrNull() == "open"
+                val name = if (opening) said.trim().substringAfter(' ', "") else said
+                val cmd = if (opening) null else com.nerfherder.walkthor.data.VoiceCommands.find(said, emptyList(), games = false)
+                val command = cmd?.let { c ->
+                    val (title, tag) = com.nerfherder.walkthor.data.VoiceCommands.label(c)
+                    com.nerfherder.walkthor.data.VoiceSearch.Item(title, tag) {
+                        closeVoice()
+                        when (c) {
+                            com.nerfherder.walkthor.data.VoiceCommands.Command.Random -> list.indices.randomOrNull()?.let { select(it) }
+                            com.nerfherder.walkthor.data.VoiceCommands.Command.ToGames -> onSwitch?.invoke()
+                            else -> com.nerfherder.walkthor.data.VoiceCommands.doEverywhere(context, c)
+                        }
+                    }
+                }
+                val found = com.nerfherder.walkthor.data.VoiceSearch.best(name, list, if (command != null) 2 else 3) { it.label }.map { app ->
+                    com.nerfherder.walkthor.data.VoiceSearch.Item(if (opening) "Open ${app.label}" else app.label, "APP") {
+                        closeVoice()
+                        val i = list.indexOf(app)
+                        if (i >= 0) select(i)
+                        if (opening) openOrAsk(app)
+                    }
+                }
+                return listOfNotNull(command) + found
+            }
             fun onKey(k: android.view.KeyEvent): Boolean {
+                // Saying it: letting go of Select finishes; up and down pick, A does it, B stops.
+                if (voiceOpen) {
+                    if (k.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_SELECT) {
+                        if (k.action == android.view.KeyEvent.ACTION_UP) com.nerfherder.walkthor.data.VoiceSearch.finish()
+                        return true
+                    }
+                    if (k.action == android.view.KeyEvent.ACTION_DOWN && k.repeatCount == 0) when (k.keyCode) {
+                        android.view.KeyEvent.KEYCODE_DPAD_UP -> voicePick = (voicePick - 1).coerceAtLeast(0)
+                        android.view.KeyEvent.KEYCODE_DPAD_DOWN -> voicePick = (voicePick + 1).coerceAtMost((voiceMatches().size - 1).coerceAtLeast(0))
+                        android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER ->
+                            voiceMatches().getOrNull(voicePick)?.run?.invoke()
+                        android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BACK -> closeVoice()
+                    }
+                    return true
+                }
+                // Select held: Say it.
+                if (k.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_SELECT && whereFor == null && menuFor == null) {
+                    if (k.action == android.view.KeyEvent.ACTION_DOWN && k.repeatCount == 0) {
+                        selectHold[0]?.cancel()
+                        selectHold[0] = choiceScope.launch { kotlinx.coroutines.delay(380); selectHold[0] = null; startVoice() }
+                    } else if (k.action == android.view.KeyEvent.ACTION_UP) { selectHold[0]?.cancel(); selectHold[0] = null }
+                    return true
+                }
                 whereFor?.let { app -> return choice.onKey(context, k, choiceScope, { top, always -> chosen(app, top, always) }, { cancelChoice() }) }
                 if (menuFor != null) return false
                 val keys = setOf(
@@ -579,13 +648,26 @@ fun AppsScreen(
                 if (LocalLit.current) LitShade()
                 SelectionRing("apps", layout, ring = frontAccent(), visible = whereFor == null && !CloudSwap.moving.value)
                 // Everything else, in one quiet line along the top (not while moving between islands).
-                if (onSwitch != null && onSettings != null && !CloudSwap.moving.value) QuietLine(
-                    onApps = true, onSwitch = onSwitch, onSettings = onSettings,
+                if (onSwitch != null && onSettings != null && !CloudSwap.moving.value && !voiceOpen) QuietLine(
+                    onApps = true, onSwitch = onSwitch, onSettings = onSettings, onSayIt = { startVoice() },
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                 )
                 // The floor line: the app you're on, along the bottom.
                 if (whereFor == null && !CloudSwap.moving.value) list.getOrNull(selected)?.let { a ->
                     FloorLine(a.label, "Android", "${selected + 1} / ${list.size}", Modifier.align(Alignment.BottomCenter))
+                }
+                // Say it, fading in over your apps.
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = voiceOpen, modifier = Modifier.matchParentSize(),
+                    enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
+                    exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)),
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        VoiceOverlay(
+                            matches = { voiceMatches() }, pick = voicePick, onClose = { closeVoice() },
+                            tips = "Try: “open Spotify” · “something random” · “my games” · “lights blue” · “brightness 40”",
+                        )
+                    }
                 }
             }
         } else {

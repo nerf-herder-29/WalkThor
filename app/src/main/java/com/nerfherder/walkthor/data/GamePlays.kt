@@ -66,6 +66,8 @@ object GamePlays {
             val e = p.edit().remove(KEY_CURRENT).remove("sessionStart")
             // A real session (a minute or more): kept with that game's last few.
             if (id != null && start > 0 && now - start >= 60_000L) {
+                // (For your avatar's late-night and days-in-a-row extras.)
+                runCatching { AvatarUnlocks.played(c, start, now) }
                 val kept = (sessions(c, id) + Session(start, now - start)).takeLast(KEEP_SESSIONS)
                 e.putString("sessions:$id", kept.joinToString(",") { "${it.startedAt}:${it.ms}" })
             }

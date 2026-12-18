@@ -332,6 +332,67 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
             drawRoundRect(extraC.shade(-0.25f), Offset(cx - rx - 5, cy - 22), Size(2 * rx + 10, 14f), androidx.compose.ui.geometry.CornerRadius(7f))
             drawCircle(extraC.shade(0.2f), 8f, Offset(cx, top - 28))
         }
+        // ---- earned by playing (AvatarUnlocks) ----
+        6 -> { // Crown, gold with three stones.
+            val gold = Color(0xFFF2C230)
+            drawPath(path {
+                moveTo(cx - 34, top - 2); lineTo(cx - 38, top - 34); lineTo(cx - 18, top - 16); lineTo(cx, top - 40)
+                lineTo(cx + 18, top - 16); lineTo(cx + 38, top - 34); lineTo(cx + 34, top - 2); close()
+            }, Brush.verticalGradient(listOf(gold.shade(0.25f), gold, gold.shade(-0.3f)), startY = top - 40, endY = top))
+            drawPath(path {
+                moveTo(cx - 34, top - 2); lineTo(cx - 38, top - 34); lineTo(cx - 18, top - 16); lineTo(cx, top - 40)
+                lineTo(cx + 18, top - 16); lineTo(cx + 38, top - 34); lineTo(cx + 34, top - 2); close()
+            }, Color(0xFFB8860B), style = Stroke(2f))
+            drawCircle(Color(0xFFD94F8C), 4f, Offset(cx, top - 14))
+            drawCircle(Color(0xFF3F6FD8), 3f, Offset(cx - 22, top - 10))
+            drawCircle(Color(0xFF1FA34A), 3f, Offset(cx + 22, top - 10))
+            drawPath(path { moveTo(cx - 30, top - 8); quadraticBezierTo(cx, top - 26, cx + 20, top - 24) }, Color.White.copy(alpha = 0.45f), style = Stroke(3f))
+        }
+        7 -> { // Scarf, round the neck, one end hanging.
+            val sy0 = 150f - pose.breath * 3f
+            drawPath(path {
+                moveTo(cx - 46, sy0 - 2); quadraticBezierTo(cx, sy0 + 22, cx + 46, sy0 - 2)
+                lineTo(cx + 50, sy0 + 12); quadraticBezierTo(cx, sy0 + 38, cx - 50, sy0 + 12); close()
+            }, Brush.verticalGradient(listOf(extraC.shade(0.15f), extraC.shade(-0.25f)), startY = sy0 - 2, endY = sy0 + 38))
+            drawPath(path { moveTo(cx + 22, sy0 + 16); lineTo(cx + 28, sy0 + 52); lineTo(cx + 42, sy0 + 48); lineTo(cx + 36, sy0 + 16); close() }, extraC.shade(-0.3f))
+            drawPath(path { moveTo(cx - 40, sy0 + 4); quadraticBezierTo(cx, sy0 + 24, cx + 40, sy0 + 4) }, Color.White.copy(alpha = 0.35f),
+                style = Stroke(3f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6f, 6f))))
+        }
+        8 -> { // Party hat, a little to one side, with a bobble.
+            drawPath(path { moveTo(cx - 24, top + 4); lineTo(cx + 6, top - 52); lineTo(cx + 28, top + 2); close() },
+                Brush.linearGradient(listOf(extraC.shade(0.2f), extraC.shade(-0.3f)), start = Offset(cx - 24, top), end = Offset(cx + 28, top - 40)))
+            drawLine(Color(0xFFF2C230), Offset(cx - 16, top - 10), Offset(cx + 20, top - 12), 4f)
+            drawLine(Color(0xFFF2C230), Offset(cx - 8, top - 28), Offset(cx + 14, top - 30), 4f)
+            drawCircle(Color(0xFFF2C230), 7f, Offset(cx + 6, top - 54))
+        }
+        9 -> { // Night cap, flopping over, with a bobble.
+            drawPath(path { moveTo(cx - 50, top + 18); quadraticBezierTo(cx - 40, top - 34, cx + 10, top - 30); quadraticBezierTo(cx + 60, top - 26, cx + 74, top + 26) },
+                Brush.verticalGradient(listOf(extraC.shade(0.15f), extraC.shade(-0.3f)), startY = top - 34, endY = top + 26))
+            drawRoundRect(Color(0xFFEAEAF2), Offset(cx - 54, top + 10), Size(108f, 14f), androidx.compose.ui.geometry.CornerRadius(7f))
+            drawCircle(Color(0xFFEAEAF2), 9f, Offset(cx + 76, top + 30))
+        }
+        10 -> { // Shades.
+            val glass = Color(0xFF101014)
+            for (d in listOf(-1f, 1f)) {
+                val x = cx + fx + d * ex
+                drawRoundRect(glass, Offset(x - 15, ey - 8), Size(30f, 16f), androidx.compose.ui.geometry.CornerRadius(6f))
+                drawLine(Color.White.copy(alpha = 0.5f), Offset(x - 10, ey - 4), Offset(x, ey - 4), 2f)
+            }
+            drawLine(glass, Offset(cx + fx - 6, ey - 2), Offset(cx + fx + 6, ey - 2), 3f)
+        }
+        11 -> { // A gold star on the shirt.
+            val sy0 = 150f - pose.breath * 3f
+            val sx = cx + 30; val syy = sy0 + 26
+            drawPath(path {
+                for (i in 0 until 10) {
+                    val r = if (i % 2 == 0) 11f else 4.6f
+                    val a = Math.toRadians(-90.0 + i * 36.0)
+                    val px = sx + r * kotlin.math.cos(a).toFloat(); val py = syy + r * kotlin.math.sin(a).toFloat()
+                    if (i == 0) moveTo(px, py) else lineTo(px, py)
+                }
+                close()
+            }, Color(0xFFF2C230))
+        }
     }
 }
 

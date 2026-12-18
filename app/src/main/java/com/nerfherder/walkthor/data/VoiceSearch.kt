@@ -45,15 +45,18 @@ object VoiceSearch {
     private var modelPath: String? = null
     private val freeModel = Runnable { runCatching { model?.close() }; model = null; modelPath = null }
 
-    /** Starts listening, for [titles] (the games' names, to listen for). */
-    fun start(context: Context, titles: List<String>) {
+    /** One choice under what you said: a game, an app or a command, and what A does with it. */
+    data class Item(val title: String, val tag: String, val run: () -> Unit)
+
+    /** Starts listening, for [titles] (the games' or apps' names) and [extra] words (commands). */
+    fun start(context: Context, titles: List<String>, extra: List<String> = emptyList()) {
         if (phase.value == Phase.STARTING || phase.value == Phase.LISTENING) return
         val app = context.applicationContext
         heard.value = ""; level.value = 0f; problem.value = null
         stopAsked = false
         phase.value = Phase.STARTING
         when {
-            SpeechModel.isReady(app) -> Thread({ voskLoop(app, titles) }, "WalkThor say it").start()
+            SpeechModel.isReady(app) -> Thread({ voskLoop(app, titles + extra) }, "WalkThor say it").start()
             SpeechRecognizer.isRecognitionAvailable(app) -> main.post { android(app) }
             else -> {
                 problem.value = "To use Say it, download WalkThor’s speech model in Settings › Captions (it works offline)."
@@ -214,7 +217,7 @@ object VoiceSearch {
     fun words(s: String): List<String> =
         s.lowercase().replace("&", " and ").replace(Regex("[^a-z0-9 ]"), " ").split(Regex("\\s+")).filter { it.isNotBlank() }
 
-    private fun norm(w: String) = NUMBERS[w] ?: w
+    fun norm(w: String) = NUMBERS[w] ?: w
 
     private fun close(a: String, b: String): Boolean {
         if (a == b) return true
