@@ -168,12 +168,13 @@ fun AvatarEditor(onDone: () -> Unit) {
             }
             // Sized to the room this screen has (its width in dp differs with Android's display
             // size), so nothing's squeezed: the face, the gaps and the style tiles all scale with it.
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(start = 24.dp, end = 22.dp, top = 92.dp, bottom = 40.dp)) {
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(start = 24.dp, end = 22.dp, top = 90.dp, bottom = 36.dp)) {
             val left = (maxWidth * 0.3f).coerceIn(118.dp, 190.dp)
             val gap = (maxWidth * 0.035f).coerceIn(12.dp, 22.dp)
             val right = maxWidth - left - gap
             val cell = ((right - 30.dp) / COLUMNS).coerceIn(52.dp, 76.dp)
-            val tileFace = cell * 0.72f
+            // (And by height: two lines of styles, the colours and their labels have to fit under the parts.)
+            val tileFace = minOf(cell * 0.72f, (maxHeight - 236.dp) / 2).coerceAtLeast(36.dp)
             val bigFace = minOf(left - 16.dp, maxHeight - 60.dp).coerceAtLeast(90.dp)
             Row(Modifier.fillMaxSize()) {
                 // You, large.
@@ -209,7 +210,7 @@ fun AvatarEditor(onDone: () -> Unit) {
                         KeyGlyph("R1") { switchTab(1) }
                     }
                     if (part.styles.isNotEmpty()) {
-                        Text("STYLE", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
+                        Text("STYLE", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
                         part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                                 names.forEachIndexed { j, name ->
@@ -220,7 +221,7 @@ fun AvatarEditor(onDone: () -> Unit) {
                                         Modifier.width(cell).clickable { at = i; put(i) }
                                             .background(if (here) Color.White.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(14.dp))
                                             .border(if (chosen) 2.dp else 0.dp, if (chosen) accent else Color.Transparent, RoundedCornerShape(14.dp))
-                                            .padding(vertical = 6.dp),
+                                            .padding(vertical = 5.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                         AvatarFace(part.withStyle(avatar, i), tileFace)
@@ -231,7 +232,7 @@ fun AvatarEditor(onDone: () -> Unit) {
                         }
                     }
                     if (part.colours.isNotEmpty()) {
-                        Text("COLOUR", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 10.dp, bottom = 10.dp))
+                        Text("COLOUR", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
                         // In a line that scrolls when there are more than fit, keeping the one you're on in view.
                         val swatches = rememberLazyListState()
                         LaunchedEffect(at, tab) { if (!onStyle(at)) swatches.animateScrollToItem((at - part.styles.size - 3).coerceAtLeast(0)) }
