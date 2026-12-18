@@ -151,9 +151,17 @@ fun LibrarySpotlight(spot: LibrarySpot?) {
 
 @Composable
 private fun TopHint(key: String, label: String) {
+    // Pressing it: it dips and fills with your accent, as every button prompt does.
+    val press = rememberKeyPress(key)
+    val accent = frontAccent()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(22.dp).border(1.5.dp, Color(0xFF4A4540), CircleShape), contentAlignment = Alignment.Center) {
-            Text(key, color = BookColors.Text, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        Box(
+            Modifier.size(22.dp).graphicsLayer { val k = 1f - 0.12f * press; scaleX = k; scaleY = k }
+                .background(accent.copy(alpha = 0.9f * press), CircleShape)
+                .border(1.5.dp, androidx.compose.ui.graphics.lerp(Color(0xFF4A4540), accent, press), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(key, color = androidx.compose.ui.graphics.lerp(BookColors.Text, Color.Black, press), fontSize = 11.sp, fontWeight = FontWeight.Bold,
             style = androidx.compose.ui.text.TextStyle(
                 // Centred in the circle (without the font's extra space above and below).
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),

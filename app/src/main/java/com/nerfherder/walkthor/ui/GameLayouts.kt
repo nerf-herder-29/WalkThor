@@ -799,10 +799,8 @@ fun QuietHints(modifier: Modifier = Modifier, a: String? = "Play", x: String? = 
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         listOfNotNull(a?.let { "A" to it }, x?.let { "X" to it }, b?.let { "B" to it }).forEach { (k, what) ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(13.dp).border(1.dp, Color.White.copy(alpha = 0.45f), androidx.compose.foundation.shape.CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { Text(k, color = Color.White.copy(alpha = 0.6f), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false))) }
+                // (It lights up when you press it, as every button prompt does.)
+                RoundGlyph(k)
                 Text(what, color = Color.White.copy(alpha = 0.45f), fontSize = 10.sp)
             }
         }

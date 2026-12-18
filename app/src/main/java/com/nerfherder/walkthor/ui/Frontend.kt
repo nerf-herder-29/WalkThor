@@ -1025,15 +1025,29 @@ fun FrontendScreen(
             .focusable(),
     ) {
         // Searching: WalkThor's own keyboard along the bottom, the cloud still in view above it.
-        if (searching) MiniKeyboard(
-            onType = { t -> query += t; selectedId = null },
-            onBack = { if (query.isNotEmpty()) { query = query.dropLast(1); selectedId = null } },
-            onDone = { searching = false },
-            modifier = Modifier.align(Alignment.BottomCenter).height(212.dp),
-        )
+        // (Fading and rising in, and back out, rather than popping.)
+        androidx.compose.animation.AnimatedVisibility(
+            visible = searching,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) +
+                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260)) { it / 5 },
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) +
+                androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(200)) { it / 5 },
+        ) {
+            MiniKeyboard(
+                onType = { t -> query += t; selectedId = null },
+                onBack = { if (query.isNotEmpty()) { query = query.dropLast(1); selectedId = null } },
+                onDone = { searching = false },
+                modifier = Modifier.height(212.dp),
+            )
+        }
         Column(Modifier.fillMaxSize().padding(bottom = if (searching) 212.dp else 0.dp)) {
             // ---- search (from the search button on the tabs, or Select) ----
-            if (searching || query.isNotBlank()) Row(
+            androidx.compose.animation.AnimatedVisibility(
+                visible = searching || query.isNotBlank(),
+                enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) + androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(220)),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(200)),
+            ) { Row(
                 Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1059,7 +1073,7 @@ fun FrontendScreen(
                     Pill("“${query.trim()}” ×") { query = "" }
                     Spacer(Modifier.weight(1f))
                 }
-            }
+            } }
             Column(Modifier.weight(1f).fillMaxWidth()) {
                 if (shown.isEmpty()) {
                     Column(Modifier.weight(1f)) {
@@ -1266,12 +1280,21 @@ fun FrontendScreen(
         // Your avatar's editor (Y, or tapping it on the header), from here while you're on Games.
         if (active) AvatarEditorHost()
         // Say it: over everything while you're holding Select (and after, to pick).
-        if (voiceOpen) VoiceOverlay(
-            matches = { voiceMatches() },
-            pick = voicePick,
-            onPick = { voiceJump(it) },
-            onClose = { closeVoice() },
-        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = voiceOpen,
+            modifier = Modifier.matchParentSize(),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)),
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                VoiceOverlay(
+                    matches = { voiceMatches() },
+                    pick = voicePick,
+                    onPick = { voiceJump(it) },
+                    onClose = { closeVoice() },
+                )
+            }
+        }
     }
 
     // The game's own page: what you can do with it (fading in and out, not popping).

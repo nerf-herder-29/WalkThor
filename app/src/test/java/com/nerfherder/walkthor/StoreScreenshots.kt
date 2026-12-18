@@ -1509,6 +1509,16 @@ class StoreScreenshots {
     }
 
     @Test
+    @Config(qualifiers = "w540dp-h470dp-land-xhdpi")
+    fun avatarEditorNarrow() {
+        // As a larger display size makes the bottom screen: narrower and shorter in dp.
+        com.nerfherder.walkthor.data.Avatars.current.value = com.nerfherder.walkthor.data.Avatar()
+        content { com.nerfherder.walkthor.ui.AvatarEditor(onDone = {}) }
+        settle()
+        shot("check-avatar-editor-narrow")
+    }
+
+    @Test
     fun avatarFaces() {
         // A row of faces from the same parts (seeded, so the picture stays the same).
         val faces = listOf(

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -165,18 +166,31 @@ fun AvatarEditor(onDone: () -> Unit) {
                 Text("SETTINGS › GENERAL", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                 Text(thinBold("Your avatar"), color = Color.White, fontFamily = DisplayFont, fontSize = 30.sp, letterSpacing = (-0.6).sp, modifier = Modifier.padding(top = 2.dp))
             }
-            Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 26.dp, top = 96.dp, bottom = 36.dp)) {
+            // Sized to the room this screen has (its width in dp differs with Android's display
+            // size), so nothing's squeezed: the face, the gaps and the style tiles all scale with it.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().padding(start = 24.dp, end = 22.dp, top = 92.dp, bottom = 40.dp)) {
+            val left = (maxWidth * 0.3f).coerceIn(118.dp, 190.dp)
+            val gap = (maxWidth * 0.035f).coerceIn(12.dp, 22.dp)
+            val right = maxWidth - left - gap
+            val cell = ((right - 30.dp) / COLUMNS).coerceIn(52.dp, 76.dp)
+            val tileFace = cell * 0.72f
+            val bigFace = minOf(left - 16.dp, maxHeight - 60.dp).coerceAtLeast(90.dp)
+            Row(Modifier.fillMaxSize()) {
                 // You, large.
-                Column(Modifier.width(190.dp).padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.width(left).padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     // Turning slowly on its stand; a hop with each change, a grin with a face at random.
-                    LiveAvatar(avatar, 172.dp, ring = true, sway = true, hopOnChange = true, grin = grins)
-                    Text(
-                        "Y: surprise me", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp,
-                        modifier = Modifier.padding(top = 14.dp).clickable { grins++; Avatars.save(context, Avatars.random()) },
-                    )
+                    LiveAvatar(avatar, bigFace, ring = true, sway = true, hopOnChange = true, grin = grins)
+                    Row(
+                        Modifier.padding(top = 14.dp).clickable { grins++; Avatars.save(context, Avatars.random()) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RoundGlyph("Y", 15.dp)
+                        Text("Surprise me", color = Color.White.copy(alpha = 0.5f), fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(start = 5.dp))
+                    }
                 }
-                Spacer(Modifier.width(22.dp))
-                Column(Modifier.weight(1f)) {
+                Spacer(Modifier.width(gap))
+                // (Scrolls if a short screen can't fit a part's styles and colours.)
+                Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                     // The parts in one line, as Games and Apps are: L1 and R1 at the ends.
                     val tabs = rememberLazyListState()
                     LaunchedEffect(tab) { tabs.animateScrollToItem((tab - 1).coerceAtLeast(0)) }
@@ -197,19 +211,19 @@ fun AvatarEditor(onDone: () -> Unit) {
                     if (part.styles.isNotEmpty()) {
                         Text("STYLE", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 18.dp, bottom = 8.dp))
                         part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                                 names.forEachIndexed { j, name ->
                                     val i = line * COLUMNS + j
                                     val chosen = part.styleOf(avatar) == i
                                     val here = at == i
                                     Column(
-                                        Modifier.width(76.dp).clickable { at = i; put(i) }
+                                        Modifier.width(cell).clickable { at = i; put(i) }
                                             .background(if (here) Color.White.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(14.dp))
                                             .border(if (chosen) 2.dp else 0.dp, if (chosen) accent else Color.Transparent, RoundedCornerShape(14.dp))
                                             .padding(vertical = 6.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                        AvatarFace(part.withStyle(avatar, i), 54.dp)
+                                        AvatarFace(part.withStyle(avatar, i), tileFace)
                                         Text(name, color = Color.White.copy(alpha = if (chosen) 0.9f else 0.5f), fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
                                     }
                                 }
@@ -234,6 +248,7 @@ fun AvatarEditor(onDone: () -> Unit) {
                         }
                     }
                 }
+            }
             }
             // The buttons, as glyphs (as on the top screen).
             Row(

@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.focusGroup
@@ -68,15 +69,20 @@ private val Quiet = Color(0xFF6C675F)
 @Composable
 fun KeyChip(name: String, color: Color = Quiet) {
     val shape = if (name.length == 1) androidx.compose.foundation.shape.CircleShape else RoundedCornerShape(6.dp)
+    // Pressing that button: it dips and fills with your accent, as every button prompt does.
+    val press = rememberKeyPress(name)
+    val accent = frontAccent()
     Box(
         Modifier.height(17.dp).then(if (name.length == 1) Modifier.width(17.dp) else Modifier)
-            .clip(shape).background(Color(0xFF1C1A20)).border(1.dp, color.copy(alpha = 0.9f), shape)
+            .graphicsLayer { val k = 1f - 0.12f * press; scaleX = k; scaleY = k }
+            .clip(shape).background(androidx.compose.ui.graphics.lerp(Color(0xFF1C1A20), accent, press))
+            .border(1.dp, androidx.compose.ui.graphics.lerp(color.copy(alpha = 0.9f), accent, press), shape)
             .padding(horizontal = if (name.length == 1) 0.dp else 5.dp),
         contentAlignment = Alignment.Center,
     ) {
         // Centred on the key (without the font's extra space above and below).
         Text(
-            name, color = Color(0xFFE6E0D6), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1,
+            name, color = androidx.compose.ui.graphics.lerp(Color(0xFFE6E0D6), Color.Black, press), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1,
             style = androidx.compose.ui.text.TextStyle(
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                 lineHeight = 8.sp,
@@ -127,13 +133,21 @@ fun QuietLine(
             PressGlyph("L1", modifier = Modifier.padding(start = 8.dp))
             PressGlyph("R1", modifier = Modifier.padding(start = 4.dp))
         }
-        // Search (Select), Say it (holding Select), how they're arranged (L3) and Settings (Start),
+        // Search (Select; held, Say it), how they're arranged (L3) and Settings (Start),
         // each with its button in front. They take the room that's left: if it's short, the least
         // needed step aside (how they're arranged first), so nothing is pushed off the screen.
         val links = buildList<Pair<Int, @Composable () -> Unit>> {
-            if (onSearch != null) add(1 to { Link("Search", "SEL", onClick = onSearch) })
-            if (onSayIt != null) add(2 to { Link("Say it", "SEL", "HOLD SEL", onClick = onSayIt) })
-            if (arrange != null && onArrange != null) add(3 to { Link(arrange, "L3", onClick = onArrange) })
+            // Search and Say it share Select (a tap, or held): one prompt, so both always fit.
+            if (onSearch != null) add(1 to {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Link("Search", "SEL", onClick = onSearch)
+                    if (onSayIt != null) Text(
+                        "· hold: Say it", color = Color.White.copy(alpha = 0.32f), fontSize = 10.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onSayIt).padding(vertical = 4.dp).padding(end = 3.dp),
+                    )
+                }
+            })
+            if (arrange != null && onArrange != null) add(2 to { Link(arrange, "L3", onClick = onArrange) })
             add(0 to { Link("Settings", "START", onClick = onSettings) })
         }
         FitRow(
