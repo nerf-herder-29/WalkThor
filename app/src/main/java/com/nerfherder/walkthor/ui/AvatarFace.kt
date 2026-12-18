@@ -47,9 +47,10 @@ import kotlin.math.sin
 
 /**
  * How it's holding itself, for its motion (see LiveAvatar): [turn] -1 (to its right, your left)
- * to 1, [blink] 0 open to 1 shut, [breath] 0 to 1, [smile] 0 to 1, [bob] up (negative) or down.
+ * to 1, [tilt] -1 (looking up) to 1 (down), [blink] 0 open to 1 shut, [breath] 0 to 1, [smile] 0 to 1,
+ * [bob] up (negative) or down.
  */
-data class AvatarPose(val turn: Float = 0f, val blink: Float = 0f, val breath: Float = 0f, val smile: Float = 0f, val bob: Float = 0f)
+data class AvatarPose(val turn: Float = 0f, val blink: Float = 0f, val breath: Float = 0f, val smile: Float = 0f, val bob: Float = 0f, val tilt: Float = 0f)
 
 /**
  * Your avatar as a head-and-shoulders portrait in a circle on [background] (your stick light
@@ -97,8 +98,11 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     val smile = pose.smile.coerceIn(0f, 1f)
     // The head moves a little with the turn and the breath; the face's features slide further, so it turns.
     val cx = 100f + turn * 4f
-    val cy = 96f - pose.breath * 1.5f + pose.bob
+    val tilt = pose.tilt.coerceIn(-1f, 1f)
+    val cy = 96f - pose.breath * 1.5f + pose.bob + tilt * 2f
     val fx = turn * 9f
+    /** How far the face's features move up (looking up) or down. */
+    val fy = tilt * 6f
     val (rx0, ry) = when (a.shape) { 1 -> 55f to 58f; 2 -> 47f to 66f; 3 -> 53f to 60f; else -> 50f to 62f }
     val rx = rx0 * (1f - kotlin.math.abs(turn) * 0.05f)
     val top = cy - ry
@@ -157,8 +161,8 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
 
     // Cheeks, freckles.
     val blush = Color(0xFFE06B6B).copy(alpha = 0.3f + smile * 0.15f)
-    softOval(blush, Offset(cx - 26 + fx, cy + 18), 12f, 8f)
-    softOval(blush, Offset(cx + 26 + fx, cy + 18), 12f, 8f)
+    softOval(blush, Offset(cx - 26 + fx, cy + 18 + fy * 0.6f), 12f, 8f)
+    softOval(blush, Offset(cx + 26 + fx, cy + 18 + fy * 0.6f), 12f, 8f)
     if (a.freckles) listOf(-30f to 10f, -24f to 14f, -34f to 16f, 24f to 10f, 30f to 14f, 34f to 9f).forEach { (x, y) ->
         drawCircle(sk.shade(-0.4f), 1.3f, Offset(cx + fx + x, cy + y))
     }
@@ -179,7 +183,7 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     }
 
     // Eyes.
-    val ey = cy + 2
+    val ey = cy + 2 + fy
     val ex = 21f
     val eyeC = Color(Avatars.EYE_COLORS[a.eyeColor])
     for (d in listOf(-1f, 1f)) {
@@ -192,13 +196,16 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
         } else {
             val h = when (a.eyes) { 1 -> 5f; 3 -> 9f; else -> 7.5f } * open
             val look = turn * 3.5f
+            val lookY = tilt * 2.5f
             drawOval(Color(0xFFFBF8F4), Offset(x - 10, ey - h), Size(20f, h * 2))
             drawOval(Color.Black.copy(alpha = 0.12f), Offset(x - 10, ey - h), Size(20f, h))
             val r = minOf(h, 7.5f) - 0.5f
-            drawCircle(Brush.radialGradient(listOf(eyeC.shade(0.35f), eyeC.shade(-0.35f)), center = Offset(x + look - r * 0.3f, ey - r * 0.3f), radius = r * 1.4f), r, Offset(x + look, ey))
-            drawCircle(Color(0xFF120C0A), r * 0.5f, Offset(x + look, ey))
-            drawCircle(Color.White, 2f, Offset(x + look + 2.6f, ey - 2.6f))
-            drawCircle(Color.White.copy(alpha = 0.7f), 0.9f, Offset(x + look - 2f, ey + 2.5f))
+            // (The iris stays inside the eye as it looks up or down.)
+            val iy = ey + lookY.coerceIn(-(h - r).coerceAtLeast(0f) - 1.5f, (h - r).coerceAtLeast(0f) + 1.5f)
+            drawCircle(Brush.radialGradient(listOf(eyeC.shade(0.35f), eyeC.shade(-0.35f)), center = Offset(x + look - r * 0.3f, iy - r * 0.3f), radius = r * 1.4f), r, Offset(x + look, iy))
+            drawCircle(Color(0xFF120C0A), r * 0.5f, Offset(x + look, iy))
+            drawCircle(Color.White, 2f, Offset(x + look + 2.6f, iy - 2.6f))
+            drawCircle(Color.White.copy(alpha = 0.7f), 0.9f, Offset(x + look - 2f, iy + 2.5f))
             drawPath(path { moveTo(x - 11, ey - h + 1); quadraticBezierTo(x, ey - h - 5, x + 11, ey - h + 1) }, ink, style = Stroke(2.6f, cap = StrokeCap.Round))
         }
     }
@@ -217,6 +224,7 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     val nx0 = cx
     run {
         val cx = nx0 + fx * 1.3f
+        @Suppress("NAME_SHADOWING") val cy = cy + fy * 1.1f
         softOval(sk.shade(-0.3f).copy(alpha = 0.4f), Offset(cx + 5, cy + 15), 3f, 8f)
         drawOval(Color.White.copy(alpha = 0.25f), Offset(cx - 1 - 3.2f, cy + 19 - 2.2f), Size(6.4f, 4.4f))
     when (a.nose) {
@@ -229,7 +237,7 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     }
 
     // Mouth (a bigger smile when it's pleased: smile).
-    val my = cy + 36
+    val my = cy + 36 + fy * 0.9f
     val lip = Color(0xFF8A3A3A)
     val mouthShape = if (smile > 0.6f) 1 else a.mouth
     val mx0 = cx
@@ -337,7 +345,8 @@ private fun DrawScope.softOval(c: Color, center: Offset, rx: Float, ry: Float) {
 
 /**
  * Your avatar, alive: it breathes, blinks now and then, and rests turned a little ([rest]) toward
- * what's beside it. When [place] changes it glances that way (back or ahead) and settles again;
+ * what's beside it. Where it's following you ([place] given), it glances the way you press the
+ * D-pad (left, right, up or down), or back or ahead when [place] changes by touch, and settles;
  * while [cheer] is on it smiles, with a little hop as it starts. [grin] counting up: a grin and a
  * hop (a face at random). [hopOnChange]: a hop whenever a part changes. [sway]: it turns slowly
  * side to side, like a figure on a stand. With the top screen's movement off, it holds still.
@@ -360,6 +369,8 @@ fun LiveAvatar(
     val life = rememberInfiniteTransition(label = "avatar")
     val breath by life.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     val swayTurn by life.animateFloat(-0.5f, 0.5f, infiniteRepeatable(tween(2250, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
+    // (On its stand it nods a little too, slower than it turns.)
+    val swayTilt by life.animateFloat(-0.35f, 0.35f, infiniteRepeatable(tween(3300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "nod")
     val blink = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -370,11 +381,28 @@ fun LiveAvatar(
         }
     }
     val turn = remember { Animatable(rest) }
+    val tilt = remember { Animatable(0f) }
+    // Following you: a glance the way you pressed the D-pad (left, right, up or down), then back.
+    if (place != null) {
+        val pad by KeyPresses.pad.collectAsState()
+        LaunchedEffect(pad) {
+            val (dir, at) = pad ?: return@LaunchedEffect
+            if (android.os.SystemClock.uptimeMillis() - at > 400) return@LaunchedEffect
+            val (dx, dy) = dir
+            launch { turn.animateTo(if (dx != 0) dx * 0.55f else rest, tween(240, easing = FastOutSlowInEasing)) }
+            tilt.animateTo(dy * 0.8f, tween(240, easing = FastOutSlowInEasing))
+            delay(700)
+            launch { turn.animateTo(rest, tween(520, easing = FastOutSlowInEasing)) }
+            tilt.animateTo(0f, tween(520, easing = FastOutSlowInEasing))
+        }
+    }
     var lastPlace by remember { mutableStateOf(place) }
     LaunchedEffect(place) {
         val was = lastPlace
         lastPlace = place
         if (place == null || was == null || place == was) return@LaunchedEffect
+        // (A D-pad press just now: that glance already has it.)
+        if (KeyPresses.pad.value?.let { android.os.SystemClock.uptimeMillis() - it.second < 400 } == true) return@LaunchedEffect
         // A glance the way you went, then back to resting.
         turn.animateTo(if (place > was) 0.55f else -0.55f, tween(240, easing = FastOutSlowInEasing))
         delay(700)
@@ -405,7 +433,7 @@ fun LiveAvatar(
     AvatarFace(
         avatar, size, modifier, ring = ring,
         pose = AvatarPose(
-            turn = if (sway) swayTurn else turn.value, blink = blink.value, breath = breath,
+            turn = if (sway) swayTurn else turn.value, tilt = if (sway) swayTilt else tilt.value, blink = blink.value, breath = breath,
             smile = smile.value, bob = bob.value,
         ),
     )

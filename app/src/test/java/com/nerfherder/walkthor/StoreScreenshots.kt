@@ -1532,6 +1532,25 @@ class StoreScreenshots {
     }
 
     @Test
+    fun avatarLooks() {
+        // Looking up, down, left (its right) and right, and as it starts a game (smiling).
+        val poses = listOf(
+            com.nerfherder.walkthor.ui.AvatarPose(tilt = -0.8f), com.nerfherder.walkthor.ui.AvatarPose(tilt = 0.8f),
+            com.nerfherder.walkthor.ui.AvatarPose(turn = -0.55f), com.nerfherder.walkthor.ui.AvatarPose(turn = 0.55f),
+            com.nerfherder.walkthor.ui.AvatarPose(turn = 0.3f, smile = 1f),
+        )
+        content {
+            androidx.compose.foundation.layout.Row(
+                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(24.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) { poses.forEach { com.nerfherder.walkthor.ui.AvatarFace(com.nerfherder.walkthor.data.Avatar(), 104.dp, ring = true, pose = it) } }
+        }
+        settle()
+        shot("check-avatar-looks")
+    }
+
+    @Test
     @Config(qualifiers = "w620dp-h540dp-land-xhdpi")
     fun sayIt() {
         val games = listOf(

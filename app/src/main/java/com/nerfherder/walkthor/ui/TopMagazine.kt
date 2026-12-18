@@ -125,7 +125,17 @@ internal object KeyPresses {
     }
     @Volatile private var lastAt = -1L
 
+    /** The last D-pad press: (dx, dy) and when, for your avatar to look that way. */
+    val pad = kotlinx.coroutines.flow.MutableStateFlow<Pair<Pair<Int, Int>, Long>?>(null)
+
     fun note(keyCode: Int) {
+        when (keyCode) {
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -1 to 0
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 1 to 0
+            android.view.KeyEvent.KEYCODE_DPAD_UP -> 0 to -1
+            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> 0 to 1
+            else -> null
+        }?.let { pad.value = it to android.os.SystemClock.uptimeMillis() }
         val name = when (keyCode) {
             android.view.KeyEvent.KEYCODE_BUTTON_A -> "A"
             android.view.KeyEvent.KEYCODE_BUTTON_B -> "B"
