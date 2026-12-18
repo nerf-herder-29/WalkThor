@@ -216,11 +216,9 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                     color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1,
                                     modifier = Modifier.padding(top = 10.dp, bottom = 5.dp),
                                 )
-                                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                                // Each line: the tile's face, its name (and how to earn it), and the gaps.
-                                // (A name is a 9sp line and an extra's "how" a 7sp one, each with its line spacing.)
-                                val text = with(androidx.compose.ui.platform.LocalDensity.current) { 14.sp.toDp() + (if (captions > 1) 11.sp.toDp() else 0.dp) }
-                                val tileFace = minOf(cell * 0.72f, maxHeight / rows - text - 22.dp).coerceAtLeast(22.dp)
+                                // The tiles' faces get the height that's left once their text is measured (a sample
+                                // tile's name, and an extra's "how to earn it", at this text size), so nothing's cut.
+                                val styleGrid: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { tileFace ->
                                 Column {
                                 part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
@@ -262,6 +260,18 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                     }
                                 }
                                 }
+                                androidx.compose.ui.layout.SubcomposeLayout(Modifier.weight(1f).fillMaxWidth()) { c ->
+                                    val probe = subcompose("probe") {
+                                        Column(Modifier.padding(vertical = 4.dp)) {
+                                            Text("Probe", fontSize = 9.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                                            if (captions > 1) Text("Probe", fontSize = 7.sp, maxLines = 1)
+                                        }
+                                    }.first().measure(androidx.compose.ui.unit.Constraints())
+                                    val perRow = probe.height + 6.dp.roundToPx() // (and the gap under each line)
+                                    val byHeight = (c.maxHeight - perRow * rows) / rows
+                                    val face = minOf((cell * 0.72f).roundToPx(), byHeight).coerceAtLeast(20.dp.roundToPx())
+                                    val grid = subcompose("grid") { styleGrid(face.toDp()) }.first().measure(c.copy(minHeight = 0))
+                                    layout(c.maxWidth, minOf(grid.height, c.maxHeight)) { grid.place(0, 0) }
                                 }
                             }
                             if (part.colours.isNotEmpty()) {
