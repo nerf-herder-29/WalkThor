@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -179,13 +180,8 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                     val gap = (maxWidth * 0.03f).coerceIn(10.dp, 20.dp)
                     val right = maxWidth - left - gap
                     val cell = ((right - 24.dp) / COLUMNS).coerceIn(48.dp, 78.dp)
-                    // Height: the parts line, the labels and the colours (text grows with the text size),
-                    // then the style tiles share what's left.
                     val rows = ((part.styles.size + COLUMNS - 1) / COLUMNS).coerceAtLeast(1)
                     val captions = if (part.name == "Extras") 2 else 1
-                    val fixed = (26f * fs + (if (part.styles.isNotEmpty()) 24f * fs else 0f) + (if (part.colours.isNotEmpty()) 22f * fs + 30f else 0f) + 4f).dp
-                    val perRow = (12f + 12f * fs * captions + 8f).dp
-                    val tileFace = minOf(cell * 0.72f, (maxHeight - fixed) / rows - perRow).coerceAtLeast(28.dp)
                     val bigFace = minOf(left - 12.dp, maxHeight - (24f * fs + 12f).dp).coerceAtLeast(72.dp)
                     Row(Modifier.fillMaxSize()) {
                         // You, large.
@@ -194,8 +190,9 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                             LiveAvatar(avatar, bigFace, ring = true, sway = true, hopOnChange = true, grin = grins)
                         }
                         Spacer(Modifier.width(gap))
-                        // (Scrolls, rather than squeezing, if there's ever still too little room.)
-                        Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                        // The parts line, the label and the colours take what they need; the style tiles
+                        // are sized to exactly the room that leaves (measured, not guessed).
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
                             // The parts in one line, as Games and Apps are: L1 and R1 at the ends.
                             val tabs = rememberLazyListState()
                             LaunchedEffect(tab) { tabs.animateScrollToItem((tab - 1).coerceAtLeast(0)) }
@@ -219,6 +216,11 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                     color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, maxLines = 1,
                                     modifier = Modifier.padding(top = 10.dp, bottom = 5.dp),
                                 )
+                                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                                // Each line: the tile's face, its name (and how to earn it), and the gaps.
+                                val text = with(androidx.compose.ui.platform.LocalDensity.current) { (12.sp.toDp() * captions) }
+                                val tileFace = minOf(cell * 0.72f, maxHeight / rows - text - 16.dp).coerceAtLeast(24.dp)
+                                Column {
                                 part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                                         names.forEachIndexed { j, name ->
@@ -257,6 +259,8 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                             }
                                         }
                                     }
+                                }
+                                }
                                 }
                             }
                             if (part.colours.isNotEmpty()) {
