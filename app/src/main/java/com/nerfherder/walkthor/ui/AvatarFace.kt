@@ -4,7 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -33,8 +35,10 @@ import kotlin.math.sin
 @Composable
 fun AvatarFace(avatar: Avatar, size: Dp, modifier: Modifier = Modifier, background: Color = frontAccent(), ring: Boolean = false) {
     // (With a ring: the ring inside the same size, so it's never squeezed out of round.)
-    if (!ring) Canvas(modifier.size(size)) { drawAvatar(avatar, background) }
-    else Box(modifier.size(size).border((size.value / 60f).coerceIn(1f, 3f).dp, Color.White.copy(alpha = 0.75f), CircleShape).padding((size.value / 28f).coerceIn(1.5f, 6f).dp)) {
+    // (Squeezed for room, it shrinks as a circle, never out of round.)
+    val round = modifier.sizeIn(maxWidth = size, maxHeight = size).aspectRatio(1f)
+    if (!ring) Canvas(round) { drawAvatar(avatar, background) }
+    else Box(round.border((size.value / 60f).coerceIn(1f, 3f).dp, Color.White.copy(alpha = 0.75f), CircleShape).padding((size.value / 28f).coerceIn(1.5f, 6f).dp)) {
         Canvas(Modifier.fillMaxSize()) { drawAvatar(avatar, background) }
     }
 }

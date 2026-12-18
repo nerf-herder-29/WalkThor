@@ -1502,7 +1502,7 @@ class StoreScreenshots {
                 androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(24.dp),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) { faces.forEach { com.nerfherder.walkthor.ui.AvatarFace(it, 72.dp, ring = true) } }
+            ) { faces.forEach { com.nerfherder.walkthor.ui.AvatarFace(it, 64.dp, ring = true) } }
         }
         settle()
         shot("check-avatar-faces")
