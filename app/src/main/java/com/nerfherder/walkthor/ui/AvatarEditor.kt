@@ -87,6 +87,8 @@ fun AvatarEditor(onDone: () -> Unit) {
     val context = LocalContext.current
     val avatar by Avatars.current.collectAsState()
     var tab by remember { mutableIntStateOf(2) }
+    /** Faces at random so far (each one: a grin). */
+    var grins by remember { mutableIntStateOf(0) }
     /** Where the controller is: a style (0 until styles.size), then the colours after them. */
     var at by remember { mutableIntStateOf(0) }
     val part = PARTS[tab]
@@ -134,6 +136,7 @@ fun AvatarEditor(onDone: () -> Unit) {
                             onStyle(at) && part.colours.isNotEmpty() -> move(styles + minOf(at % COLUMNS, part.colours.size - 1))
                         }
                         android.view.KeyEvent.KEYCODE_BUTTON_Y -> if (k.repeatCount == 0) {
+                            grins++
                             Avatars.save(context, Avatars.random())
                             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                         }
@@ -165,10 +168,11 @@ fun AvatarEditor(onDone: () -> Unit) {
             Row(Modifier.fillMaxSize().padding(start = 28.dp, end = 26.dp, top = 96.dp, bottom = 36.dp)) {
                 // You, large.
                 Column(Modifier.width(190.dp).padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AvatarFace(avatar, 172.dp, ring = true)
+                    // Turning slowly on its stand; a hop with each change, a grin with a face at random.
+                    LiveAvatar(avatar, 172.dp, ring = true, sway = true, hopOnChange = true, grin = grins)
                     Text(
                         "Y: surprise me", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp,
-                        modifier = Modifier.padding(top = 14.dp).clickable { Avatars.save(context, Avatars.random()) },
+                        modifier = Modifier.padding(top = 14.dp).clickable { grins++; Avatars.save(context, Avatars.random()) },
                     )
                 }
                 Spacer(Modifier.width(22.dp))
@@ -251,4 +255,11 @@ fun AvatarEditor(onDone: () -> Unit) {
 @Composable
 private fun KeyGlyph(label: String, onClick: () -> Unit) {
     Box(Modifier.clickable(onClick = onClick)) { PressGlyph(label, fontSize = 9.sp, dim = 0.7f) }
+}
+
+/** The editor, when it's been opened from the Games or Apps screen (Y, or tapping your avatar). */
+@Composable
+fun AvatarEditorHost() {
+    val editing by Avatars.editing.collectAsState()
+    if (editing) AvatarEditor(onDone = { Avatars.editing.value = false })
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -233,5 +234,29 @@ internal fun FitRow(count: Int, keep: List<Int>, modifier: Modifier = Modifier, 
                 x += p.width + gapPx
             }
         }
+    }
+}
+
+/** A small round button glyph (as on the search keyboard) that shows its press: for a badge. */
+@Composable
+internal fun RoundGlyph(key: String, size: androidx.compose.ui.unit.Dp = 13.dp) {
+    val press = rememberKeyPress(key)
+    val accent = frontAccent()
+    Box(
+        Modifier.size(size)
+            .graphicsLayer { val q = 1f - 0.14f * press; scaleX = q; scaleY = q }
+            .background(androidx.compose.ui.graphics.lerp(Color(0xFF16161A), accent, press), androidx.compose.foundation.shape.CircleShape)
+            .border(1.dp, androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.5f), accent, press), androidx.compose.foundation.shape.CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            key, color = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.8f), Color.Black, press), fontSize = 7.sp, fontWeight = FontWeight.SemiBold,
+            style = androidx.compose.ui.text.TextStyle(
+                lineHeight = 7.sp,
+                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                ),
+            ),
+        )
     }
 }

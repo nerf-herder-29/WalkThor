@@ -9,7 +9,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.random.Random
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,17 +46,24 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
+ * How it's holding itself, for its motion (see LiveAvatar): [turn] -1 (to its right, your left)
+ * to 1, [blink] 0 open to 1 shut, [breath] 0 to 1, [smile] 0 to 1, [bob] up (negative) or down.
+ */
+data class AvatarPose(val turn: Float = 0f, val blink: Float = 0f, val breath: Float = 0f, val smile: Float = 0f, val bob: Float = 0f)
+
+/**
  * Your avatar as a head-and-shoulders portrait in a circle on [background] (your stick light
- * colour unless told otherwise), drawn from its parts. With [ring], a thin white ring around it.
+ * colour unless told otherwise), drawn from its parts with soft light from the upper left. With
+ * [ring], a thin white ring around it.
  */
 @Composable
-fun AvatarFace(avatar: Avatar, size: Dp, modifier: Modifier = Modifier, background: Color = frontAccent(), ring: Boolean = false) {
+fun AvatarFace(avatar: Avatar, size: Dp, modifier: Modifier = Modifier, background: Color = frontAccent(), ring: Boolean = false, pose: AvatarPose = AvatarPose()) {
     // (With a ring: the ring inside the same size, so it's never squeezed out of round.)
     // (Squeezed for room, it shrinks as a circle, never out of round.)
     val round = modifier.sizeIn(maxWidth = size, maxHeight = size).aspectRatio(1f)
-    if (!ring) Canvas(round) { drawAvatar(avatar, background) }
+    if (!ring) Canvas(round) { drawAvatar(avatar, background, pose) }
     else Box(round.border((size.value / 60f).coerceIn(1f, 3f).dp, Color.White.copy(alpha = 0.75f), CircleShape).padding((size.value / 28f).coerceIn(1.5f, 6f).dp)) {
-        Canvas(Modifier.fillMaxSize()) { drawAvatar(avatar, background) }
+        Canvas(Modifier.fillMaxSize()) { drawAvatar(avatar, background, pose) }
     }
 }
 
@@ -52,15 +76,15 @@ private fun Color.shade(p: Float): Color {
 private inline fun path(block: Path.() -> Unit) = Path().apply(block)
 
 /** Draws it in a 200 × 200 space, scaled to fit. */
-private fun DrawScope.drawAvatar(a: Avatar, bg: Color) {
+private fun DrawScope.drawAvatar(a: Avatar, bg: Color, pose: AvatarPose) {
     val s = size.minDimension / 200f
     withTransform({ scale(s, s, pivot = Offset.Zero) }) {
         val circle = path { addOval(androidx.compose.ui.geometry.Rect(0f, 0f, 200f, 200f)) }
-        clipPath(circle) { portrait(a, bg) }
+        clipPath(circle) { portrait(a, bg, pose) }
     }
 }
 
-private fun DrawScope.portrait(a: Avatar, bg: Color) {
+private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     val sk = Color(Avatars.SKIN[a.skin])
     val skDark = sk.shade(-0.18f)
     val skLight = sk.shade(0.12f)
@@ -69,14 +93,21 @@ private fun DrawScope.portrait(a: Avatar, bg: Color) {
     val shirt = Color(Avatars.SHIRTS[a.shirt])
     val extraC = Color(Avatars.EXTRA_COLORS[a.extraColor])
     val ink = Color(0xFF2A1D17)
-    val cx = 100f
-    val cy = 96f
-    val (rx, ry) = when (a.shape) { 1 -> 55f to 58f; 2 -> 47f to 66f; 3 -> 53f to 60f; else -> 50f to 62f }
+    val turn = pose.turn.coerceIn(-1f, 1f)
+    val smile = pose.smile.coerceIn(0f, 1f)
+    // The head moves a little with the turn and the breath; the face's features slide further, so it turns.
+    val cx = 100f + turn * 4f
+    val cy = 96f - pose.breath * 1.5f + pose.bob
+    val fx = turn * 9f
+    val (rx0, ry) = when (a.shape) { 1 -> 55f to 58f; 2 -> 47f to 66f; 3 -> 53f to 60f; else -> 50f to 62f }
+    val rx = rx0 * (1f - kotlin.math.abs(turn) * 0.05f)
     val top = cy - ry
     val hairBrush = Brush.verticalGradient(listOf(hair.shade(0.15f), hairDark), startY = top - 20f, endY = cy + ry + 40f)
 
     // Background: your colour, deepening towards the edge.
-    drawRect(Brush.radialGradient(listOf(bg, bg.shade(-0.55f)), center = Offset(100f, 70f), radius = 150f), size = Size(200f, 200f))
+    drawRect(Brush.radialGradient(listOf(bg.shade(0.15f), bg, bg.shade(-0.6f)), center = Offset(80f, 60f), radius = 170f), size = Size(200f, 200f))
+    // The head's soft shadow on the background, down and to the right.
+    softOval(Color.Black.copy(alpha = 0.3f), Offset(cx + 12, cy + 30), rx + 14, ry + 8)
 
     // Hair behind the head.
     when (a.hair) {
@@ -92,28 +123,44 @@ private fun DrawScope.portrait(a: Avatar, bg: Color) {
     }
 
     // Shoulders and neck.
-    drawPath(path { moveTo(18f, 210f); quadraticBezierTo(22f, 160f, 70f, 150f); lineTo(130f, 150f); quadraticBezierTo(178f, 160f, 182f, 210f); close() },
-        Brush.verticalGradient(listOf(shirt.shade(0.1f), shirt.shade(-0.35f)), startY = 150f, endY = 210f))
-    drawPath(path { moveTo(84f, cy + ry - 14); lineTo(84f, 152f); quadraticBezierTo(100f, 162f, 116f, 152f); lineTo(116f, cy + ry - 14); close() }, skDark)
+    val sy = 150f - pose.breath * 3f
+    drawPath(path { moveTo(14f, 214f); quadraticBezierTo(20f, sy + 8, 70f, sy); lineTo(130f, sy); quadraticBezierTo(180f, sy + 8, 186f, 214f); close() },
+        Brush.verticalGradient(listOf(shirt.shade(0.2f), shirt.shade(-0.5f)), startY = sy, endY = 214f))
+    drawPath(path { moveTo(64f, sy + 2); quadraticBezierTo(100f, sy + 22, 136f, sy + 2) }, shirt.shade(-0.45f).copy(alpha = 0.6f), style = Stroke(5f))
+    drawPath(path { moveTo(84f, cy + ry - 16); lineTo(84f, sy + 2); quadraticBezierTo(100f, sy + 12, 116f, sy + 2); lineTo(116f, cy + ry - 16); close() }, sk.shade(-0.2f))
+    // The chin's shadow on the neck.
+    softOval(Color.Black.copy(alpha = 0.35f), Offset(cx, cy + ry - 6), 28f, 12f)
 
     // Ears.
-    drawOval(sk, Offset(cx - rx + 2 - 9, cy + 6 - 13), Size(18f, 26f))
-    drawOval(sk, Offset(cx + rx - 2 - 9, cy + 6 - 13), Size(18f, 26f))
+    val earL = 9f * (1f + minOf(0f, turn) * 0.6f)
+    val earR = 9f * (1f - maxOf(0f, turn) * 0.6f)
+    drawOval(sk.shade(-0.08f), Offset(cx - rx + 2 - turn * 4 - earL, cy + 6 - 13), Size(earL * 2, 26f))
+    drawOval(sk.shade(-0.15f), Offset(cx + rx - 2 - turn * 4 - earR, cy + 6 - 13), Size(earR * 2, 26f))
 
     // Head.
-    val skinBrush = Brush.radialGradient(listOf(skLight, sk, skDark), center = Offset(cx - 8, cy - 14), radius = ry * 1.25f)
+    val skinBrush = Brush.radialGradient(
+        0f to sk.shade(0.16f), 0.45f to sk, 0.85f to sk.shade(-0.22f), 1f to sk.shade(-0.38f),
+        center = Offset(cx - rx * 0.24f - turn * 10f, cy - ry * 0.36f), radius = ry * 1.45f,
+    )
     if (a.shape == 3) drawPath(path {
         moveTo(cx - rx, cy - ry + 18); quadraticBezierTo(cx - rx, cy - ry, cx, cy - ry); quadraticBezierTo(cx + rx, cy - ry, cx + rx, cy - ry + 18)
         lineTo(cx + rx - 2, cy + ry - 28); quadraticBezierTo(cx + rx - 8, cy + ry, cx, cy + ry); quadraticBezierTo(cx - rx + 8, cy + ry, cx - rx + 2, cy + ry - 28); close()
     }, skinBrush)
     else drawOval(skinBrush, Offset(cx - rx, cy - ry), Size(rx * 2, ry * 2))
+    // Light on it: a rim in your colour on the far side, the hair's shadow on the forehead, a sheen.
+    val headClip = path { addOval(androidx.compose.ui.geometry.Rect(cx - rx, cy - ry, cx + rx, cy + ry)) }
+    clipPath(headClip) {
+        drawRect(Brush.horizontalGradient(0.72f to Color.Transparent, 1f to bg.shade(0.6f).copy(alpha = 0.35f), startX = cx - rx, endX = cx + rx), Offset(cx - rx, cy - ry), Size(rx * 2, ry * 2))
+        if (a.hair != 7 && a.hair != 5) softOval(Color.Black.copy(alpha = 0.26f), Offset(cx - 18 + fx, top + 8), 36f, 18f)
+        softOval(Color.White.copy(alpha = 0.14f), Offset(cx - 14, cy - 30), 18f, 10f)
+    }
 
     // Cheeks, freckles.
-    val blush = Color(0x33E07070)
-    drawOval(blush, Offset(cx - 26 - 10, cy + 18 - 6), Size(20f, 12f))
-    drawOval(blush, Offset(cx + 26 - 10, cy + 18 - 6), Size(20f, 12f))
+    val blush = Color(0xFFE06B6B).copy(alpha = 0.3f + smile * 0.15f)
+    softOval(blush, Offset(cx - 26 + fx, cy + 18), 12f, 8f)
+    softOval(blush, Offset(cx + 26 + fx, cy + 18), 12f, 8f)
     if (a.freckles) listOf(-30f to 10f, -24f to 14f, -34f to 16f, 24f to 10f, 30f to 14f, 34f to 9f).forEach { (x, y) ->
-        drawCircle(sk.shade(-0.4f), 1.3f, Offset(cx + x, cy + y))
+        drawCircle(sk.shade(-0.4f), 1.3f, Offset(cx + fx + x, cy + y))
     }
 
     // Stubble, a full beard or a goatee (in the hair's colour).
@@ -136,42 +183,59 @@ private fun DrawScope.portrait(a: Avatar, bg: Color) {
     val ex = 21f
     val eyeC = Color(Avatars.EYE_COLORS[a.eyeColor])
     for (d in listOf(-1f, 1f)) {
-        val x = cx + d * ex
-        if (a.eyes == 2) {
-            drawPath(path { moveTo(x - 9, ey + 2); quadraticBezierTo(x, ey - 7, x + 9, ey + 2) }, ink, style = Stroke(3.2f, cap = StrokeCap.Round))
+        val x = cx + fx + d * ex * (1f - kotlin.math.abs(turn) * 0.12f)
+        val open = 1f - pose.blink.coerceIn(0f, 1f)
+        if (a.eyes == 2 || open < 0.16f) {
+            // Happy eyes, or shut for a blink.
+            if (a.eyes == 2) drawPath(path { moveTo(x - 9, ey + 2); quadraticBezierTo(x, ey - 7, x + 9, ey + 2) }, ink, style = Stroke(3.2f, cap = StrokeCap.Round))
+            else drawPath(path { moveTo(x - 10, ey); quadraticBezierTo(x, ey + 3, x + 10, ey) }, ink, style = Stroke(2.6f, cap = StrokeCap.Round))
         } else {
-            val h = when (a.eyes) { 1 -> 5f; 3 -> 9f; else -> 7.5f }
+            val h = when (a.eyes) { 1 -> 5f; 3 -> 9f; else -> 7.5f } * open
+            val look = turn * 3.5f
             drawOval(Color(0xFFFBF8F4), Offset(x - 10, ey - h), Size(20f, h * 2))
-            drawCircle(eyeC, h - 0.5f, Offset(x, ey))
-            drawCircle(Color(0xFF120C0A), (h - 0.5f) * 0.5f, Offset(x, ey))
-            drawCircle(Color.White, 1.8f, Offset(x + 2.4f, ey - 2.4f))
+            drawOval(Color.Black.copy(alpha = 0.12f), Offset(x - 10, ey - h), Size(20f, h))
+            val r = minOf(h, 7.5f) - 0.5f
+            drawCircle(Brush.radialGradient(listOf(eyeC.shade(0.35f), eyeC.shade(-0.35f)), center = Offset(x + look - r * 0.3f, ey - r * 0.3f), radius = r * 1.4f), r, Offset(x + look, ey))
+            drawCircle(Color(0xFF120C0A), r * 0.5f, Offset(x + look, ey))
+            drawCircle(Color.White, 2f, Offset(x + look + 2.6f, ey - 2.6f))
+            drawCircle(Color.White.copy(alpha = 0.7f), 0.9f, Offset(x + look - 2f, ey + 2.5f))
             drawPath(path { moveTo(x - 11, ey - h + 1); quadraticBezierTo(x, ey - h - 5, x + 11, ey - h + 1) }, ink, style = Stroke(2.6f, cap = StrokeCap.Round))
         }
     }
 
     // Brows.
-    val by = ey - 17
+    val by = ey - 17 - smile * 2
     for (d in listOf(-1f, 1f)) {
-        val x = cx + d * ex
+        val x = cx + fx + d * ex
         val w = if (a.brows == 1) 4.8f else 2.8f
         val arch = when (a.brows) { 2 -> -6f; 3 -> 1.5f; else -> -2.5f }
         drawPath(path { moveTo(x - d * 11, by + 3); quadraticBezierTo(x - d * 2, by + arch, x + d * 11, by + 1) }, hairDark, style = Stroke(w, cap = StrokeCap.Round))
     }
 
-    // Nose, and a soft shadow under it.
+    // Nose (it moves most with a turn), lit on its tip, and a soft shadow under it.
     val noseC = sk.shade(-0.3f)
+    val nx0 = cx
+    run {
+        val cx = nx0 + fx * 1.3f
+        softOval(sk.shade(-0.3f).copy(alpha = 0.4f), Offset(cx + 5, cy + 15), 3f, 8f)
+        drawOval(Color.White.copy(alpha = 0.25f), Offset(cx - 1 - 3.2f, cy + 19 - 2.2f), Size(6.4f, 4.4f))
     when (a.nose) {
         1 -> drawPath(path { moveTo(cx - 2, cy + 4); quadraticBezierTo(cx - 6, cy + 20, cx - 5, cy + 22); quadraticBezierTo(cx, cy + 26, cx + 5, cy + 22) }, noseC, style = Stroke(2.2f, cap = StrokeCap.Round))
         2 -> drawOval(sk.shade(-0.12f), Offset(cx - 7, cy + 15), Size(14f, 10f))
         3 -> drawCircle(sk.shade(-0.1f), 4.5f, Offset(cx, cy + 20))
         else -> drawPath(path { moveTo(cx - 4, cy + 20); quadraticBezierTo(cx, cy + 24, cx + 4, cy + 20) }, noseC, style = Stroke(2.2f, cap = StrokeCap.Round))
     }
-    drawOval(sk.shade(-0.25f).copy(alpha = 0.35f), Offset(cx - 8, cy + 27 - 2.4f), Size(16f, 4.8f))
+    softOval(Color.Black.copy(alpha = 0.15f), Offset(cx, cy + 28), 9f, 3f)
+    }
 
-    // Mouth.
+    // Mouth (a bigger smile when it's pleased: smile).
     val my = cy + 36
     val lip = Color(0xFF8A3A3A)
-    when (a.mouth) {
+    val mouthShape = if (smile > 0.6f) 1 else a.mouth
+    val mx0 = cx
+    run {
+    val cx = mx0 + fx
+    when (mouthShape) {
         1 -> {
             drawPath(path { moveTo(cx - 14, my - 2); quadraticBezierTo(cx, my + 14, cx + 14, my - 2); close() }, Color(0xFF6B2626))
             drawPath(path { moveTo(cx - 11, my); quadraticBezierTo(cx, my + 4, cx + 11, my); lineTo(cx + 12, my - 1); lineTo(cx - 12, my - 1); close() }, Color.White)
@@ -182,7 +246,11 @@ private fun DrawScope.portrait(a: Avatar, bg: Color) {
             drawOval(Color(0xFF5A1F1F), Offset(cx - 8, my - 3), Size(16f, 13f))
             drawOval(Color(0xFFD86A6A), Offset(cx - 5, my + 4), Size(10f, 5f))
         }
-        else -> drawPath(path { moveTo(cx - 12, my); quadraticBezierTo(cx, my + 9, cx + 12, my) }, lip, style = Stroke(3f, cap = StrokeCap.Round))
+        else -> {
+            val w = 12f + smile * 3f
+            drawPath(path { moveTo(cx - w, my); quadraticBezierTo(cx, my + 9 + smile * 5, cx + w, my) }, lip, style = Stroke(3f, cap = StrokeCap.Round))
+        }
+    }
     }
     if (a.beard == 2) drawPath(path {
         moveTo(cx - 16, my - 4); quadraticBezierTo(cx - 8, my - 12, cx, my - 7); quadraticBezierTo(cx + 8, my - 12, cx + 16, my - 4); quadraticBezierTo(cx, my - 4, cx - 16, my - 4); close()
@@ -222,6 +290,9 @@ private fun DrawScope.portrait(a: Avatar, bg: Color) {
         }, hairBrush)
     }
 
+    // A band of light across the hair.
+    if (a.hair in listOf(0, 1, 2, 3, 6)) drawPath(path { moveTo(cx - 30, top + 2); quadraticBezierTo(cx, top - 10, cx + 28, top) }, Color.White.copy(alpha = 0.2f), style = Stroke(5f, cap = StrokeCap.Round))
+
     // Extras.
     when (a.extra) {
         1, 2 -> {
@@ -254,4 +325,88 @@ private fun DrawScope.portrait(a: Avatar, bg: Color) {
             drawCircle(extraC.shade(0.2f), 8f, Offset(cx, top - 28))
         }
     }
+}
+
+/** A soft-edged oval (a shadow or a glow): its colour fading out to the edge. */
+private fun DrawScope.softOval(c: Color, center: Offset, rx: Float, ry: Float) {
+    if (rx <= 0f || ry <= 0f) return
+    withTransform({ scale(1f, ry / rx, pivot = center) }) {
+        drawCircle(Brush.radialGradient(0f to c, 0.55f to c.copy(alpha = c.alpha * 0.6f), 1f to Color.Transparent, center = center, radius = rx), rx, center)
+    }
+}
+
+/**
+ * Your avatar, alive: it breathes, blinks now and then, and rests turned a little ([rest]) toward
+ * what's beside it. When [place] changes it glances that way (back or ahead) and settles again;
+ * while [cheer] is on it smiles, with a little hop as it starts. [grin] counting up: a grin and a
+ * hop (a face at random). [hopOnChange]: a hop whenever a part changes. [sway]: it turns slowly
+ * side to side, like a figure on a stand. With the top screen's movement off, it holds still.
+ */
+@Composable
+fun LiveAvatar(
+    avatar: Avatar,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    ring: Boolean = false,
+    rest: Float = 0f,
+    place: Int? = null,
+    cheer: Boolean = false,
+    grin: Int = 0,
+    hopOnChange: Boolean = false,
+    sway: Boolean = false,
+) {
+    val motion by Frontend.topMotion.collectAsState()
+    if (!motion) { AvatarFace(avatar, size, modifier, ring = ring, pose = AvatarPose(turn = rest)); return }
+    val life = rememberInfiniteTransition(label = "avatar")
+    val breath by life.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
+    val swayTurn by life.animateFloat(-0.5f, 0.5f, infiniteRepeatable(tween(2250, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
+    val blink = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(Random.nextLong(2_600, 6_000))
+            blink.animateTo(1f, tween(70)); blink.animateTo(0f, tween(90))
+            // Now and then, twice.
+            if (Random.nextInt(5) == 0) { delay(140); blink.animateTo(1f, tween(70)); blink.animateTo(0f, tween(90)) }
+        }
+    }
+    val turn = remember { Animatable(rest) }
+    var lastPlace by remember { mutableStateOf(place) }
+    LaunchedEffect(place) {
+        val was = lastPlace
+        lastPlace = place
+        if (place == null || was == null || place == was) return@LaunchedEffect
+        // A glance the way you went, then back to resting.
+        turn.animateTo(if (place > was) 0.55f else -0.55f, tween(240, easing = FastOutSlowInEasing))
+        delay(700)
+        turn.animateTo(rest, tween(520, easing = FastOutSlowInEasing))
+    }
+    val smile = remember { Animatable(0f) }
+    val bob = remember { Animatable(0f) }
+    suspend fun hop() {
+        bob.animateTo(-10f, tween(140, easing = FastOutSlowInEasing))
+        bob.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = 500f))
+    }
+    LaunchedEffect(cheer) {
+        if (cheer) { launch { smile.animateTo(1f, tween(220)) }; hop() } else smile.animateTo(0f, tween(400))
+    }
+    LaunchedEffect(grin) {
+        if (grin == 0) return@LaunchedEffect
+        launch { smile.animateTo(1f, tween(160)) }
+        hop()
+        delay(900)
+        if (!cheer) smile.animateTo(0f, tween(400))
+    }
+    var lastFace by remember { mutableStateOf(avatar) }
+    LaunchedEffect(avatar) {
+        val was = lastFace
+        lastFace = avatar
+        if (hopOnChange && was != avatar) hop()
+    }
+    AvatarFace(
+        avatar, size, modifier, ring = ring,
+        pose = AvatarPose(
+            turn = if (sway) swayTurn else turn.value, blink = blink.value, breath = breath,
+            smile = smile.value, bob = bob.value,
+        ),
+    )
 }

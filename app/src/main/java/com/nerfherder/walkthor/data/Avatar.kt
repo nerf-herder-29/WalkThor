@@ -63,6 +63,8 @@ object Avatars {
 
     private const val PREFS = "avatar"
     val current = MutableStateFlow(Avatar())
+    /** The editor is open from the Games or Apps screen (Y, or tapping your avatar on the header). */
+    val editing = MutableStateFlow(false)
     /** Whether it shows (on the header and as WalkThor starts). */
     val shown = MutableStateFlow(true)
     @Volatile private var loaded = false

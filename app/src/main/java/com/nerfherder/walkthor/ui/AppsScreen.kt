@@ -462,7 +462,7 @@ fun AppsScreen(
                 val keys = setOf(
                     android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_UP,
                     android.view.KeyEvent.KEYCODE_DPAD_DOWN, android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_DPAD_CENTER,
-                    android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_BUTTON_X,
+                    android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_BUTTON_X, android.view.KeyEvent.KEYCODE_BUTTON_Y,
                 ) + (if (onSettings != null) setOf(android.view.KeyEvent.KEYCODE_BUTTON_START) else emptySet())
                 if (k.action != android.view.KeyEvent.ACTION_DOWN) return k.keyCode in keys
                 when (k.keyCode) {
@@ -477,6 +477,11 @@ fun AppsScreen(
                             openOrAsk(list.getOrNull(selected))
                         }
                     android.view.KeyEvent.KEYCODE_BUTTON_START -> if (k.repeatCount == 0) onSettings?.invoke() ?: return false
+                    // Y: your avatar (to change it).
+                    android.view.KeyEvent.KEYCODE_BUTTON_Y -> if (k.repeatCount == 0) {
+                        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+                        com.nerfherder.walkthor.data.Avatars.editing.value = true
+                    }
                     // X: the app's options (as holding it does), which the top screen's hint promises.
                     android.view.KeyEvent.KEYCODE_BUTTON_X -> if (k.repeatCount == 0) list.getOrNull(selected)?.let {
                         com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
@@ -649,6 +654,8 @@ fun AppsScreen(
 
     // Which screen: up (stick or D-pad) for the top one, down for this one; or tap a half.
     whereFor?.let { app -> ScreenChoice(app, choice, pick = { top, always -> chosen(app, top, always) }, cancel = { cancelChoice() }, dropIn = dropping) }
+    // Your avatar's editor (Y, or tapping it on the header), from here while you're on Apps.
+    if (active) AvatarEditorHost()
     // Its page: fading in and out, as a game's does (not popping).
     var menuShown by remember { mutableStateOf<InstalledApp?>(null) }
     if (menuFor != null) menuShown = menuFor

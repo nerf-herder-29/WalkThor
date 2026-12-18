@@ -175,7 +175,7 @@ fun BootScreen(
                     androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(bootContext) }
                     val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
                     val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-                    if (meShown) AvatarFace(me, if (short) 64.dp else 96.dp, Modifier.padding(bottom = if (short) 12.dp else 18.dp), ring = true)
+                    if (meShown) LiveAvatar(me, if (short) 64.dp else 96.dp, Modifier.padding(bottom = if (short) 12.dp else 18.dp), ring = true, rest = 0.2f, cheer = true)
                     // The wordmark in large thin type, as the new look's headings are.
                     Text(
                         if (meShown) thinBold("Welcome back") else androidx.compose.ui.text.AnnotatedString("WalkThor"),

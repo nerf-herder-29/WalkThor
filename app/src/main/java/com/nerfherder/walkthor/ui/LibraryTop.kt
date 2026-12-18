@@ -351,7 +351,13 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         }
         // Outside the fade between apps, so it rolls from one number to the next.
         if (app != null) PlaceNumber(appPosition, count, Modifier.graphicsLayer { alpha = ghost(app.packageName) })
-        ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
+        // Your avatar beside the clock (glancing as you move through your apps).
+        val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
+        val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
+        val topContext = androidx.compose.ui.platform.LocalContext.current
+        LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(topContext) }
+        if (meShown) LiveAvatar(me, TOP_AVATAR, Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 24.dp), ring = true, rest = 0.3f, place = appPosition)
+        ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (meShown) 55.dp + TOP_AVATAR + 14.dp else 55.dp, top = 40.dp))
         // Each screen's brightness, top right, as on the games screen.
         BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (app != null) Row(

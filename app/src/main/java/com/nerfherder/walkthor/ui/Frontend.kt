@@ -995,6 +995,11 @@ fun FrontendScreen(
                 }
             }
             KeyEvent.KEYCODE_BUTTON_START -> if (k.repeatCount == 0) onOpenLibrary()
+            // Y: your avatar (to change it).
+            KeyEvent.KEYCODE_BUTTON_Y -> if (k.repeatCount == 0) {
+                com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
+                com.nerfherder.walkthor.data.Avatars.editing.value = true
+            }
             else -> return false
         }
         return true
@@ -1258,6 +1263,8 @@ fun FrontendScreen(
                 }
             }
         }
+        // Your avatar's editor (Y, or tapping it on the header), from here while you're on Games.
+        if (active) AvatarEditorHost()
         // Say it: over everything while you're holding Select (and after, to pick).
         if (voiceOpen) VoiceOverlay(
             matches = { voiceMatches() },
@@ -1536,6 +1543,16 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     val launching by Frontend.launching.collectAsState()
     // Where you are, outside the fade between games, so it rolls from one number to the next.
     if (spot != null && launching == null) PlaceNumber(spot.position, spot.total)
+    // Your avatar beside the clock (outside the fade between games, so it can glance as you move,
+    // and smiles as a game starts).
+    val topContext = LocalContext.current
+    LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(topContext) }
+    val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
+    val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
+    if (spot != null && spot.folder == null && meShown) LiveAvatar(
+        me, TOP_AVATAR, Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 24.dp),
+        ring = true, rest = 0.3f, place = spot.position, cheer = launching != null,
+    )
     // A game with a disc, cartridge or card: that goes in.
     val media = spot?.let { mediaFor(it.rom.look) }
     if (launching != null && spot != null) {
@@ -1612,7 +1629,9 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             )
         }
         // (A folder's name takes the clock's place.)
-        if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp))
+        // (Moved along for your avatar, when it's showing.)
+        val avatarRoom by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
+        if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (avatarRoom) 55.dp + TOP_AVATAR + 14.dp else 55.dp, top = 40.dp))
         // Each screen's brightness, top right (as the time and battery are top left).
         if (!inFolder) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (r > 0f) RestedDetails(spot, media, r) { clock.floatValue }
@@ -1894,6 +1913,9 @@ internal fun rememberClock(): Pair<String, Int?> {
     }?.takeIf { it in 0..100 }
     return android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(now)) to battery
 }
+
+/** Your avatar's size beside the top screen's clock. */
+internal val TOP_AVATAR = 56.dp
 
 @Composable
 internal fun ClockLine(modifier: Modifier) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -144,14 +145,16 @@ fun QuietLine(
         val (time, battery) = rememberClock()
         Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
         battery?.let { Text("$it%", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp)) }
-        // Your avatar at the very end (Settings › General › Your avatar). Tap it to change it.
+        // Your avatar at the very end (Settings › General › Your avatar). Tap it (or press Y) to change it.
         val hdrContext = androidx.compose.ui.platform.LocalContext.current
         androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(hdrContext) }
         val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
         val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-        var buildingAvatar by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        if (meShown) AvatarFace(me, 26.dp, Modifier.padding(start = 8.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { buildingAvatar = true }, ring = true)
-        if (buildingAvatar) AvatarEditor(onDone = { buildingAvatar = false })
+        // (Y opens it too: a small Y on its corner.)
+        if (meShown) Box(Modifier.padding(start = 8.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { com.nerfherder.walkthor.data.Avatars.editing.value = true }) {
+            LiveAvatar(me, 28.dp, ring = true)
+            Box(Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp)) { RoundGlyph("Y") }
+        }
     }
 }
 
