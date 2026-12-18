@@ -218,8 +218,9 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                 )
                                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                                 // Each line: the tile's face, its name (and how to earn it), and the gaps.
-                                val text = with(androidx.compose.ui.platform.LocalDensity.current) { (12.sp.toDp() * captions) }
-                                val tileFace = minOf(cell * 0.72f, maxHeight / rows - text - 16.dp).coerceAtLeast(24.dp)
+                                // (A name is a 9sp line and an extra's "how" a 7sp one, each with its line spacing.)
+                                val text = with(androidx.compose.ui.platform.LocalDensity.current) { 14.sp.toDp() + (if (captions > 1) 11.sp.toDp() else 0.dp) }
+                                val tileFace = minOf(cell * 0.72f, maxHeight / rows - text - 22.dp).coerceAtLeast(22.dp)
                                 Column {
                                 part.styles.chunked(COLUMNS).forEachIndexed { line, names ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 6.dp)) {
