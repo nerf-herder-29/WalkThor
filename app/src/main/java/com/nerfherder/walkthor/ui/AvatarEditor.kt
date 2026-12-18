@@ -66,7 +66,8 @@ private val PARTS = listOf(
     AvatarPart("Nose", Avatars.NOSES, { it.nose }, { a, i -> a.copy(nose = i) }),
     AvatarPart("Mouth", Avatars.MOUTHS, { it.mouth }, { a, i -> a.copy(mouth = i) }),
     AvatarPart("Beard", Avatars.BEARDS, { it.beard }, { a, i -> a.copy(beard = i) }, Avatars.HAIR_COLORS, { it.hairColor }, { a, i -> a.copy(hairColor = i) }),
-    AvatarPart("Extras", Avatars.EXTRAS, { it.extra }, { a, i -> a.copy(extra = i) }, Avatars.EXTRA_COLORS, { it.extraColor }, { a, i -> a.copy(extraColor = i) }),
+    // (Shown in their own order: the ones to wear straight away first, then the ones you earn.)
+    AvatarPart("Extras", Avatars.EXTRAS_SHOWN.map { Avatars.EXTRAS[it] }, { Avatars.EXTRAS_SHOWN.indexOf(it.extra).coerceAtLeast(0) }, { a, i -> a.copy(extra = Avatars.EXTRAS_SHOWN[i]) }, Avatars.EXTRA_COLORS, { it.extraColor }, { a, i -> a.copy(extraColor = i) }),
     AvatarPart("Shirt", emptyList(), { 0 }, { a, _ -> a }, Avatars.SHIRTS, { it.shirt }, { a, i -> a.copy(shirt = i) }),
 )
 
@@ -105,7 +106,7 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
     fun put(i: Int) {
         val p = PARTS[tab]
         // An extra still to earn: it can't be worn yet (its tile says how to earn it).
-        if (p.name == "Extras" && i < p.styles.size && com.nerfherder.walkthor.data.AvatarUnlocks.isLocked(i)) return
+        if (p.name == "Extras" && i < p.styles.size && com.nerfherder.walkthor.data.AvatarUnlocks.isLocked(Avatars.EXTRAS_SHOWN[i])) return
         val a = if (i < p.styles.size) p.withStyle(avatar, i) else p.withColour(avatar, i - p.styles.size)
         if (a != avatar) Avatars.save(context, a)
     }
@@ -188,7 +189,7 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                         // You, large.
                         Column(Modifier.width(left).padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             // Turning slowly on its stand; a hop with each change, a grin with a face at random.
-                            LiveAvatar(avatar, bigFace, ring = true, sway = true, hopOnChange = true, grin = grins)
+                            LiveAvatar(avatar, bigFace, ring = true, battery = false, sway = true, hopOnChange = true, grin = grins)
                         }
                         Spacer(Modifier.width(gap))
                         // The parts line, the label and the colours take what they need; the style tiles
@@ -231,8 +232,10 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                             val i = line * COLUMNS + j
                                             val chosen = part.styleOf(avatar) == i
                                             val here = at == i
-                                            val locked = part.name == "Extras" && i in com.nerfherder.walkthor.data.Avatars.EARNED_EXTRAS &&
-                                                com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(i)?.key !in earnedNow
+                                            // (An extra: which one, by its number.)
+                                            val id = if (part.name == "Extras") Avatars.EXTRAS_SHOWN[i] else i
+                                            val locked = part.name == "Extras" && id in com.nerfherder.walkthor.data.Avatars.EARNED_EXTRAS &&
+                                                com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(id)?.key !in earnedNow
                                             Column(
                                                 Modifier.width(cell).clickable { at = i; put(i) }
                                                     .background(if (here) Color.White.copy(alpha = 0.08f) else Color.Transparent, RoundedCornerShape(12.dp))
@@ -253,7 +256,7 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp),
                                                 )
                                                 // How to earn it, or that you have.
-                                                com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(i)?.takeIf { part.name == "Extras" }?.let { u ->
+                                                com.nerfherder.walkthor.data.AvatarUnlocks.unlockFor(id)?.takeIf { part.name == "Extras" }?.let { u ->
                                                     Text(
                                                         if (locked) u.how else "Earned", color = if (locked) Color.White.copy(alpha = 0.4f) else accent,
                                                         fontSize = 7.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -275,7 +278,8 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                                     }.first().measure(androidx.compose.ui.unit.Constraints())
                                     val perRow = probe.height + 6.dp.roundToPx() // (and the gap under each line)
                                     val byHeight = (c.maxHeight - perRow * rows) / rows
-                                    val face = minOf((cell * 0.72f).roundToPx(), byHeight).coerceAtLeast(24.dp.roundToPx())
+                                    // (Never smaller than a face you can make out: past that, it scrolls instead.)
+                                    val face = minOf((cell * 0.72f).roundToPx(), byHeight).coerceAtLeast(minOf(36.dp.roundToPx(), (cell * 0.72f).roundToPx()))
                                     val grid = subcompose("grid") { styleGrid(face.toDp()) }.first().measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
                                     // Still too tall (very large text on a short screen): it scrolls, keeping the line you're on in view.
                                     gridRowPx = grid.height / rows

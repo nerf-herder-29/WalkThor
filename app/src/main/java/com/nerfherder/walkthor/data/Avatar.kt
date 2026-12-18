@@ -57,9 +57,15 @@ object Avatars {
     val NOSES = listOf("Small", "Long", "Round", "Button")
     val MOUTHS = listOf("Smile", "Grin", "Calm", "Smirk", "Open")
     val BEARDS = listOf("None", "Stubble", "Mustache", "Full", "Goatee")
-    val EXTRAS = listOf("None", "Glasses", "Round glasses", "Headphones", "Cap", "Beanie", "Crown", "Scarf", "Party hat", "Night cap", "Shades", "Star")
+    // (Kept in this order, as a face is saved by these numbers: new ones go on the end.)
+    val EXTRAS = listOf(
+        "None", "Glasses", "Round glasses", "Headphones", "Cap", "Beanie", "Crown", "Scarf", "Party hat", "Night cap", "Shades", "Star",
+        "Bandana", "Bow", "Flower crown", "Headband", "Wizard hat", "Bunny ears", "Halo", "Retro visor", "Santa hat",
+    )
     /** The extras you earn by playing (see AvatarUnlocks): their places in [EXTRAS]. */
-    val EARNED_EXTRAS = 6..11
+    val EARNED_EXTRAS = (6..11).toSet() + setOf(18, 19, 20)
+    /** The extras as the editor shows them: the ones to wear straight away, then the ones you earn. */
+    val EXTRAS_SHOWN = EXTRAS.indices.filter { it !in EARNED_EXTRAS } + EXTRAS.indices.filter { it in EARNED_EXTRAS }
     val EXTRA_COLORS = listOf(0xFF1D1D22, 0xFFB8332D, 0xFF2A5BD7, 0xFF1FA34A, 0xFFF39800, 0xFF7A4FD6, 0xFFEDEDED, 0xFFD94F8C).map { it.toInt() }
     val SHIRTS = listOf(0xFF2A6F8F, 0xFF55555F, 0xFFD94F8C, 0xFF7A4FD6, 0xFFF39800, 0xFF1FA34A, 0xFFB8332D, 0xFFEDEDED, 0xFF1D1D22, 0xFF2A5BD7).map { it.toInt() }
 

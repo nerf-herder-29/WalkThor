@@ -2,6 +2,7 @@ package com.nerfherder.walkthor
 
 import com.nerfherder.walkthor.ui.SystemNameInside
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.nerfherder.walkthor.ui.VoiceOverlay
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.filled.PlayArrow
@@ -1562,16 +1563,48 @@ class StoreScreenshots {
 
     @Test
     fun avatarExtras() {
-        // The six to earn, worn.
+        // All twenty, worn, as the editor lists them (the ones to earn on the second line's end).
         content {
-            androidx.compose.foundation.layout.Row(
+            androidx.compose.foundation.layout.Column(
                 androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(24.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-            ) { (6..11).forEach { e -> com.nerfherder.walkthor.ui.AvatarFace(com.nerfherder.walkthor.data.Avatar(extra = e, extraColor = 2), 88.dp, ring = true) } }
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(22.dp, androidx.compose.ui.Alignment.CenterVertically),
+            ) {
+                com.nerfherder.walkthor.data.Avatars.EXTRAS_SHOWN.drop(1).chunked(10).forEach { line ->
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+                        line.forEach { e ->
+                            androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                com.nerfherder.walkthor.ui.AvatarFace(com.nerfherder.walkthor.data.Avatar(extra = e, extraColor = 1 + e % 7), 76.dp, ring = true)
+                                androidx.compose.material3.Text(com.nerfherder.walkthor.data.Avatars.EXTRAS[e], color = androidx.compose.ui.graphics.Color.White, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+            }
         }
         settle()
         shot("check-avatar-extras")
+    }
+
+    @Test
+    fun avatarBattery() {
+        // As the battery runs down: full, three quarters, half, a quarter, nearly empty, and charging at a quarter.
+        val levels = listOf(1f to false, 0.75f to false, 0.5f to false, 0.25f to false, 0.05f to false, 0.25f to true)
+        content {
+            androidx.compose.foundation.layout.Row(
+                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(24.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                levels.forEach { (l, charging) ->
+                    androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                        com.nerfherder.walkthor.ui.LiveAvatar(com.nerfherder.walkthor.data.Avatar(), 120.dp, ring = true, power = com.nerfherder.walkthor.ui.AvatarPower(l, charging))
+                        androidx.compose.material3.Text("${(l * 100).toInt()}%" + if (charging) " charging" else "", color = androidx.compose.ui.graphics.Color.White, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        settle()
+        shot("check-avatar-battery")
     }
 
     @Test

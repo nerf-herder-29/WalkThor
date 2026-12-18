@@ -104,7 +104,7 @@ fun AvatarUnlockCard() {
                             }
                         }
                     }
-                    LiveAvatar(me.copy(extra = u.extra), 160.dp, ring = true, rest = 0.15f, cheer = true)
+                    LiveAvatar(me.copy(extra = u.extra), 160.dp, ring = true, battery = false, rest = 0.15f, cheer = true)
                 }
                 Text(
                     thinBold("The ${u.title}"), color = Color.White, fontFamily = DisplayFont, fontSize = 48.sp, letterSpacing = (-1).sp,

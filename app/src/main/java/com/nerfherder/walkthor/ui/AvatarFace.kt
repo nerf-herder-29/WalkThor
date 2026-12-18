@@ -50,20 +50,51 @@ import kotlin.math.sin
  * to 1, [tilt] -1 (looking up) to 1 (down), [blink] 0 open to 1 shut, [breath] 0 to 1, [smile] 0 to 1,
  * [bob] up (negative) or down.
  */
-data class AvatarPose(val turn: Float = 0f, val blink: Float = 0f, val breath: Float = 0f, val smile: Float = 0f, val bob: Float = 0f, val tilt: Float = 0f)
+data class AvatarPose(val turn: Float = 0f, val blink: Float = 0f, val breath: Float = 0f, val smile: Float = 0f, val bob: Float = 0f, val tilt: Float = 0f, val energy: Float = 1f)
+
+/** The battery, for your avatar: [level] 0 (empty) to 1 (full), and whether it's [charging]. */
+data class AvatarPower(val level: Float, val charging: Boolean)
+
+/** The ring's colour for a battery [level]: green when full, through yellow, to red as it runs out. */
+fun powerColor(level: Float): Color = Color.hsv(120f * level.coerceIn(0f, 1f), 0.72f, 0.95f)
+
+/** The battery as it is now, kept up to date while shown (null where it can't be read). */
+@Composable
+fun rememberAvatarPower(): AvatarPower? {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var power by remember { mutableStateOf<AvatarPower?>(null) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        fun read(i: android.content.Intent?) {
+            i ?: return
+            val l = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+            val s = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100)
+            if (l < 0 || s <= 0) return
+            power = AvatarPower(l.toFloat() / s, i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0)
+        }
+        val watch = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, i: android.content.Intent?) = read(i)
+        }
+        read(runCatching { context.registerReceiver(watch, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)) }.getOrNull())
+        onDispose { runCatching { context.unregisterReceiver(watch) } }
+    }
+    return power
+}
 
 /**
  * Your avatar as a head-and-shoulders portrait in a circle on [background] (your stick light
  * colour unless told otherwise), drawn from its parts with soft light from the upper left. With
- * [ring], a thin white ring around it.
+ * [ring], a thin ring around it ([ringColor]: white, or the battery's colour on a LiveAvatar).
  */
 @Composable
-fun AvatarFace(avatar: Avatar, size: Dp, modifier: Modifier = Modifier, background: Color = frontAccent(), ring: Boolean = false, pose: AvatarPose = AvatarPose()) {
+fun AvatarFace(
+    avatar: Avatar, size: Dp, modifier: Modifier = Modifier, background: Color = frontAccent(), ring: Boolean = false, pose: AvatarPose = AvatarPose(),
+    ringColor: Color = Color.White.copy(alpha = 0.75f),
+) {
     // (With a ring: the ring inside the same size, so it's never squeezed out of round.)
     // (Squeezed for room, it shrinks as a circle, never out of round.)
     val round = modifier.sizeIn(maxWidth = size, maxHeight = size).aspectRatio(1f)
     if (!ring) Canvas(round) { drawAvatar(avatar, background, pose) }
-    else Box(round.border((size.value / 60f).coerceIn(1f, 3f).dp, Color.White.copy(alpha = 0.75f), CircleShape).padding((size.value / 28f).coerceIn(1.5f, 6f).dp)) {
+    else Box(round.border((size.value / 60f).coerceIn(1f, 3f).dp, ringColor, CircleShape).padding((size.value / 28f).coerceIn(1.5f, 6f).dp)) {
         Canvas(Modifier.fillMaxSize()) { drawAvatar(avatar, background, pose) }
     }
 }
@@ -99,10 +130,14 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     // The head moves a little with the turn and the breath; the face's features slide further, so it turns.
     val cx = 100f + turn * 4f
     val tilt = pose.tilt.coerceIn(-1f, 1f)
-    val cy = 96f - pose.breath * 1.5f + pose.bob + tilt * 2f
+    /** Worn out (0, full of beans, to 1, the battery all but empty): its head sags and its eyes get heavy. */
+    val tired = 1f - pose.energy.coerceIn(0f, 1f)
+    val cy = 96f - pose.breath * 1.5f + pose.bob + tilt * 2f + tired * 5f
     val fx = turn * 9f
-    /** How far the face's features move up (looking up) or down. */
-    val fy = tilt * 6f
+    /** How far the face's features move up (looking up) or down (and down a little more, tired). */
+    val fy = tilt * 6f + tired * 3f
+    /** Worried, as it runs low: brows up in the middle, shadows under the eyes. */
+    val worry = ((0.5f - pose.energy) * 2f).coerceIn(0f, 1f)
     val (rx0, ry) = when (a.shape) { 1 -> 55f to 58f; 2 -> 47f to 66f; 3 -> 53f to 60f; else -> 50f to 62f }
     val rx = rx0 * (1f - kotlin.math.abs(turn) * 0.05f)
     val top = cy - ry
@@ -182,13 +217,15 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
         }, hairBrush)
     }
 
-    // Eyes.
+    // Eyes (shadows under them, running low).
     val ey = cy + 2 + fy
+    if (worry > 0f) for (d in listOf(-1f, 1f)) softOval(sk.shade(-0.45f).copy(alpha = worry * 0.3f), Offset(cx + fx + d * 21f, ey + 9f), 10f, 4f)
     val ex = 21f
     val eyeC = Color(Avatars.EYE_COLORS[a.eyeColor])
     for (d in listOf(-1f, 1f)) {
         val x = cx + fx + d * ex * (1f - kotlin.math.abs(turn) * 0.12f)
-        val open = 1f - pose.blink.coerceIn(0f, 1f)
+        // (Heavy lids as the battery runs down.)
+        val open = (1f - pose.blink.coerceIn(0f, 1f)) * (1f - tired * 0.55f)
         if (a.eyes == 2 || open < 0.16f) {
             // Happy eyes, or shut for a blink.
             if (a.eyes == 2) drawPath(path { moveTo(x - 9, ey + 2); quadraticBezierTo(x, ey - 7, x + 9, ey + 2) }, ink, style = Stroke(3.2f, cap = StrokeCap.Round))
@@ -216,7 +253,7 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
         val x = cx + fx + d * ex
         val w = if (a.brows == 1) 4.8f else 2.8f
         val arch = when (a.brows) { 2 -> -6f; 3 -> 1.5f; else -> -2.5f }
-        drawPath(path { moveTo(x - d * 11, by + 3); quadraticBezierTo(x - d * 2, by + arch, x + d * 11, by + 1) }, hairDark, style = Stroke(w, cap = StrokeCap.Round))
+        drawPath(path { moveTo(x - d * 11, by + 3 - worry * 5f); quadraticBezierTo(x - d * 2, by + arch - worry * 2f, x + d * 11, by + 1 + worry * 2f) }, hairDark, style = Stroke(w, cap = StrokeCap.Round))
     }
 
     // Nose (it moves most with a turn), lit on its tip, and a soft shadow under it.
@@ -239,7 +276,13 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     // Mouth (a bigger smile when it's pleased: smile).
     val my = cy + 36 + fy * 0.9f
     val lip = Color(0xFF8A3A3A)
-    val mouthShape = if (smile > 0.6f) 1 else a.mouth
+    // (Running low: no grin, and near empty, a flat line.)
+    val mouthShape = when {
+        smile > 0.6f -> 1
+        pose.energy < 0.2f && smile < 0.3f -> 2
+        pose.energy < 0.45f && a.mouth == 1 -> 0
+        else -> a.mouth
+    }
     val mx0 = cx
     run {
     val cx = mx0 + fx
@@ -393,6 +436,120 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
                 close()
             }, Color(0xFFF2C230))
         }
+        12 -> { // Bandana, tied at the back, with white dots.
+            val band = path {
+                moveTo(cx - rx - 3, cy - 12); quadraticBezierTo(cx - rx, top - 12, cx, top - 14); quadraticBezierTo(cx + rx, top - 12, cx + rx + 3, cy - 12)
+                quadraticBezierTo(cx, cy - 26, cx - rx - 3, cy - 12); close()
+            }
+            drawPath(band, Brush.verticalGradient(listOf(extraC.shade(0.2f), extraC.shade(-0.25f)), startY = top - 14, endY = cy - 12))
+            clipPath(band) {
+                for (row in 0 until 6) for (col in 0 until 9) {
+                    drawCircle(Color.White.copy(alpha = 0.55f), 2f, Offset(cx - rx + col * 13f + (row % 2) * 6.5f, top - 10 + row * 10f))
+                }
+            }
+            val kx = cx + rx + 2; val ky = cy - 18
+            drawPath(path { moveTo(kx, ky); lineTo(kx + 18, ky + 12); lineTo(kx + 9, ky + 19); close() }, extraC.shade(-0.2f))
+            drawPath(path { moveTo(kx, ky); lineTo(kx + 13, ky + 28); lineTo(kx + 3, ky + 30); close() }, extraC.shade(-0.3f))
+            drawCircle(extraC.shade(-0.1f), 6f, Offset(kx, ky))
+        }
+        13 -> { // A bow, to one side.
+            val bx = cx + 30; val byy = top + 6
+            for (d in listOf(-1f, 1f)) drawPath(path {
+                moveTo(bx, byy); lineTo(bx + d * 22, byy - 14); quadraticBezierTo(bx + d * 29, byy, bx + d * 22, byy + 14); close()
+            }, Brush.radialGradient(listOf(extraC.shade(0.3f), extraC.shade(-0.25f)), center = Offset(bx + d * 10, byy - 5), radius = 26f))
+            drawRoundRect(extraC.shade(-0.1f), Offset(bx - 5, byy - 7), Size(10f, 14f), androidx.compose.ui.geometry.CornerRadius(4f))
+            drawLine(Color.White.copy(alpha = 0.35f), Offset(bx - 18, byy - 8), Offset(bx - 8, byy - 4), 2f)
+        }
+        14 -> { // A crown of flowers round the top of the head.
+            val main = if (extraC.red + extraC.green + extraC.blue < 0.4f) Color(0xFFF2C230) else extraC
+            val petals = listOf(main, Color(0xFFF7F3EA), Color(0xFFF29BB8))
+            val n = 7
+            for (i in 0 until n) {
+                val ang = Math.toRadians(200.0 + i * 140.0 / (n - 1))
+                val px = cx + (rx + 2) * cos(ang).toFloat(); val py = cy - 14 + (ry - 6) * sin(ang).toFloat()
+                // Leaves between.
+                drawOval(Color(0xFF3F8A3A), Offset(px + 3, py - 3), Size(10f, 5f))
+                val pc = petals[i % petals.size]
+                for (k in 0 until 5) {
+                    val pa = Math.toRadians(k * 72.0 + i * 20.0)
+                    drawCircle(pc, 4.4f, Offset(px + 4.6f * cos(pa).toFloat(), py + 4.6f * sin(pa).toFloat()))
+                }
+                drawCircle(Color(0xFFF39800), 2.6f, Offset(px, py))
+            }
+        }
+        15 -> { // A sweatband round the forehead, with a stripe.
+            val bandTop = path {
+                moveTo(cx - rx - 2, cy - 30); quadraticBezierTo(cx, cy - 46, cx + rx + 2, cy - 30); lineTo(cx + rx + 2, cy - 18)
+                quadraticBezierTo(cx, cy - 34, cx - rx - 2, cy - 18); close()
+            }
+            clipPath(path { addOval(androidx.compose.ui.geometry.Rect(cx - rx - 2, cy - ry - 2, cx + rx + 2, cy + ry + 2)) }) {
+                drawPath(bandTop, Brush.verticalGradient(listOf(extraC.shade(0.2f), extraC.shade(-0.3f)), startY = cy - 40, endY = cy - 18))
+                drawPath(path { moveTo(cx - rx - 2, cy - 24); quadraticBezierTo(cx, cy - 40, cx + rx + 2, cy - 24) }, Color.White.copy(alpha = 0.8f), style = Stroke(2.5f))
+            }
+        }
+        16 -> { // A wizard's hat with a floppy tip and stars.
+            drawOval(Brush.verticalGradient(listOf(extraC.shade(0.1f), extraC.shade(-0.45f)), startY = top - 2, endY = top + 14), Offset(cx - rx - 18, top - 2), Size(2 * rx + 36, 16f))
+            val cone = path {
+                moveTo(cx - 32, top + 4); quadraticBezierTo(cx - 14, top - 20, cx + 4, top - 30)
+                quadraticBezierTo(cx + 20, top - 36, cx + 34, top - 24); quadraticBezierTo(cx + 18, top - 20, cx + 30, top + 4); close()
+            }
+            drawPath(cone, Brush.linearGradient(listOf(extraC.shade(0.25f), extraC.shade(-0.35f)), start = Offset(cx - 30, top - 30), end = Offset(cx + 30, top + 4)))
+            drawRect(Color(0xFFF2C230), Offset(cx - 31, top - 3), Size(61f, 5f))
+            for ((sx, syy, sr) in listOf(Triple(cx - 10, top - 10, 4f), Triple(cx + 12, top - 16, 3f), Triple(cx + 2, top + -24, 2.4f))) {
+                drawPath(path {
+                    for (i in 0 until 10) {
+                        val r = if (i % 2 == 0) sr else sr * 0.42f
+                        val ang = Math.toRadians(-90.0 + i * 36.0)
+                        val px = sx + r * cos(ang).toFloat(); val py = syy + r * sin(ang).toFloat()
+                        if (i == 0) moveTo(px, py) else lineTo(px, py)
+                    }
+                    close()
+                }, Color(0xFFF2C230))
+            }
+        }
+        17 -> { // Bunny ears on a band.
+            for (d in listOf(-1f, 1f)) {
+                val bx = cx + d * 20; val base = top + 6
+                withTransform({ rotate(d * 13f, pivot = Offset(bx, base)) }) {
+                    drawOval(Brush.verticalGradient(listOf(extraC.shade(0.2f), extraC.shade(-0.2f)), startY = base - 44, endY = base), Offset(bx - 10, base - 44), Size(20f, 50f))
+                    drawOval(Color(0xFFF29BB8).copy(alpha = 0.85f), Offset(bx - 5, base - 36), Size(10f, 34f))
+                }
+            }
+            drawPath(path { moveTo(cx - rx + 2, cy - 22); quadraticBezierTo(cx - rx + 6, top - 4, cx, top - 4); quadraticBezierTo(cx + rx - 6, top - 4, cx + rx - 2, cy - 22) },
+                extraC.shade(-0.1f), style = Stroke(6f, cap = StrokeCap.Round))
+        }
+        // ---- earned by playing (AvatarUnlocks) ----
+        18 -> { // A halo, glowing, floating over its head.
+            softOval(Color(0xFFFFE28A).copy(alpha = 0.55f), Offset(cx, top - 14), 44f, 16f)
+            drawOval(Color(0xFFF2C230), Offset(cx - 30, top - 22), Size(60f, 16f), style = Stroke(5f))
+            drawOval(Color(0xFFFFF3C4), Offset(cx - 30, top - 22), Size(60f, 16f), style = Stroke(1.5f))
+        }
+        19 -> { // A retro visor across the eyes, sunset to sea, with scan lines.
+            val vx = cx + fx * 0.8f
+            val visor = path {
+                moveTo(vx - rx - 4, ey - 9); quadraticBezierTo(vx, ey - 15, vx + rx + 4, ey - 9); lineTo(vx + rx + 2, ey + 8)
+                quadraticBezierTo(vx, ey + 14, vx - rx - 2, ey + 8); close()
+            }
+            drawPath(visor, Brush.horizontalGradient(listOf(Color(0xFFFF3FA4), Color(0xFFB04FFF), Color(0xFF29D3F2)), startX = vx - rx, endX = vx + rx))
+            clipPath(visor) {
+                var y = ey - 14
+                while (y < ey + 14) { drawLine(Color.Black.copy(alpha = 0.18f), Offset(vx - rx - 6, y), Offset(vx + rx + 6, y), 1.2f); y += 3.2f }
+            }
+            drawPath(path { moveTo(vx - rx + 6, ey - 6); quadraticBezierTo(vx - 10, ey - 10, vx + 8, ey - 8) }, Color.White.copy(alpha = 0.55f), style = Stroke(2.2f, cap = StrokeCap.Round))
+            drawPath(visor, Color(0xFF1D1D22), style = Stroke(2.5f))
+        }
+        20 -> { // A Santa hat, flopping over, with white fur and a bobble.
+            val red = Color(0xFFD12A2A)
+            drawPath(path {
+                moveTo(cx - rx - 4, top + 16); quadraticBezierTo(cx - 30, top - 36, cx + 16, top - 30)
+                quadraticBezierTo(cx + 56, top - 20, cx + 66, top + 18); lineTo(cx + 44, top + 14); lineTo(cx + rx + 4, top + 16); close()
+            }, Brush.verticalGradient(listOf(red.shade(0.2f), red.shade(-0.35f)), startY = top - 34, endY = top + 18))
+            val fur = Color(0xFFF4F1EC)
+            drawRoundRect(fur, Offset(cx - rx - 8, top + 8), Size(2 * rx + 16, 16f), androidx.compose.ui.geometry.CornerRadius(8f))
+            for (i in 0 until 9) drawCircle(fur, 4f, Offset(cx - rx - 4 + i * (2 * rx + 8) / 8, top + 9 + (i % 2) * 2))
+            drawCircle(fur, 10f, Offset(cx + 66, top + 22))
+            softOval(Color.Black.copy(alpha = 0.12f), Offset(cx + 2, top + 20), rx, 4f)
+        }
     }
 }
 
@@ -411,6 +568,10 @@ private fun DrawScope.softOval(c: Color, center: Offset, rx: Float, ry: Float) {
  * while [cheer] is on it smiles, with a little hop as it starts. [grin] counting up: a grin and a
  * hop (a face at random). [hopOnChange]: a hop whenever a part changes. [sway]: it turns slowly
  * side to side, like a figure on a stand. With the top screen's movement off, it holds still.
+ * With [battery] on, it shows the battery: the ring goes from green through yellow to red as it
+ * runs down (glowing gently while charging), and it slowly tires, heavier eyes, a sagging head,
+ * shallower breaths, perking up again once it's plugged in. [power]: a battery to show instead
+ * of the real one.
  */
 @Composable
 fun LiveAvatar(
@@ -424,9 +585,18 @@ fun LiveAvatar(
     grin: Int = 0,
     hopOnChange: Boolean = false,
     sway: Boolean = false,
+    battery: Boolean = true,
+    power: AvatarPower? = null,
 ) {
     val motion by Frontend.topMotion.collectAsState()
-    if (!motion) { AvatarFace(avatar, size, modifier, ring = ring, pose = AvatarPose(turn = rest)); return }
+    val live = if (battery && power == null) rememberAvatarPower() else null
+    val now = if (battery) power ?: live else null
+    // Plugged in, it perks up (slowly, as it tires slowly).
+    val energy by androidx.compose.animation.core.animateFloatAsState(
+        when { now == null || now.charging -> 1f; else -> now.level }, tween(1500), label = "energy",
+    )
+    val ringBase = now?.let { powerColor(it.level) } ?: Color.White.copy(alpha = 0.75f)
+    if (!motion) { AvatarFace(avatar, size, modifier, ring = ring, pose = AvatarPose(turn = rest, energy = energy), ringColor = ringBase); return }
     val life = rememberInfiniteTransition(label = "avatar")
     val breath by life.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     val swayTurn by life.animateFloat(-0.5f, 0.5f, infiniteRepeatable(tween(2250, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
@@ -436,7 +606,9 @@ fun LiveAvatar(
     LaunchedEffect(Unit) {
         while (true) {
             delay(Random.nextLong(2_600, 6_000))
-            blink.animateTo(1f, tween(70)); blink.animateTo(0f, tween(90))
+            // (Slower blinks as it tires.)
+            val slow = (1f - energy) * 160f
+            blink.animateTo(1f, tween(70 + slow.toInt())); blink.animateTo(0f, tween(90 + (slow * 1.5f).toInt()))
             // Now and then, twice.
             if (Random.nextInt(5) == 0) { delay(140); blink.animateTo(1f, tween(70)); blink.animateTo(0f, tween(90)) }
         }
@@ -494,8 +666,12 @@ fun LiveAvatar(
     AvatarFace(
         avatar, size, modifier, ring = ring,
         pose = AvatarPose(
-            turn = if (sway) swayTurn else turn.value, tilt = if (sway) swayTilt else tilt.value, blink = blink.value, breath = breath,
-            smile = smile.value, bob = bob.value,
+            turn = if (sway) swayTurn else turn.value, tilt = if (sway) swayTilt else tilt.value, blink = blink.value,
+            // (Shallower breaths as it tires.)
+            breath = breath * (0.35f + 0.65f * energy),
+            smile = smile.value, bob = bob.value, energy = energy,
         ),
+        // Charging: the ring glows a little brighter and back with each breath.
+        ringColor = if (now?.charging == true) ringBase.copy(alpha = 0.55f + 0.45f * breath) else ringBase,
     )
 }

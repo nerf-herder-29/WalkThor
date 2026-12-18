@@ -7,7 +7,8 @@ import java.util.Calendar
 /**
  * The extras your avatar earns by playing: a crown when one game passes 50 hours, a scarf for
  * games on five systems, a party hat after a year with WalkThor, a night cap for playing past
- * 2 AM, shades for seven days in a row, and a star for 100 hours in all. Earned once, kept for
+ * 2 AM, shades for seven days in a row, and a star for 100 hours in all. Then a halo for 30 days in a row, a retro visor for games on ten systems, and a Santa hat
+ * for playing in the last two weeks of December. Earned once, kept for
  * good. Each new one is celebrated on the top screen (see AvatarUnlockCard). What's already in
  * your play history counts; the late night and the days in a row count from when they're noticed.
  */
@@ -19,6 +20,9 @@ object AvatarUnlocks {
         NIGHTCAP("nightcap", 9, "Night cap", "Play past 2 AM"),
         SHADES("shades", 10, "Shades", "Play 7 days in a row"),
         STAR("star", 11, "Star", "100 h in all"),
+        HALO("halo", 18, "Halo", "Play 30 days in a row"),
+        VISOR("visor", 19, "Retro visor", "Games on 10 systems"),
+        SANTA("santa", 20, "Santa hat", "Play in late December"),
     }
 
     private const val PREFS = "avatar_unlocks"
@@ -61,12 +65,16 @@ object AvatarUnlocks {
         times.maxByOrNull { it.second }?.takeIf { it.second >= 50 * hour }?.let { (g, _) -> earn(c, Unlock.CROWN, "${g.title} passed 50 hours") }
         val systems = games.filter { GamePlays.playTime(c, it) > 0 || GamePlays.lastPlayed(c, it) > 0 }.map { it.look }.distinct()
         if (systems.size >= 5) earn(c, Unlock.SCARF, "You’ve played games on ${systems.size} systems")
+        if (systems.size >= 10) earn(c, Unlock.VISOR, "Games on ${systems.size} systems")
         if (times.sumOf { it.second } >= 100 * hour) earn(c, Unlock.STAR, "100 hours of games, all told")
         val installed = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).firstInstallTime }.getOrDefault(System.currentTimeMillis())
         if (System.currentTimeMillis() - installed >= 365L * 24 * hour) earn(c, Unlock.PARTY, "A year with WalkThor")
         val p = prefs(c)
         if (p.getBoolean("lateNight", false)) earn(c, Unlock.NIGHTCAP, "Playing past 2 AM")
-        if (streak(c) >= 7) earn(c, Unlock.SHADES, "Seven days of games in a row")
+        val run = streak(c)
+        if (run >= 7) earn(c, Unlock.SHADES, "Seven days of games in a row")
+        if (run >= 30) earn(c, Unlock.HALO, "Thirty days of games in a row")
+        if (p.getBoolean("holidays", false)) earn(c, Unlock.SANTA, "Playing over the holidays")
     }
 
     /** A session of play just ended (from [start] until now): its days, and whether it went past 2 AM. */
@@ -86,6 +94,11 @@ object AvatarUnlocks {
         cal.timeInMillis = end
         if (cal.get(Calendar.HOUR_OF_DAY) in 2..4) late = true
         if (late) e.putBoolean("lateNight", true)
+        // In the last two weeks of December (the 18th on).
+        for (x in listOf(start, end)) {
+            cal.timeInMillis = x
+            if (cal.get(Calendar.MONTH) == Calendar.DECEMBER && cal.get(Calendar.DAY_OF_MONTH) >= 18) e.putBoolean("holidays", true)
+        }
         // The days it touched (the last few weeks of them are kept).
         val days = p.getStringSet("days", emptySet()).orEmpty().toMutableSet()
         days += dayOf(start); days += dayOf(end)
