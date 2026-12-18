@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.nerfherder.walkthor.data.Rom
 import com.nerfherder.walkthor.data.RomLibrary
 import com.nerfherder.walkthor.data.VoiceSearch
+import com.nerfherder.walkthor.data.look
 import kotlin.math.sin
 
 /**
