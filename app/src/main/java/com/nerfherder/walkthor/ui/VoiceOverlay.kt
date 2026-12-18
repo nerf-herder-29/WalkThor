@@ -76,7 +76,7 @@ internal fun BoxScope.VoiceOverlay(matches: () -> List<Rom>, pick: Int, onPick: 
                 )
             }
             Text(
-                if (heard.isBlank()) androidx.compose.ui.text.AnnotatedString(if (problem != null) "" else "Say a game’s name") else thinBold(heard),
+                if (heard.isBlank()) androidx.compose.ui.text.AnnotatedString(if (problem != null) "" else "Say a game’s name") else saidThinBold(heard),
                 color = if (heard.isBlank()) Color.White.copy(alpha = 0.35f) else Color.White,
                 fontFamily = DisplayFont, fontWeight = FontWeight.Light, fontSize = 32.sp, letterSpacing = (-0.6).sp,
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -129,4 +129,13 @@ internal fun BoxScope.VoiceOverlay(matches: () -> List<Rom>, pick: Int, onPick: 
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
         )
     }
+}
+
+/** What you said: thin, with the word you're on (the last) bold, however short. */
+private fun saidThinBold(said: String) = androidx.compose.ui.text.buildAnnotatedString {
+    val words = said.trim().split(Regex("\\s+"))
+    if (words.size > 1) {
+        pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Light)); append(words.dropLast(1).joinToString(" ") + " "); pop()
+    }
+    pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)); append(words.last()); pop()
 }

@@ -196,8 +196,11 @@ fun AvatarEditor(onDone: () -> Unit) {
                     }
                     if (part.colours.isNotEmpty()) {
                         Text("COLOUR", color = accent, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp, modifier = Modifier.padding(top = 10.dp, bottom = 10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                            part.colours.forEachIndexed { j, c ->
+                        // In a line that scrolls when there are more than fit, keeping the one you're on in view.
+                        val swatches = rememberLazyListState()
+                        LaunchedEffect(at, tab) { if (!onStyle(at)) swatches.animateScrollToItem((at - part.styles.size - 3).coerceAtLeast(0)) }
+                        LazyRow(state = swatches, horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            itemsIndexed(part.colours) { j, c ->
                                 val i = part.styles.size + j
                                 val chosen = part.colourOf(avatar) == j
                                 Box(
