@@ -133,8 +133,17 @@ fun MiniKeyboard(
         ) {
             listOf("A" to "Type", "X" to "Delete", "Y" to "Space", "B" to "Done").forEach { (k, label) ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(13.dp).border(1.dp, Color.White.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                        Text(k, color = Color.White.copy(alpha = 0.7f), fontSize = 7.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    Box(Modifier.size(15.dp).border(1.dp, Color.White.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                        // (Trimmed to the letter, so it sits in the middle of so small a circle.)
+                        Text(
+                            k, color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            style = androidx.compose.ui.text.TextStyle(
+                                lineHeight = 8.sp,
+                                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                                    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                                ),
+                            ),
+                        )
                     }
                     Text(label, color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp))
                 }
