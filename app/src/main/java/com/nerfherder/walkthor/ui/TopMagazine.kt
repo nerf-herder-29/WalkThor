@@ -166,3 +166,12 @@ internal fun FactBoxes(facts: List<Pair<String, String>>, modifier: Modifier = M
         }
     }
 }
+
+/**
+ * A screen that needs every press while it's open (the avatar editor): WalkThor's windows hand
+ * presses here first. (With a game running, WalkThor's dialogs don't take the controller from it,
+ * so a dialog's own key handling never hears them.)
+ */
+internal object KeyGrab {
+    @Volatile var handler: ((android.view.KeyEvent) -> Boolean)? = null
+}

@@ -101,12 +101,24 @@ fun QuietLine(
     onSearch: (() -> Unit)? = null,
     arrange: String? = null,
     onArrange: (() -> Unit)? = null,
+    /** Say it (holding Select): on the games screen. */
+    onSayIt: (() -> Unit)? = null,
 ) {
+    /** A button's name in a small outlined box, as L1 and R1 are. */
     @Composable
-    fun Link(text: String, onClick: () -> Unit) = Text(
-        text, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 5.dp, vertical = 4.dp),
+    fun Glyph(k: String) = Text(
+        k, color = Color.White.copy(alpha = 0.45f), fontSize = 7.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.4.sp, maxLines = 1,
+        modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
     )
+    /** What you can do, with the button that does it in front (tap it too). */
+    @Composable
+    fun Link(text: String, key: String? = null, onClick: () -> Unit) = Row(
+        Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (key != null) { Glyph(key); Box(Modifier.width(4.dp)) }
+        Text(text, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1)
+    }
     Row(modifier.padding(start = 20.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         // Where you are and the other, small, with the keys that switch between them (L1 / R1, or tap).
         Row(
@@ -124,11 +136,13 @@ fun QuietLine(
             Key("L1"); Key("R1")
         }
         Box(Modifier.weight(1f))
-        // Search (Select), how they're arranged (L3) and Settings (Start), then the time.
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (onSearch != null) Link("Search", onSearch)
-            if (arrange != null && onArrange != null) Link(arrange, onArrange)
-            Link("Settings", onSettings)
+        // Search (Select), Say it (holding Select), how they're arranged (L3) and Settings (Start),
+        // each with its button in front; then the time, and your avatar (tap it to change it).
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onSearch != null) Link("Search", "SEL", onSearch)
+            if (onSayIt != null) Link("Say it", "HOLD SEL", onSayIt)
+            if (arrange != null && onArrange != null) Link(arrange, "L3", onArrange)
+            Link("Settings", "START", onSettings)
             val (time, battery) = rememberClock()
             Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
             battery?.let { Text("$it%", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light) }
@@ -137,7 +151,10 @@ fun QuietLine(
             androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(hdrContext) }
             val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
             val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-            if (meShown) AvatarFace(me, 26.dp, Modifier.padding(start = 6.dp), ring = true)
+            // Tap it to change it.
+            var buildingAvatar by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            if (meShown) AvatarFace(me, 26.dp, Modifier.padding(start = 6.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { buildingAvatar = true }, ring = true)
+            if (buildingAvatar) AvatarEditor(onDone = { buildingAvatar = false })
         }
     }
 }

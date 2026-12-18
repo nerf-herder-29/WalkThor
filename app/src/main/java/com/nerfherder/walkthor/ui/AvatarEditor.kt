@@ -68,10 +68,19 @@ private val PARTS = listOf(
 
 private const val COLUMNS = 4
 
+/** The buttons the editor uses (others, like volume, go on as usual). */
+private val EDITOR_KEYS = setOf(
+    android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_DPAD_LEFT,
+    android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN,
+    android.view.KeyEvent.KEYCODE_BUTTON_Y, android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BACK,
+    android.view.KeyEvent.KEYCODE_BUTTON_A, android.view.KeyEvent.KEYCODE_BUTTON_X,
+)
+
 /**
  * Building your avatar (Settings › General › Your avatar): your face large on the left; on the
  * right the parts in one line (L1 / R1, or tap), that part's styles as little faces and its
  * colours. Moving onto a style or colour puts it on straight away. Y: a face at random. B: done.
+ * Also opened by tapping your avatar on the Games or Apps header.
  */
 @Composable
 fun AvatarEditor(onDone: () -> Unit) {
@@ -104,15 +113,12 @@ fun AvatarEditor(onDone: () -> Unit) {
     }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-
-    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        androidx.activity.compose.BackHandler { onDone() }
-        Box(
-            Modifier.fillMaxSize().background(Color(0xFF08080A))
-                .focusRequester(focus)
-                .onPreviewKeyEvent { e ->
-                    val k = e.nativeKeyEvent
-                    if (k.action != android.view.KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent k.keyCode != android.view.KeyEvent.KEYCODE_BACK
+    // Its presses: from its own window, or handed over by WalkThor's (see KeyGrab).
+    val onKey: (android.view.KeyEvent) -> Boolean = keys@{ k ->
+                    val closing = k.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_B || k.keyCode == android.view.KeyEvent.KEYCODE_BACK || k.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_A
+                    // B (or A): done once it's let go, so the letting go doesn't reach the screen behind.
+                    if (k.action == android.view.KeyEvent.ACTION_UP && closing) { onDone(); return@keys true }
+                    if (k.action != android.view.KeyEvent.ACTION_DOWN) return@keys k.keyCode in EDITOR_KEYS
                     val styles = part.styles.size
                     when (k.keyCode) {
                         android.view.KeyEvent.KEYCODE_BUTTON_L1 -> switchTab(-1)
@@ -131,12 +137,24 @@ fun AvatarEditor(onDone: () -> Unit) {
                             Avatars.save(context, Avatars.random())
                             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                         }
-                        android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_BUTTON_A ->
-                            if (k.repeatCount == 0) onDone()
-                        else -> return@onPreviewKeyEvent false
+                        android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_BUTTON_A -> Unit
+                        else -> return@keys false
                     }
                     true
-                }
+    }
+    val latestKey by androidx.compose.runtime.rememberUpdatedState(onKey)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val grab: (android.view.KeyEvent) -> Boolean = { latestKey(it) }
+        KeyGrab.handler = grab
+        onDispose { if (KeyGrab.handler === grab) KeyGrab.handler = null }
+    }
+
+    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        androidx.activity.compose.BackHandler { onDone() }
+        Box(
+            Modifier.fillMaxSize().background(Color(0xFF08080A))
+                .focusRequester(focus)
+                .onPreviewKeyEvent { e -> onKey(e.nativeKeyEvent) }
                 .focusable(),
         ) {
             val accent = frontAccent()
@@ -213,11 +231,18 @@ fun AvatarEditor(onDone: () -> Unit) {
                     }
                 }
             }
-            Text(
-                "L1 R1 part · D-pad choose · Y surprise me · B done",
-                color = Color.White.copy(alpha = 0.4f), fontSize = 10.sp,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 26.dp, bottom = 14.dp),
-            )
+            // The buttons, as glyphs (as on the top screen).
+            Row(
+                Modifier.align(Alignment.BottomEnd).padding(end = 26.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KeyGlyph("L1") { switchTab(-1) }; Spacer(Modifier.width(4.dp)); KeyGlyph("R1") { switchTab(1) }
+                    Text("Part", color = Color.White.copy(alpha = 0.55f), fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+                }
+                Hint("Y", "Surprise me")
+                Hint("B", "Done")
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +60,10 @@ internal fun BoxScope.VoiceOverlay(matches: () -> List<Rom>, pick: Int, onPick: 
     )
     Box(
         Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.88f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() },
+            // A tap: done listening (started from the header's Say it); once it's done, closes.
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                if (phase == VoiceSearch.Phase.LISTENING || phase == VoiceSearch.Phase.STARTING) VoiceSearch.finish() else onClose()
+            },
     ) {
         Column(Modifier.fillMaxWidth().padding(top = 64.dp, start = 40.dp, end = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val listening = phase == VoiceSearch.Phase.LISTENING
@@ -123,11 +127,25 @@ internal fun BoxScope.VoiceOverlay(matches: () -> List<Rom>, pick: Int, onPick: 
                 )
             }
         }
-        Text(
-            if (phase == VoiceSearch.Phase.DONE) "Up / down choose · A goes to it · B closes" else "Let go of Select when you’re done · B stops",
-            color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
-        )
+        // The buttons, as glyphs (as on the top screen).
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (phase == VoiceSearch.Phase.DONE) {
+                if (found.isNotEmpty()) { Hint("▲▼", "Choose"); Hint("A", "Go to it") }
+                Hint("B", "Close")
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "SEL", color = Color.White.copy(alpha = 0.7f), fontSize = 8.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.background(Color.Transparent).border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp, vertical = 1.dp),
+                    )
+                    Text("Let go when you’re done", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+                }
+                Hint("B", "Stop")
+            }
+        }
     }
 }
 

@@ -134,6 +134,7 @@ class FrontendTopActivity : ComponentActivity() {
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)
         com.nerfherder.walkthor.ui.KeyPresses.note(event)
+        com.nerfherder.walkthor.ui.KeyGrab.handler?.let { if (it(event)) return true }
         if (Frontend.keyHandler?.invoke(event) == true) return true
         // Otherwise (Settings, say) the bottom screen's WalkThor takes them.
         Frontend.bottom?.get()?.takeIf { !it.isFinishing }?.let { if (it.dispatchKeyEvent(event)) return true }

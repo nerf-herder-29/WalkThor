@@ -498,6 +498,8 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)
         // The A / X / Y / B glyphs on the top screen show the press (see KeyPresses).
         com.nerfherder.walkthor.ui.KeyPresses.note(event)
+        // A screen that has to have the controller (the avatar editor).
+        com.nerfherder.walkthor.ui.KeyGrab.handler?.let { if (it(event)) return true }
         if (!GameFocus.gameRunning.value && !KeyBus.readerActive) {
             // A pop-up open on this screen takes the press (when it came from the top screen, it
             // would otherwise go to the screen behind the pop-up).
