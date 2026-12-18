@@ -1055,13 +1055,6 @@ fun FrontendScreen(
                     Spacer(Modifier.weight(1f))
                 }
             }
-            // Searching: WalkThor's keyboard's buttons, as glyphs (as on the top screen).
-            if (searching) Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Hint("A", "Type"); Hint("X", "Delete"); Hint("Y", "Space"); Hint("B", "Done")
-            }
             Column(Modifier.weight(1f).fillMaxWidth()) {
                 if (shown.isEmpty()) {
                     Column(Modifier.weight(1f)) {

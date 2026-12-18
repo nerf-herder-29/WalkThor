@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -125,9 +126,19 @@ fun MiniKeyboard(
                 }
             }
         }
-        Text(
-            "A types  ·  X deletes  ·  Y space  ·  B or Select closes",
-            color = Color(0xFF6D665E), fontSize = 10.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 1.dp),
-        )
+        // Its buttons, as small glyphs (as on the top screen and the header).
+        Row(
+            Modifier.align(Alignment.CenterHorizontally).padding(top = 1.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            listOf("A" to "Type", "X" to "Delete", "Y" to "Space", "B" to "Done").forEach { (k, label) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(13.dp).border(1.dp, Color.White.copy(alpha = 0.4f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                        Text(k, color = Color.White.copy(alpha = 0.7f), fontSize = 7.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                    Text(label, color = Color.White.copy(alpha = 0.5f), fontSize = 10.sp, modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+        }
     }
 }
