@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import com.nerfherder.walkthor.data.Avatar
 import com.nerfherder.walkthor.data.Avatars
 
@@ -88,6 +87,11 @@ private val PARTS = listOf(
 
 private const val COLUMNS = 4
 
+/** Buttons that go on past the editor as usual. */
+private val PASS_KEYS = setOf(
+    android.view.KeyEvent.KEYCODE_VOLUME_UP, android.view.KeyEvent.KEYCODE_VOLUME_DOWN, android.view.KeyEvent.KEYCODE_VOLUME_MUTE, android.view.KeyEvent.KEYCODE_POWER,
+)
+
 /** The buttons the editor uses (others, like volume, go on as usual). */
 private val EDITOR_KEYS = setOf(
     android.view.KeyEvent.KEYCODE_BUTTON_L1, android.view.KeyEvent.KEYCODE_BUTTON_R1, android.view.KeyEvent.KEYCODE_DPAD_LEFT,
@@ -97,7 +101,7 @@ private val EDITOR_KEYS = setOf(
 )
 
 /**
- * Building your avatar (Settings › General › Your avatar): your face large on the left; on the
+ * Building your avatar (Y on the Games or Apps screen, over the whole screen): you, head to toe, on the left; on the
  * right the parts in one line (L1 / R1, or tap), that part's styles as little faces and its
  * colours. Moving onto a style or colour puts it on straight away. Y: a face at random. B: done.
  * Also opened by tapping your avatar on the Games or Apps header. The store's parts (Outfit,
@@ -186,7 +190,7 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                     val closing = k.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_B || k.keyCode == android.view.KeyEvent.KEYCODE_BACK || isA
                     // B (or A): done once it's let go, so the letting go doesn't reach the screen behind.
                     if (k.action == android.view.KeyEvent.ACTION_UP && closing) { onDone(); return@keys true }
-                    if (k.action != android.view.KeyEvent.ACTION_DOWN) return@keys k.keyCode in EDITOR_KEYS
+                    if (k.action != android.view.KeyEvent.ACTION_DOWN) return@keys k.keyCode !in PASS_KEYS
                     val styles = part.styles.size
                     when (k.keyCode) {
                         android.view.KeyEvent.KEYCODE_BUTTON_L1 -> switchTab(-1)
@@ -209,7 +213,9 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                             com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.PICK)
                         }
                         android.view.KeyEvent.KEYCODE_BUTTON_B, android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_BUTTON_A -> Unit
-                        else -> return@keys false
+                        // (Volume and power go on as usual; every other button stays here.)
+                        android.view.KeyEvent.KEYCODE_VOLUME_UP, android.view.KeyEvent.KEYCODE_VOLUME_DOWN, android.view.KeyEvent.KEYCODE_VOLUME_MUTE, android.view.KeyEvent.KEYCODE_POWER -> return@keys false
+                        else -> Unit
                     }
                     true
     }
@@ -220,10 +226,12 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
         onDispose { if (KeyGrab.handler === grab) KeyGrab.handler = null }
     }
 
-    Dialog(onDismissRequest = onDone, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // The whole screen (over the header too), taking every touch so nothing reaches what's behind.
+    run {
         androidx.activity.compose.BackHandler { onDone() }
         Box(
             Modifier.fillMaxSize().background(Color(0xFF08080A))
+                .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) {}
                 .focusRequester(focus)
                 .onPreviewKeyEvent { e -> onKey(e.nativeKeyEvent) }
                 .focusable(),
@@ -247,12 +255,13 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
                     val cell = ((right - 24.dp) / COLUMNS).coerceIn(48.dp, 78.dp)
                     val rows = ((part.styles.size + COLUMNS - 1) / COLUMNS).coerceAtLeast(1)
                     val captions = if (part.name == "Extras" || part.store != null) 2 else 1
-                    val bigFace = minOf(left - 12.dp, maxHeight - (24f * fs + 12f).dp).coerceAtLeast(72.dp)
+                    // You, whole: as tall as the room allows (and no wider than the column).
+                    val bigFace = minOf((left - 8.dp) * 2, maxHeight - (30f * fs + 20f).dp).coerceAtLeast(120.dp)
                     Row(Modifier.fillMaxSize()) {
                         // You, large.
-                        Column(Modifier.width(left).padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.width(left).padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             // Turning slowly on its stand; a hop with each change, a grin with a face at random.
-                            LiveAvatar(preview ?: avatar, bigFace, ring = true, battery = false, sway = true, hopOnChange = true, grin = grins)
+                            LiveAvatar(preview ?: avatar, bigFace, battery = false, sway = true, hopOnChange = true, grin = grins, body = true)
                             // Trying it on: what it costs.
                             val trying = preview
                             if (trying != null && part.store != null && onStyle(at)) {
@@ -416,7 +425,12 @@ private fun KeyGlyph(label: String, onClick: () -> Unit) {
 @Composable
 fun AvatarEditorHost() {
     val editing by Avatars.editing.collectAsState()
-    if (editing) AvatarEditor(onDone = { Avatars.editing.value = false })
+    // Fading in and out over the whole screen.
+    androidx.compose.animation.AnimatedVisibility(
+        editing, modifier = Modifier.fillMaxSize(),
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)),
+    ) { AvatarEditor(onDone = { Avatars.editing.value = false }) }
 }
 
 /** A small padlock (on an extra still to earn). */

@@ -1689,7 +1689,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         // (A folder's name takes the clock's place.)
         // (Moved along for your avatar, when it's showing.)
         val avatarRoom by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-        if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (avatarRoom) 55.dp + TOP_AVATAR + 14.dp else 55.dp, top = 40.dp))
+        if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (avatarRoom) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (avatarRoom) TOP_CLOCK else 40.dp))
         // Each screen's brightness, top right (as the time and battery are top left).
         if (!inFolder) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (r > 0f) RestedDetails(spot, media, r) { clock.floatValue }
@@ -1973,7 +1973,9 @@ internal fun rememberClock(): Pair<String, Int?> {
 }
 
 /** Your avatar's size beside the top screen's clock. */
-internal val TOP_AVATAR = 56.dp
+internal val TOP_AVATAR = 88.dp
+/** Where the top screen's clock sits beside your avatar: level with its middle. */
+internal val TOP_CLOCK = 24.dp + TOP_AVATAR / 2 - 12.dp
 
 @Composable
 internal fun ClockLine(modifier: Modifier) {

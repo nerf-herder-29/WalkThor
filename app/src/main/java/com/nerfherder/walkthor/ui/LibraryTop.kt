@@ -365,7 +365,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         val topContext = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(topContext) }
         if (meShown) LiveAvatar(me, TOP_AVATAR, Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 24.dp), ring = true, rest = 0.3f, place = appPosition)
-        ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (meShown) 55.dp + TOP_AVATAR + 14.dp else 55.dp, top = 40.dp))
+        ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (meShown) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (meShown) TOP_CLOCK else 40.dp))
         // Each screen's brightness, top right, as on the games screen.
         BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (app != null) Row(

@@ -116,7 +116,8 @@ private fun DrawScope.drawAvatar(a: Avatar, bg: Color, pose: AvatarPose) {
     }
 }
 
-private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
+/** The portrait; [headOnly]: just the head (and neck), for the whole body (see drawBody). */
+private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose, headOnly: Boolean = false) {
     val sk = Color(Avatars.SKIN[a.skin])
     val skDark = sk.shade(-0.18f)
     val skLight = sk.shade(0.12f)
@@ -144,14 +145,14 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     val hairBrush = Brush.verticalGradient(listOf(hair.shade(0.15f), hairDark), startY = top - 20f, endY = cy + ry + 40f)
 
     // Background: your colour, deepening towards the edge.
-    backdrop(a.backdrop, bg)
+    if (!headOnly) backdrop(a.backdrop, bg)
     // An aura (from the store): a warm glow behind the head, breathing with it.
     if (a.effect == 6) {
         softOval(Color(0xFFFFD36A).copy(alpha = 0.75f + 0.2f * pose.breath), Offset(cx, cy - 4), rx + 34, ry + 30)
         drawOval(Color(0xFFFFF1B8).copy(alpha = 0.55f), Offset(cx - rx - 14, cy - ry - 18), Size(2 * rx + 28, 2 * ry + 30), style = Stroke(2.5f))
     }
     // The head's soft shadow on the background, down and to the right.
-    softOval(Color.Black.copy(alpha = 0.3f), Offset(cx + 12, cy + 30), rx + 14, ry + 8)
+    if (!headOnly) softOval(Color.Black.copy(alpha = 0.3f), Offset(cx + 12, cy + 30), rx + 14, ry + 8)
 
     // Hair behind the head.
     when (a.hair) {
@@ -169,10 +170,12 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     // Shoulders and neck.
     val sy = 150f - pose.breath * 3f
     val body = path { moveTo(14f, 214f); quadraticBezierTo(20f, sy + 8, 70f, sy); lineTo(130f, sy); quadraticBezierTo(180f, sy + 8, 186f, 214f); close() }
+    if (!headOnly) {
     drawPath(body, Brush.verticalGradient(listOf(shirt.shade(0.2f), shirt.shade(-0.5f)), startY = sy, endY = 214f))
     drawPath(path { moveTo(64f, sy + 2); quadraticBezierTo(100f, sy + 22, 136f, sy + 2) }, shirt.shade(-0.45f).copy(alpha = 0.6f), style = Stroke(5f))
+    }
     // An outfit from the store, over the shirt.
-    if (a.outfit != 0) clipPath(body) { outfit(a.outfit, shirt, sy) }
+    if (a.outfit != 0 && !headOnly) clipPath(body) { outfit(a.outfit, shirt, sy) }
     drawPath(path { moveTo(84f, cy + ry - 16); lineTo(84f, sy + 2); quadraticBezierTo(100f, sy + 12, 116f, sy + 2); lineTo(116f, cy + ry - 16); close() }, sk.shade(-0.2f))
     // The chin's shadow on the neck.
     softOval(Color.Black.copy(alpha = 0.35f), Offset(cx, cy + ry - 6), 28f, 12f)
@@ -559,7 +562,7 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
         }
     }
     // From the store: a buddy at your shoulder, and an effect around you.
-    if (a.buddy != 0) buddy(a.buddy, bg, pose.breath)
+    if (a.buddy != 0 && !headOnly) buddy(a.buddy, bg, pose.breath)
     if (a.effect in 1..5) effect(a.effect, cx, top, pose.breath)
 }
 
@@ -597,6 +600,7 @@ fun LiveAvatar(
     sway: Boolean = false,
     battery: Boolean = true,
     power: AvatarPower? = null,
+    body: Boolean = false,
 ) {
     val motion by Frontend.topMotion.collectAsState()
     val live = if (battery && power == null) rememberAvatarPower() else null
@@ -606,7 +610,11 @@ fun LiveAvatar(
         when { now == null || now.charging -> 1f; else -> now.level }, tween(1500), label = "energy",
     )
     val ringBase = now?.let { powerColor(it.level) } ?: Color.White.copy(alpha = 0.75f)
-    if (!motion) { AvatarFace(avatar, size, modifier, ring = ring, pose = AvatarPose(turn = rest, energy = energy), ringColor = ringBase); return }
+    if (!motion) {
+        if (body) AvatarBody(avatar, size, modifier, pose = AvatarPose(turn = rest, energy = energy))
+        else AvatarFace(avatar, size, modifier, ring = ring, pose = AvatarPose(turn = rest, energy = energy), ringColor = ringBase)
+        return
+    }
     val life = rememberInfiniteTransition(label = "avatar")
     val breath by life.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breath")
     val swayTurn by life.animateFloat(-0.5f, 0.5f, infiniteRepeatable(tween(2250, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sway")
@@ -673,14 +681,15 @@ fun LiveAvatar(
         lastFace = avatar
         if (hopOnChange && was != avatar) hop()
     }
-    AvatarFace(
-        avatar, size, modifier, ring = ring,
-        pose = AvatarPose(
+    val livePose = AvatarPose(
             turn = if (sway) swayTurn else turn.value, tilt = if (sway) swayTilt else tilt.value, blink = blink.value,
             // (Shallower breaths as it tires.)
             breath = breath * (0.35f + 0.65f * energy),
             smile = smile.value, bob = bob.value, energy = energy,
-        ),
+        )
+    if (body) AvatarBody(avatar, size, modifier, pose = livePose)
+    else AvatarFace(
+        avatar, size, modifier, ring = ring, pose = livePose,
         // Charging: the ring glows a little brighter and back with each breath.
         ringColor = if (now?.charging == true) ringBase.copy(alpha = 0.55f + 0.45f * breath) else ringBase,
     )
@@ -889,6 +898,120 @@ private fun DrawScope.effect(kind: Int, cx: Float, top: Float, breath: Float) {
             val cl = Color(0xFFB9C0CC)
             drawCircle(cl, 9f, Offset(x - 10f, y)); drawCircle(cl.shade(0.1f), 12f, Offset(x + 2f, y - 5f)); drawCircle(cl, 8f, Offset(x + 13f, y + 1f))
             drawRoundRect(cl, Offset(x - 18f, y), Size(38f, 9f), androidx.compose.ui.geometry.CornerRadius(4.5f))
+        }
+    }
+}
+
+// ---------------- The whole body (in the avatar builder) ----------------
+
+/**
+ * Your avatar from head to toe, [height] tall (half as wide), standing on an arched panel of
+ * [background] (or its backdrop from the store): the same head as the portrait, with its shirt
+ * (or outfit) and arms, trousers and trainers, its buddy at its feet.
+ */
+@Composable
+fun AvatarBody(avatar: Avatar, height: Dp, modifier: Modifier = Modifier, background: Color = frontAccent(), pose: AvatarPose = AvatarPose()) {
+    Canvas(modifier.sizeIn(maxWidth = height / 2, maxHeight = height).aspectRatio(0.5f)) { drawBody(avatar, background, pose) }
+}
+
+/** Draws it in a 200 × 400 space, scaled to fit. */
+private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose) {
+    val s = size.height / 400f
+    withTransform({ scale(s, s, pivot = Offset.Zero) }) {
+        // The panel behind: arched at the top, darker towards the floor.
+        val panel = Path().apply {
+            addRoundRect(androidx.compose.ui.geometry.RoundRect(
+                androidx.compose.ui.geometry.Rect(10f, 22f, 190f, 394f),
+                topLeft = androidx.compose.ui.geometry.CornerRadius(90f), topRight = androidx.compose.ui.geometry.CornerRadius(90f),
+                bottomLeft = androidx.compose.ui.geometry.CornerRadius(18f), bottomRight = androidx.compose.ui.geometry.CornerRadius(18f),
+            ))
+        }
+        clipPath(panel) {
+            backdrop(a.backdrop, bg)
+            withTransform({ translate(0f, 200f) }) { backdrop(a.backdrop, bg) }
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f)), startY = 260f, endY = 394f), Offset(0f, 260f), Size(200f, 140f))
+        }
+        softOval(Color.Black.copy(alpha = 0.45f), Offset(100f, 386f), 62f, 9f)
+        val shirt = Color(Avatars.SHIRTS[a.shirt])
+        val sk = Color(Avatars.SKIN[a.skin])
+        val tux = a.outfit == 6
+        val top = if (tux) Color(0xFF1C1C22) else shirt
+        val sleeve = when (a.outfit) { 5 -> Color(0xFFF1E9D8); 6 -> Color(0xFF1C1C22); else -> shirt }
+        val pants = when (a.outfit) { 6 -> Color(0xFF15151A); 4 -> Color(0xFF3B5B8C); else -> Color(0xFF34405E) }
+        val shoes = if (tux) Color(0xFF111114) else Color(0xFFF4F1EA)
+        withTransform({ translate(0f, pose.bob) }) {
+            // Legs and trainers.
+            val legs = Brush.verticalGradient(listOf(pants.shade(0.15f), pants.shade(-0.4f)), startY = 290f, endY = 370f)
+            drawLine(legs, Offset(88f, 292f), Offset(87f, 364f), 22f, cap = StrokeCap.Round)
+            drawLine(legs, Offset(112f, 292f), Offset(113f, 364f), 22f, cap = StrokeCap.Round)
+            for (x in listOf(84f, 116f)) {
+                drawOval(Brush.verticalGradient(listOf(shoes, shoes.shade(-0.15f)), startY = 368f, endY = 386f), Offset(x - 17f, 367f), Size(34f, 18f))
+                drawRoundRect(if (tux) Color(0xFF2A2A30) else Color(0xFFC9C3B8), Offset(x - 17f, 380f), Size(34f, 5f), androidx.compose.ui.geometry.CornerRadius(2.5f))
+                if (!tux) drawLine(bg.shade(0.15f), Offset(x - 12f, 375f), Offset(x - 2f, 375f), 2.5f)
+            }
+            // The body, in its shirt (or outfit).
+            val torso = path {
+                moveTo(54f, 200f); quadraticBezierTo(56f, 181f, 84f, 178f); lineTo(116f, 178f); quadraticBezierTo(144f, 181f, 146f, 200f)
+                lineTo(150f, 292f); quadraticBezierTo(100f, 305f, 50f, 292f); close()
+            }
+            drawPath(torso, Brush.verticalGradient(listOf(top.shade(0.2f), top.shade(-0.45f)), startY = 178f, endY = 300f))
+            clipPath(torso) { bodyOutfit(a.outfit, shirt) }
+            drawPath(path { moveTo(66f, 181f); quadraticBezierTo(100f, 204f, 134f, 181f) }, top.shade(-0.45f).copy(alpha = 0.6f), style = Stroke(4f))
+            // Arms, hanging, a little forward with each breath; hands.
+            val arm = Brush.verticalGradient(listOf(sleeve.shade(0.15f), sleeve.shade(-0.4f)), startY = 185f, endY = 285f)
+            val b = pose.breath * 2f
+            drawPath(path { moveTo(62f, 190f); quadraticBezierTo(44f, 234f, 48f, 276f - b) }, arm, style = Stroke(20f, cap = StrokeCap.Round))
+            drawPath(path { moveTo(138f, 190f); quadraticBezierTo(156f, 234f, 152f, 276f - b) }, arm, style = Stroke(20f, cap = StrokeCap.Round))
+            if (a.outfit == 3) for (x in listOf(51f, 149f)) drawLine(Color.White.copy(alpha = 0.85f), Offset(x - 10f, 214f), Offset(x + 10f, 214f), 4f)
+            for (x in listOf(48f, 152f)) drawCircle(Brush.radialGradient(listOf(sk.shade(0.15f), sk.shade(-0.15f)), center = Offset(x - 3f, 276f - b), radius = 14f), 9.5f, Offset(x, 280f - b))
+        }
+        // The head (and neck), as in the portrait, a little larger.
+        withTransform({ translate(0f, 24f); scale(1.1f, 1.1f, pivot = Offset(100f, 96f)) }) { portrait(a, bg, pose, headOnly = true) }
+        // A tux's bow tie, over the collar.
+        if (tux) withTransform({ translate(0f, pose.bob) }) {
+            val bt = Color(0xFFC0262C)
+            drawPath(path { moveTo(100f, 191f); lineTo(87f, 184f); lineTo(87f, 198f); close() }, bt)
+            drawPath(path { moveTo(100f, 191f); lineTo(113f, 184f); lineTo(113f, 198f); close() }, bt)
+            drawCircle(bt.shade(-0.2f), 3.5f, Offset(100f, 191f))
+        }
+        // Its buddy at its feet.
+        if (a.buddy != 0) withTransform({ scale(1.5f, 1.5f, pivot = Offset(160f, 386f)) }) { buddyAt(a.buddy, bg, 160f, 362f - pose.breath * 2f) }
+    }
+}
+
+/** An outfit on the whole body (already clipped to it). */
+private fun DrawScope.bodyOutfit(kind: Int, shirt: Color) {
+    when (kind) {
+        1 -> { var y = 188f; while (y < 300f) { drawRect(Color.White.copy(alpha = 0.5f), Offset(0f, y), Size(200f, 5f)); y += 12f } }
+        2 -> {
+            drawPath(path { moveTo(64f, 180f); quadraticBezierTo(100f, 216f, 136f, 180f) }, shirt.shade(0.18f), style = Stroke(14f, cap = StrokeCap.Round))
+            for (x in listOf(94f, 106f)) { drawLine(Color(0xFFF1EEE6), Offset(x, 198f), Offset(x - 1f, 228f), 2.4f, cap = StrokeCap.Round); drawCircle(Color(0xFFD9D5CB), 2.6f, Offset(x - 1f, 229f)) }
+            drawRoundRect(shirt.shade(-0.3f), Offset(72f, 250f), Size(56f, 22f), androidx.compose.ui.geometry.CornerRadius(7f), style = Stroke(2f))
+        }
+        3 -> {
+            drawPath(path { moveTo(80f, 178f); lineTo(100f, 200f); lineTo(120f, 178f) }, Color.White, style = Stroke(6f, cap = StrokeCap.Round))
+            drawPath(path { moveTo(86f, 216f); lineTo(114f, 216f); lineTo(98f, 258f) }, Color.White, style = Stroke(8f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+        4 -> {
+            val denim = Color(0xFF3B5B8C)
+            drawRoundRect(Brush.verticalGradient(listOf(denim.shade(0.15f), denim.shade(-0.3f)), startY = 206f, endY = 300f), Offset(70f, 206f), Size(60f, 100f), androidx.compose.ui.geometry.CornerRadius(5f))
+            drawLine(denim, Offset(75f, 208f), Offset(66f, 180f), 9f); drawLine(denim, Offset(125f, 208f), Offset(134f, 180f), 9f)
+            drawCircle(Color(0xFFF2C230), 3.6f, Offset(75f, 212f)); drawCircle(Color(0xFFF2C230), 3.6f, Offset(125f, 212f))
+            drawRoundRect(Color(0xFFE8C77A).copy(alpha = 0.7f), Offset(86f, 224f), Size(28f, 18f), androidx.compose.ui.geometry.CornerRadius(3f),
+                style = Stroke(1.4f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3f, 3f))))
+        }
+        5 -> {
+            val cream = Color(0xFFF1E9D8)
+            for (k in 0 until 5) drawCircle(Color(0xFFDCD3C0), 2.4f, Offset(100f, 200f + k * 18f))
+            drawPath(path { moveTo(64f, 206f); lineTo(69f, 224f); lineTo(74f, 212f); lineTo(79f, 224f); lineTo(84f, 206f) }, cream,
+                style = Stroke(5f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            drawRect(cream.shade(-0.1f), Offset(0f, 286f), Size(200f, 20f))
+        }
+        6 -> {
+            drawPath(path { moveTo(84f, 178f); lineTo(100f, 252f); lineTo(116f, 178f); close() }, Color(0xFFF7F6F2))
+            drawPath(path { moveTo(84f, 178f); lineTo(100f, 252f); lineTo(92f, 256f); lineTo(70f, 184f); close() }, Color(0xFF34343E))
+            drawPath(path { moveTo(116f, 178f); lineTo(100f, 252f); lineTo(108f, 256f); lineTo(130f, 184f); close() }, Color(0xFF34343E))
+            for (k in 0 until 2) drawCircle(Color(0xFF0C0C10), 2.4f, Offset(100f, 226f + k * 14f))
         }
     }
 }

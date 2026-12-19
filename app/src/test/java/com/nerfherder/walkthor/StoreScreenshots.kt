@@ -1663,6 +1663,28 @@ class StoreScreenshots {
     }
 
     @Test
+    fun avatarBodies() {
+        // Head to toe, as in the builder: plain, each outfit, a backdrop, a buddy, an effect.
+        val faces = listOf(
+            com.nerfherder.walkthor.data.Avatar(),
+            com.nerfherder.walkthor.data.Avatar(outfit = 2, hair = 2, hairColor = 3, extra = 0, shirt = 2),
+            com.nerfherder.walkthor.data.Avatar(outfit = 3, extra = 4, extraColor = 1, shirt = 6),
+            com.nerfherder.walkthor.data.Avatar(outfit = 4, extra = 0, hair = 4, skin = 5),
+            com.nerfherder.walkthor.data.Avatar(outfit = 5, extra = 2, shirt = 9, backdrop = 2),
+            com.nerfherder.walkthor.data.Avatar(outfit = 6, extra = 6, buddy = 3, backdrop = 6, effect = 1),
+        )
+        content {
+            androidx.compose.foundation.layout.Row(
+                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(16.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) { faces.forEach { com.nerfherder.walkthor.ui.AvatarBody(it, 200.dp) } }
+        }
+        settle()
+        shot("check-avatar-bodies")
+    }
+
+    @Test
     fun avatarStoreItems() {
         // Everything in the store, worn: outfits, backdrops, buddies, effects (a line of each).
         content {

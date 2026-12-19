@@ -513,22 +513,13 @@ private fun SettingsScreen(
                 SettingsGroup("Your avatar") {
                     // A face built from parts, just for fun (see AvatarEditor).
                     LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(context) }
-                    val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
+                    // (It's built from the Games or Apps screen: Y, or tap it on the header.)
                     val avatarShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-                    var buildingAvatar by remember { mutableStateOf(false) }
-                    SettingRow(
-                        "Your avatar",
-                        "A face you build from parts, on your stick light colour. Shown at the end of the Games and Apps header and as WalkThor starts",
-                        onClick = { buildingAvatar = true },
-                        divider = false,
-                        trailing = { AvatarFace(me, 34.dp) },
-                    )
                     SettingSwitch(
                         "Show your avatar",
-                        "On the Games and Apps header and as WalkThor starts",
+                        "On the Games and Apps header, by the clock on the top screen and as WalkThor starts. Press Y on the Games or Apps screen to dress it up",
                         checked = avatarShown,
                     ) { com.nerfherder.walkthor.data.Avatars.setShown(context, it) }
-                    if (buildingAvatar) AvatarEditor(onDone = { buildingAvatar = false })
                 }
                 SettingsGroup("Stick light effects") {
                     // Only the lights change: your colour, and every accent that follows it, stay put.

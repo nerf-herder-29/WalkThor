@@ -204,7 +204,7 @@ fun AchievementToast() {
                         },
                         color = Color.White, fontFamily = DisplayFont, fontSize = 21.sp, maxLines = 1, modifier = Modifier.padding(top = 2.dp),
                     )
-                    val why = if (t.a == null) "See them all in Your avatar › Achievements" else t.why
+                    val why = if (t.a == null) "See them all: Y on the Games screen, then Achievements" else t.why
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
                         if (why != null) Text(why, color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, maxLines = 1)
                         if (extra != null) Box(Modifier.padding(start = 14.dp).clickable { wear() }) { Hint("Y", "Wear it") }
