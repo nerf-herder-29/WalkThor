@@ -478,10 +478,10 @@ private fun AchievementList(
                     ) {
                         AchievementIcon(a, 30.dp, earned = got != null)
                         Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                            Text(a.title, color = Color.White.copy(alpha = if (got != null) 1f else 0.75f), fontSize = 12.sp, maxLines = 1,
+                            Text(a.title, color = Color.White.copy(alpha = if (got != null) 1f else 0.75f), fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             val line = progressLine(a, n)?.takeIf { got == null }
-                            Text(a.how + (line?.let { " · $it" } ?: ""), color = Color.White.copy(alpha = 0.45f), fontSize = 9.sp, maxLines = 1,
+                            Text(a.how + (line?.let { " · $it" } ?: ""), color = Color.White.copy(alpha = 0.45f), fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             if (line != null) Box(Modifier.padding(top = 3.dp).width(90.dp).height(3.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(2.dp))) {
                                 Box(Modifier.fillMaxWidth((n.toFloat() / a.goal).coerceIn(0f, 1f)).fillMaxHeight().background(accent, RoundedCornerShape(2.dp)))
@@ -489,7 +489,7 @@ private fun AchievementList(
                         }
                         Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(start = 8.dp)) {
                             CoinCount(a.coins, 11.sp, color = if (got != null) CoinGold else CoinGold.copy(alpha = 0.5f))
-                            if (got != null) Text("✓ " + date.format(java.util.Date(got)), color = accent, fontSize = 8.sp, maxLines = 1)
+                            if (got != null) Text("✓ " + date.format(java.util.Date(got)), color = accent, fontSize = 8.sp, lineHeight = 10.sp, maxLines = 1)
                         }
                     }
                 }

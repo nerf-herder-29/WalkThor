@@ -146,7 +146,10 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     // Background: your colour, deepening towards the edge.
     backdrop(a.backdrop, bg)
     // An aura (from the store): a warm glow behind the head, breathing with it.
-    if (a.effect == 6) softOval(Color(0xFFFFD36A).copy(alpha = 0.45f + 0.2f * pose.breath), Offset(cx, cy), rx + 30, ry + 26)
+    if (a.effect == 6) {
+        softOval(Color(0xFFFFD36A).copy(alpha = 0.75f + 0.2f * pose.breath), Offset(cx, cy - 4), rx + 34, ry + 30)
+        drawOval(Color(0xFFFFF1B8).copy(alpha = 0.55f), Offset(cx - rx - 14, cy - ry - 18), Size(2 * rx + 28, 2 * ry + 30), style = Stroke(2.5f))
+    }
     // The head's soft shadow on the background, down and to the right.
     softOval(Color.Black.copy(alpha = 0.3f), Offset(cx + 12, cy + 30), rx + 14, ry + 8)
 
@@ -745,31 +748,31 @@ private fun DrawScope.outfit(kind: Int, shirt: Color, sy: Float) {
             drawPath(path { moveTo(56f, sy - 2); quadraticBezierTo(100f, sy + 36, 144f, sy - 2) }, shirt.shade(0.18f), style = Stroke(16f, cap = StrokeCap.Round))
             drawPath(path { moveTo(62f, sy + 4); quadraticBezierTo(100f, sy + 34, 138f, sy + 4) }, shirt.shade(-0.35f), style = Stroke(2f))
             for (x in listOf(92f, 108f)) {
-                drawLine(Color(0xFFF1EEE6), Offset(x, sy + 18f), Offset(x - 1f, sy + 44f), 2.2f, cap = StrokeCap.Round)
-                drawCircle(Color(0xFFD9D5CB), 2.4f, Offset(x - 1f, sy + 45f))
+                drawLine(Color(0xFFF1EEE6), Offset(x, sy + 16f), Offset(x - 1f, sy + 34f), 2.4f, cap = StrokeCap.Round)
+                drawCircle(Color(0xFFD9D5CB), 2.6f, Offset(x - 1f, sy + 35f))
             }
             drawRoundRect(shirt.shade(-0.3f), Offset(70f, sy + 46f), Size(60f, 20f), androidx.compose.ui.geometry.CornerRadius(6f), style = Stroke(2f))
         }
         3 -> { // Jersey: a white V collar, a stripe on each sleeve, and a 7.
             drawPath(path { moveTo(78f, sy); lineTo(100f, sy + 20f); lineTo(122f, sy) }, Color.White, style = Stroke(6f, cap = StrokeCap.Round))
-            for (x in listOf(30f, 170f)) drawLine(Color.White.copy(alpha = 0.85f), Offset(x - 12f, sy + 30f), Offset(x + 12f, sy + 40f), 5f)
-            drawPath(path { moveTo(88f, sy + 30f); lineTo(112f, sy + 30f); lineTo(97f, sy + 62f) }, Color.White, style = Stroke(7f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            for (x in listOf(40f, 160f)) drawLine(Color.White.copy(alpha = 0.85f), Offset(x - 10f, sy + 14f), Offset(x + 10f, sy + 22f), 4f)
+            drawPath(path { moveTo(128f, sy + 14f); lineTo(146f, sy + 14f); lineTo(135f, sy + 40f) }, Color.White, style = Stroke(6f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         }
         4 -> { // Overalls: a denim bib on straps, with gold buttons.
             val denim = Color(0xFF3B5B8C)
-            drawRoundRect(Brush.verticalGradient(listOf(denim.shade(0.15f), denim.shade(-0.35f)), startY = sy + 18f, endY = 214f), Offset(70f, sy + 20f), Size(60f, 80f), androidx.compose.ui.geometry.CornerRadius(5f))
-            drawLine(denim, Offset(76f, sy + 22f), Offset(70f, sy - 4f), 10f)
-            drawLine(denim, Offset(124f, sy + 22f), Offset(130f, sy - 4f), 10f)
-            drawCircle(Color(0xFFF2C230), 3.4f, Offset(76f, sy + 26f)); drawCircle(Color(0xFFF2C230), 3.4f, Offset(124f, sy + 26f))
-            drawRoundRect(Color(0xFFE8C77A).copy(alpha = 0.7f), Offset(84f, sy + 36f), Size(32f, 18f), androidx.compose.ui.geometry.CornerRadius(3f),
+            drawRoundRect(Brush.verticalGradient(listOf(denim.shade(0.15f), denim.shade(-0.35f)), startY = sy + 10f, endY = 214f), Offset(68f, sy + 12f), Size(64f, 80f), androidx.compose.ui.geometry.CornerRadius(5f))
+            drawLine(denim, Offset(74f, sy + 14f), Offset(66f, sy - 4f), 10f)
+            drawLine(denim, Offset(126f, sy + 14f), Offset(134f, sy - 4f), 10f)
+            drawCircle(Color(0xFFF2C230), 3.6f, Offset(75f, sy + 18f)); drawCircle(Color(0xFFF2C230), 3.6f, Offset(125f, sy + 18f))
+            drawRoundRect(Color(0xFFE8C77A).copy(alpha = 0.7f), Offset(84f, sy + 26f), Size(32f, 16f), androidx.compose.ui.geometry.CornerRadius(3f),
                 style = Stroke(1.4f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3f, 3f))))
         }
         5 -> { // Varsity jacket: cream sleeves, snaps down the front, a letter on the chest.
             val cream = Color(0xFFF1E9D8)
-            drawRect(cream, Offset(0f, sy), Size(48f, 80f)); drawRect(cream, Offset(152f, sy), Size(48f, 80f))
-            drawLine(cream.shade(-0.2f), Offset(48f, sy), Offset(48f, 214f), 2f); drawLine(cream.shade(-0.2f), Offset(152f, sy), Offset(152f, 214f), 2f)
-            for (k in 0 until 4) drawCircle(Color(0xFFDCD3C0), 2.2f, Offset(100f, sy + 22f + k * 14f))
-            drawPath(path { moveTo(64f, sy + 26f); lineTo(70f, sy + 46f); lineTo(76f, sy + 32f); lineTo(82f, sy + 46f); lineTo(88f, sy + 26f) }, cream,
+            drawRect(cream, Offset(0f, sy), Size(54f, 80f)); drawRect(cream, Offset(146f, sy), Size(54f, 80f))
+            drawLine(cream.shade(-0.2f), Offset(54f, sy), Offset(54f, 214f), 2f); drawLine(cream.shade(-0.2f), Offset(146f, sy), Offset(146f, 214f), 2f)
+            for (k in 0 until 4) drawCircle(Color(0xFFDCD3C0), 2.2f, Offset(100f, sy + 16f + k * 10f))
+            drawPath(path { moveTo(60f, sy + 12f); lineTo(65f, sy + 28f); lineTo(70f, sy + 17f); lineTo(75f, sy + 28f); lineTo(80f, sy + 12f) }, cream,
                 style = Stroke(5f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
         }
         6 -> { // Tux: black jacket, white front, a red bow tie.
@@ -787,7 +790,12 @@ private fun DrawScope.outfit(kind: Int, shirt: Color, sy: Float) {
 
 /** A buddy from the store, at your shoulder (bobbing with your breath). */
 private fun DrawScope.buddy(kind: Int, bg: Color, breath: Float) {
-    val x = 150f; val y = 160f - breath * 2.5f
+    val x = 150f; val y = 158f - breath * 2.5f
+    // (Drawn at 1.4 times: it's small in the corner of a little face.)
+    withTransform({ scale(1.4f, 1.4f, pivot = Offset(x, y + 6f)) }) { buddyAt(kind, bg, x, y) }
+}
+
+private fun DrawScope.buddyAt(kind: Int, bg: Color, x: Float, y: Float) {
     softOval(Color.Black.copy(alpha = 0.3f), Offset(x + 3f, y + 20f), 20f, 5f)
     val eye = Color(0xFF16121A)
     fun eyes(dy: Float = 0f, gap: Float = 6f, r: Float = 2.4f) {
@@ -872,8 +880,8 @@ private fun DrawScope.effect(kind: Int, cx: Float, top: Float, breath: Float) {
         }
         4 -> spots.forEachIndexed { i, p -> // Fireflies.
             val a = 0.35f + 0.65f * kotlin.math.abs(sin((breath * Math.PI + i * 0.9).toFloat()))
-            softOval(Color(0xFFFFE680).copy(alpha = a * 0.7f), p, 8f, 8f)
-            drawCircle(Color(0xFFFFF6C0).copy(alpha = a), 1.8f, p)
+            softOval(Color(0xFFFFE680).copy(alpha = a * 0.9f), p, 11f, 11f)
+            drawCircle(Color(0xFFFFF6C0).copy(alpha = a), 2.6f, p)
         }
         5 -> { // A rain cloud of your own.
             val x = cx + 26f; val y = top - 4f
