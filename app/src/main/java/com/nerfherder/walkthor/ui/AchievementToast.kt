@@ -79,7 +79,7 @@ fun CoinCount(n: Int, size: TextUnit, modifier: Modifier = Modifier, plus: Boole
         Text(
             (if (plus) "+" else "") + "%,d".format(n), color = color, fontSize = size, fontWeight = weight, maxLines = 1,
             modifier = Modifier.padding(start = (size.value * 0.35f).dp),
-            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
+            style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontFeatureSettings = "tnum"),
         )
     }
 }
@@ -271,7 +271,7 @@ fun AchievementTop() {
                     if (line != null) {
                         Text("SO FAR", color = Color.White.copy(alpha = 0.4f), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp, modifier = Modifier.padding(top = 26.dp))
                         Text(line, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Light, maxLines = 1, modifier = Modifier.padding(top = 6.dp),
-                            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                            style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontFeatureSettings = "tnum"))
                         val f = ((progress[a.key] ?: 0).toFloat() / a.goal).coerceIn(0f, 1f).let { if (at != null) 1f else it }
                         Box(Modifier.padding(top = 12.dp).width(380.dp).height(5.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(3.dp))) {
                             Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(accent, RoundedCornerShape(3.dp)))

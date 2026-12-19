@@ -1938,7 +1938,7 @@ internal fun Hint(key: String, label: String) {
             Text(
                 key, color = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.8f), Color.Black, press), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                 // Centred in the circle (without the font's extra space above and below).
-                style = androidx.compose.ui.text.TextStyle(
+                style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, 
                     platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                     lineHeight = 12.sp,
                     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
@@ -1981,7 +1981,7 @@ internal val TOP_CLOCK = 24.dp + TOP_AVATAR / 2 - 12.dp
 internal fun ClockLine(modifier: Modifier) {
     val (time, battery) = rememberClock()
     // Plain and light (with a soft shadow so it reads over any picture).
-    val shade = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), blurRadius = 8f))
+    val shade = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), blurRadius = 8f))
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(time, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Normal, style = shade)
         if (battery != null) {

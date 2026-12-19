@@ -146,7 +146,7 @@ fun MiniKeyboard(
                         // (Trimmed to the letter, so it sits in the middle of so small a circle.)
                         Text(
                             k, color = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.7f), Color.Black, press), fontSize = 8.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                            style = androidx.compose.ui.text.TextStyle(
+                            style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, 
                                 lineHeight = 8.sp,
                                 lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                                     androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,

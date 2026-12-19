@@ -534,7 +534,7 @@ fun GameLayout(
                             Text(
                                 facts.title(selected), color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraLight,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 30.sp,
-                                style = androidx.compose.ui.text.TextStyle(
+                                style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, 
                                     lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                                         androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
                                         androidx.compose.ui.text.style.LineHeightStyle.Trim.None,

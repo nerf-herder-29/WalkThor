@@ -162,7 +162,7 @@ private fun TopHint(key: String, label: String) {
             contentAlignment = Alignment.Center,
         ) {
             Text(key, color = androidx.compose.ui.graphics.lerp(BookColors.Text, Color.Black, press), fontSize = 11.sp, fontWeight = FontWeight.Bold,
-            style = androidx.compose.ui.text.TextStyle(
+            style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, 
                 // Centred in the circle (without the font's extra space above and below).
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                 lineHeight = 11.sp,

@@ -83,7 +83,7 @@ fun KeyChip(name: String, color: Color = Quiet) {
         // Centred on the key (without the font's extra space above and below).
         Text(
             name, color = androidx.compose.ui.graphics.lerp(Color(0xFFE6E0D6), Color.Black, press), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.4.sp, maxLines = 1,
-            style = androidx.compose.ui.text.TextStyle(
+            style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, 
                 platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
                 lineHeight = 8.sp,
                 lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(

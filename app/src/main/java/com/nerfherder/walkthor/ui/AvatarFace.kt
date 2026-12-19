@@ -927,8 +927,8 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose) {
             ))
         }
         clipPath(panel) {
-            backdrop(a.backdrop, bg)
-            withTransform({ translate(0f, 200f) }) { backdrop(a.backdrop, bg) }
+            // (The backdrop at twice the size, so one of it fills the tall panel without a seam.)
+            withTransform({ scale(2f, 2f, pivot = Offset(100f, 0f)) }) { backdrop(a.backdrop, bg) }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f)), startY = 260f, endY = 394f), Offset(0f, 260f), Size(200f, 140f))
         }
         softOval(Color.Black.copy(alpha = 0.45f), Offset(100f, 386f), 62f, 9f)

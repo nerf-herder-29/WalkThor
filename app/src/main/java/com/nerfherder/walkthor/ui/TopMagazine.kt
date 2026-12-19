@@ -261,7 +261,7 @@ internal fun RoundGlyph(key: String, size: androidx.compose.ui.unit.Dp = 13.dp) 
     ) {
         Text(
             key, color = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.8f), Color.Black, press), fontSize = 7.sp, fontWeight = FontWeight.SemiBold,
-            style = androidx.compose.ui.text.TextStyle(
+            style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, 
                 lineHeight = 7.sp,
                 lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                     androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,

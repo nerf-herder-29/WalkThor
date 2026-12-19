@@ -242,7 +242,7 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
             // push anything off the edges; everything in the middle is sized to the room it has.
             val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
             Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 20.dp, top = 14.dp, bottom = 10.dp)) {
-                Text("SETTINGS › GENERAL", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1)
+                Text("GAMES › YOUR AVATAR", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(thinBold("Your avatar"), color = Color.White, fontFamily = DisplayFont, fontSize = 26.sp, letterSpacing = (-0.6).sp, maxLines = 1, modifier = Modifier.weight(1f))
                     // Your coins (from achievements), for the store.
