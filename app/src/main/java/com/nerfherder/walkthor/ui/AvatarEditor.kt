@@ -109,7 +109,7 @@ private val EDITOR_KEYS = setOf(
  * Achievements tab lists them all, with the one you're on large on the top screen.
  */
 @Composable
-fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
+fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2, from: String = "GAMES") {
     val context = LocalContext.current
     val avatar by Avatars.current.collectAsState()
     var tab by remember { mutableIntStateOf(startTab) }
@@ -242,7 +242,7 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2) {
             // push anything off the edges; everything in the middle is sized to the room it has.
             val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
             Column(Modifier.fillMaxSize().padding(start = 22.dp, end = 20.dp, top = 14.dp, bottom = 10.dp)) {
-                Text("GAMES › YOUR AVATAR", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1)
+                Text("$from › YOUR AVATAR", color = accent, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(thinBold("Your avatar"), color = Color.White, fontFamily = DisplayFont, fontSize = 26.sp, letterSpacing = (-0.6).sp, maxLines = 1, modifier = Modifier.weight(1f))
                     // Your coins (from achievements), for the store.
@@ -423,14 +423,14 @@ private fun KeyGlyph(label: String, onClick: () -> Unit) {
 
 /** The editor, when it's been opened from the Games or Apps screen (Y, or tapping your avatar). */
 @Composable
-fun AvatarEditorHost() {
+fun AvatarEditorHost(from: String = "GAMES") {
     val editing by Avatars.editing.collectAsState()
     // Fading in and out over the whole screen.
     androidx.compose.animation.AnimatedVisibility(
         editing, modifier = Modifier.fillMaxSize(),
         enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)),
         exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)),
-    ) { AvatarEditor(onDone = { Avatars.editing.value = false }) }
+    ) { AvatarEditor(onDone = { Avatars.editing.value = false }, from = from) }
 }
 
 /** A small padlock (on an extra still to earn). */

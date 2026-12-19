@@ -269,10 +269,11 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                     ),
                 )
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xEB08080A), 0.72f to Color(0xFF08080A))))
-                // The icon, large, on the left, with its reflection on the floor below.
-                Box(Modifier.fillMaxHeight().fillMaxWidth(0.46f), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 30.dp)) {
-                        val iconModifier = Modifier.size(190.dp)
+                // The icon, large, on the left, with its reflection on the floor below: centred in the
+                // room between your avatar (top left) and the place number (bottom left).
+                Box(Modifier.fillMaxHeight().fillMaxWidth(0.54f), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 40.dp)) {
+                        val iconModifier = Modifier.size(170.dp)
                         Box(
                             iconModifier
                                 // Where it is, so its launch screen opens out of it.
@@ -305,13 +306,13 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         ) { AppPicture(app) }
                         // Its reflection: upside down just under it, fading out (gone while it's away).
                         Box(
-                            Modifier.padding(top = 10.dp).size(190.dp, 70.dp).clipToBounds()
+                            Modifier.padding(top = 10.dp).size(170.dp, 60.dp).clipToBounds()
                                 .graphicsLayer { alpha = 0.16f * ghost(app.packageName); scaleY = -1f }
                                 .drawWithContent {
                                     drawContent()
                                     drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                                 },
-                        ) { Box(Modifier.requiredSize(190.dp).align(Alignment.BottomCenter)) { AppPicture(app) } }
+                        ) { Box(Modifier.requiredSize(170.dp).align(Alignment.BottomCenter)) { AppPicture(app) } }
                     }
                 }
                 // On the right, as for a game: kind, name, version, then a few numbers.

@@ -737,7 +737,7 @@ fun AppsScreen(
     // Which screen: up (stick or D-pad) for the top one, down for this one; or tap a half.
     whereFor?.let { app -> ScreenChoice(app, choice, pick = { top, always -> chosen(app, top, always) }, cancel = { cancelChoice() }, dropIn = dropping) }
     // Your avatar's editor (Y, or tapping it on the header), from here while you're on Apps.
-    if (active) AvatarEditorHost()
+    if (active) AvatarEditorHost(from = "APPS")
     // Its page: fading in and out, as a game's does (not popping).
     var menuShown by remember { mutableStateOf<InstalledApp?>(null) }
     if (menuFor != null) menuShown = menuFor
