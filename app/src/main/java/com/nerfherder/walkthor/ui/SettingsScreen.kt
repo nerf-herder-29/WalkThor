@@ -259,7 +259,7 @@ fun SettingRow(
                         color = if (focused) Color.White else Color.White.copy(alpha = 0.82f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                     if (subtitle != null) {
-                        Text(subtitle, fontSize = 11.sp, fontWeight = FontWeight.Light, color = Color.White.copy(alpha = 0.42f), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                        Text(subtitle, fontSize = 11.sp, fontWeight = FontWeight.Light, color = Color.White.copy(alpha = 0.42f), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
                 if (buttons != null && !stack) {
