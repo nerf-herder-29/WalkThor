@@ -144,7 +144,9 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
     val hairBrush = Brush.verticalGradient(listOf(hair.shade(0.15f), hairDark), startY = top - 20f, endY = cy + ry + 40f)
 
     // Background: your colour, deepening towards the edge.
-    drawRect(Brush.radialGradient(listOf(bg.shade(0.15f), bg, bg.shade(-0.6f)), center = Offset(80f, 60f), radius = 170f), size = Size(200f, 200f))
+    backdrop(a.backdrop, bg)
+    // An aura (from the store): a warm glow behind the head, breathing with it.
+    if (a.effect == 6) softOval(Color(0xFFFFD36A).copy(alpha = 0.45f + 0.2f * pose.breath), Offset(cx, cy), rx + 30, ry + 26)
     // The head's soft shadow on the background, down and to the right.
     softOval(Color.Black.copy(alpha = 0.3f), Offset(cx + 12, cy + 30), rx + 14, ry + 8)
 
@@ -163,9 +165,11 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
 
     // Shoulders and neck.
     val sy = 150f - pose.breath * 3f
-    drawPath(path { moveTo(14f, 214f); quadraticBezierTo(20f, sy + 8, 70f, sy); lineTo(130f, sy); quadraticBezierTo(180f, sy + 8, 186f, 214f); close() },
-        Brush.verticalGradient(listOf(shirt.shade(0.2f), shirt.shade(-0.5f)), startY = sy, endY = 214f))
+    val body = path { moveTo(14f, 214f); quadraticBezierTo(20f, sy + 8, 70f, sy); lineTo(130f, sy); quadraticBezierTo(180f, sy + 8, 186f, 214f); close() }
+    drawPath(body, Brush.verticalGradient(listOf(shirt.shade(0.2f), shirt.shade(-0.5f)), startY = sy, endY = 214f))
     drawPath(path { moveTo(64f, sy + 2); quadraticBezierTo(100f, sy + 22, 136f, sy + 2) }, shirt.shade(-0.45f).copy(alpha = 0.6f), style = Stroke(5f))
+    // An outfit from the store, over the shirt.
+    if (a.outfit != 0) clipPath(body) { outfit(a.outfit, shirt, sy) }
     drawPath(path { moveTo(84f, cy + ry - 16); lineTo(84f, sy + 2); quadraticBezierTo(100f, sy + 12, 116f, sy + 2); lineTo(116f, cy + ry - 16); close() }, sk.shade(-0.2f))
     // The chin's shadow on the neck.
     softOval(Color.Black.copy(alpha = 0.35f), Offset(cx, cy + ry - 6), 28f, 12f)
@@ -551,6 +555,9 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose) {
             softOval(Color.Black.copy(alpha = 0.12f), Offset(cx + 2, top + 20), rx, 4f)
         }
     }
+    // From the store: a buddy at your shoulder, and an effect around you.
+    if (a.buddy != 0) buddy(a.buddy, bg, pose.breath)
+    if (a.effect in 1..5) effect(a.effect, cx, top, pose.breath)
 }
 
 /** A soft-edged oval (a shadow or a glow): its colour fading out to the edge. */
@@ -674,4 +681,206 @@ fun LiveAvatar(
         // Charging: the ring glows a little brighter and back with each breath.
         ringColor = if (now?.charging == true) ringBase.copy(alpha = 0.55f + 0.45f * breath) else ringBase,
     )
+}
+
+// ---------------- The avatar store's items ----------------
+
+/** What's behind your avatar: your colour (0), or a backdrop from the store. */
+private fun DrawScope.backdrop(kind: Int, bg: Color) {
+    val all = Size(200f, 200f)
+    fun stars(n: Int, seed: Int, c: Color) {
+        val r = Random(seed)
+        repeat(n) { drawCircle(c.copy(alpha = 0.4f + r.nextFloat() * 0.6f), 0.7f + r.nextFloat() * 1.4f, Offset(r.nextFloat() * 200f, r.nextFloat() * 200f)) }
+    }
+    when (kind) {
+        1 -> { // Stripes, on the diagonal.
+            drawRect(Brush.radialGradient(listOf(bg.shade(0.15f), bg, bg.shade(-0.5f)), center = Offset(80f, 60f), radius = 170f), size = all)
+            withTransform({ rotate(-35f, Offset(100f, 100f)) }) {
+                var x = -120f
+                while (x < 320f) { drawRect(Color.White.copy(alpha = 0.13f), Offset(x, -120f), Size(13f, 440f)); x += 30f }
+            }
+        }
+        2 -> { // Stars on deep blue.
+            drawRect(Brush.radialGradient(listOf(Color(0xFF26346E), Color(0xFF0E1433), Color(0xFF05070F)), center = Offset(70f, 50f), radius = 190f), size = all)
+            stars(46, 7, Color.White)
+        }
+        3 -> { // Checks.
+            drawRect(bg.shade(-0.15f), size = all)
+            for (i in 0 until 9) for (j in 0 until 9) if ((i + j) % 2 == 0) drawRect(bg.shade(0.12f), Offset(i * 25f, j * 25f), Size(25f, 25f))
+            drawRect(Brush.radialGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)), center = Offset(90f, 80f), radius = 160f), size = all)
+        }
+        4 -> { // Bubbles.
+            drawRect(Brush.radialGradient(listOf(bg.shade(0.2f), bg, bg.shade(-0.55f)), center = Offset(80f, 60f), radius = 170f), size = all)
+            val r = Random(11)
+            repeat(14) {
+                val c = Offset(r.nextFloat() * 200f, r.nextFloat() * 200f); val s = 5f + r.nextFloat() * 16f
+                drawCircle(Color.White.copy(alpha = 0.12f), s, c)
+                drawCircle(Color.White.copy(alpha = 0.35f), s, c, style = Stroke(1.2f))
+                drawCircle(Color.White.copy(alpha = 0.5f), s * 0.22f, Offset(c.x - s * 0.4f, c.y - s * 0.4f))
+            }
+        }
+        5 -> { // Sunset, with the sun going down behind you.
+            drawRect(Brush.verticalGradient(listOf(Color(0xFFF7C65A), Color(0xFFF07A5A), Color(0xFFB0478F), Color(0xFF4A2A7A)), startY = 0f, endY = 200f), size = all)
+            drawCircle(Color(0xFFFCE38A), 34f, Offset(52f, 112f))
+            for (k in 0 until 4) drawRect(Color(0xFFB0478F).copy(alpha = 0.55f), Offset(10f, 118f + k * 7f), Size(84f, 2.5f + k * 0.6f))
+        }
+        6 -> { // A galaxy: deep violet, clouds of colour and stars.
+            drawRect(Brush.radialGradient(listOf(Color(0xFF3A1D6E), Color(0xFF140A2E), Color(0xFF05030C)), center = Offset(110f, 70f), radius = 190f), size = all)
+            softOval(Color(0xFFE05BC0).copy(alpha = 0.35f), Offset(150f, 60f), 60f, 26f)
+            softOval(Color(0xFF4FA8FF).copy(alpha = 0.3f), Offset(50f, 130f), 54f, 22f)
+            stars(60, 23, Color.White)
+        }
+        else -> drawRect(Brush.radialGradient(listOf(bg.shade(0.15f), bg, bg.shade(-0.6f)), center = Offset(80f, 60f), radius = 170f), size = all)
+    }
+}
+
+/** An outfit over the shirt (already clipped to it); [sy]: the top of the shoulders. */
+private fun DrawScope.outfit(kind: Int, shirt: Color, sy: Float) {
+    when (kind) {
+        1 -> { // Striped tee.
+            var y = sy + 12f
+            while (y < 214f) { drawRect(Color.White.copy(alpha = 0.5f), Offset(0f, y), Size(200f, 5f)); y += 12f }
+        }
+        2 -> { // Hoodie: the hood round the neck, its strings and the pocket.
+            drawPath(path { moveTo(56f, sy - 2); quadraticBezierTo(100f, sy + 36, 144f, sy - 2) }, shirt.shade(0.18f), style = Stroke(16f, cap = StrokeCap.Round))
+            drawPath(path { moveTo(62f, sy + 4); quadraticBezierTo(100f, sy + 34, 138f, sy + 4) }, shirt.shade(-0.35f), style = Stroke(2f))
+            for (x in listOf(92f, 108f)) {
+                drawLine(Color(0xFFF1EEE6), Offset(x, sy + 18f), Offset(x - 1f, sy + 44f), 2.2f, cap = StrokeCap.Round)
+                drawCircle(Color(0xFFD9D5CB), 2.4f, Offset(x - 1f, sy + 45f))
+            }
+            drawRoundRect(shirt.shade(-0.3f), Offset(70f, sy + 46f), Size(60f, 20f), androidx.compose.ui.geometry.CornerRadius(6f), style = Stroke(2f))
+        }
+        3 -> { // Jersey: a white V collar, a stripe on each sleeve, and a 7.
+            drawPath(path { moveTo(78f, sy); lineTo(100f, sy + 20f); lineTo(122f, sy) }, Color.White, style = Stroke(6f, cap = StrokeCap.Round))
+            for (x in listOf(30f, 170f)) drawLine(Color.White.copy(alpha = 0.85f), Offset(x - 12f, sy + 30f), Offset(x + 12f, sy + 40f), 5f)
+            drawPath(path { moveTo(88f, sy + 30f); lineTo(112f, sy + 30f); lineTo(97f, sy + 62f) }, Color.White, style = Stroke(7f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+        4 -> { // Overalls: a denim bib on straps, with gold buttons.
+            val denim = Color(0xFF3B5B8C)
+            drawRoundRect(Brush.verticalGradient(listOf(denim.shade(0.15f), denim.shade(-0.35f)), startY = sy + 18f, endY = 214f), Offset(70f, sy + 20f), Size(60f, 80f), androidx.compose.ui.geometry.CornerRadius(5f))
+            drawLine(denim, Offset(76f, sy + 22f), Offset(70f, sy - 4f), 10f)
+            drawLine(denim, Offset(124f, sy + 22f), Offset(130f, sy - 4f), 10f)
+            drawCircle(Color(0xFFF2C230), 3.4f, Offset(76f, sy + 26f)); drawCircle(Color(0xFFF2C230), 3.4f, Offset(124f, sy + 26f))
+            drawRoundRect(Color(0xFFE8C77A).copy(alpha = 0.7f), Offset(84f, sy + 36f), Size(32f, 18f), androidx.compose.ui.geometry.CornerRadius(3f),
+                style = Stroke(1.4f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(3f, 3f))))
+        }
+        5 -> { // Varsity jacket: cream sleeves, snaps down the front, a letter on the chest.
+            val cream = Color(0xFFF1E9D8)
+            drawRect(cream, Offset(0f, sy), Size(48f, 80f)); drawRect(cream, Offset(152f, sy), Size(48f, 80f))
+            drawLine(cream.shade(-0.2f), Offset(48f, sy), Offset(48f, 214f), 2f); drawLine(cream.shade(-0.2f), Offset(152f, sy), Offset(152f, 214f), 2f)
+            for (k in 0 until 4) drawCircle(Color(0xFFDCD3C0), 2.2f, Offset(100f, sy + 22f + k * 14f))
+            drawPath(path { moveTo(64f, sy + 26f); lineTo(70f, sy + 46f); lineTo(76f, sy + 32f); lineTo(82f, sy + 46f); lineTo(88f, sy + 26f) }, cream,
+                style = Stroke(5f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+        6 -> { // Tux: black jacket, white front, a red bow tie.
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF2A2A31), Color(0xFF0C0C10)), startY = sy, endY = 214f), Offset(0f, sy - 4f), Size(200f, 80f))
+            drawPath(path { moveTo(80f, sy); lineTo(100f, sy + 62f); lineTo(120f, sy); close() }, Color(0xFFF7F6F2))
+            drawPath(path { moveTo(80f, sy); lineTo(100f, sy + 62f); lineTo(90f, sy + 62f); lineTo(70f, sy + 6f); close() }, Color(0xFF3A3A44))
+            drawPath(path { moveTo(120f, sy); lineTo(100f, sy + 62f); lineTo(110f, sy + 62f); lineTo(130f, sy + 6f); close() }, Color(0xFF3A3A44))
+            val bt = Color(0xFFC0262C)
+            drawPath(path { moveTo(100f, sy + 12f); lineTo(88f, sy + 5f); lineTo(88f, sy + 19f); close() }, bt)
+            drawPath(path { moveTo(100f, sy + 12f); lineTo(112f, sy + 5f); lineTo(112f, sy + 19f); close() }, bt)
+            drawCircle(bt.shade(-0.2f), 3.2f, Offset(100f, sy + 12f))
+        }
+    }
+}
+
+/** A buddy from the store, at your shoulder (bobbing with your breath). */
+private fun DrawScope.buddy(kind: Int, bg: Color, breath: Float) {
+    val x = 150f; val y = 160f - breath * 2.5f
+    softOval(Color.Black.copy(alpha = 0.3f), Offset(x + 3f, y + 20f), 20f, 5f)
+    val eye = Color(0xFF16121A)
+    fun eyes(dy: Float = 0f, gap: Float = 6f, r: Float = 2.4f) {
+        drawCircle(eye, r, Offset(x - gap, y + dy)); drawCircle(eye, r, Offset(x + gap, y + dy))
+        drawCircle(Color.White, r * 0.4f, Offset(x - gap + r * 0.35f, y + dy - r * 0.35f)); drawCircle(Color.White, r * 0.4f, Offset(x + gap + r * 0.35f, y + dy - r * 0.35f))
+    }
+    when (kind) {
+        1 -> { // Slime.
+            val g = Color(0xFF5BD46A)
+            drawPath(path { moveTo(x - 20f, y + 18f); quadraticBezierTo(x - 22f, y - 16f, x, y - 18f); quadraticBezierTo(x + 22f, y - 16f, x + 20f, y + 18f); close() },
+                Brush.verticalGradient(listOf(g.shade(0.3f), g.shade(-0.3f)), startY = y - 18f, endY = y + 18f))
+            drawOval(Color.White.copy(alpha = 0.5f), Offset(x - 12f, y - 13f), Size(8f, 5f))
+            eyes(2f)
+        }
+        2 -> { // Duck.
+            val yl = Color(0xFFF7D046)
+            drawOval(yl.shade(-0.1f), Offset(x - 18f, y), Size(36f, 20f))
+            drawCircle(Brush.radialGradient(listOf(yl.shade(0.3f), yl.shade(-0.15f)), center = Offset(x - 4f, y - 12f), radius = 18f), 13f, Offset(x, y - 6f))
+            drawPath(path { moveTo(x + 8f, y - 6f); lineTo(x + 20f, y - 3f); lineTo(x + 8f, y); close() }, Color(0xFFF08A24))
+            drawCircle(eye, 2.2f, Offset(x + 3f, y - 10f))
+        }
+        3 -> { // Cat.
+            val o = Color(0xFFF0954A)
+            drawPath(path { moveTo(x - 14f, y - 6f); lineTo(x - 12f, y - 22f); lineTo(x - 2f, y - 12f); close() }, o.shade(-0.1f))
+            drawPath(path { moveTo(x + 14f, y - 6f); lineTo(x + 12f, y - 22f); lineTo(x + 2f, y - 12f); close() }, o.shade(-0.1f))
+            drawCircle(Brush.radialGradient(listOf(o.shade(0.25f), o.shade(-0.2f)), center = Offset(x - 5f, y - 6f), radius = 22f), 15f, Offset(x, y))
+            eyes(-1f, 6f, 2.2f)
+            drawPath(path { moveTo(x - 2f, y + 4f); lineTo(x + 2f, y + 4f); lineTo(x, y + 6f); close() }, Color(0xFFD9566E))
+            for (d in listOf(-1f, 1f)) for (k in 0..1) drawLine(Color.White.copy(alpha = 0.7f), Offset(x + d * 6f, y + 6f + k * 2f), Offset(x + d * 17f, y + 4f + k * 5f), 0.8f)
+        }
+        4 -> { // Ghost.
+            drawPath(path {
+                moveTo(x - 15f, y + 18f); lineTo(x - 15f, y - 4f); quadraticBezierTo(x - 15f, y - 20f, x, y - 20f); quadraticBezierTo(x + 15f, y - 20f, x + 15f, y - 4f); lineTo(x + 15f, y + 18f)
+                quadraticBezierTo(x + 10f, y + 12f, x + 5f, y + 18f); quadraticBezierTo(x, y + 12f, x - 5f, y + 18f); quadraticBezierTo(x - 10f, y + 12f, x - 15f, y + 18f); close()
+            }, Brush.verticalGradient(listOf(Color.White, Color(0xFFD5D8E6)), startY = y - 20f, endY = y + 18f))
+            drawOval(eye, Offset(x - 8f, y - 7f), Size(5f, 7f)); drawOval(eye, Offset(x + 3f, y - 7f), Size(5f, 7f))
+            softOval(Color(0xFFF29BB8).copy(alpha = 0.6f), Offset(x - 9f, y + 2f), 3.5f, 2f); softOval(Color(0xFFF29BB8).copy(alpha = 0.6f), Offset(x + 9f, y + 2f), 3.5f, 2f)
+        }
+        5 -> { // Robot, its eyes and the light on its aerial in your colour.
+            val m = Color(0xFFAEB4BE)
+            drawLine(m.shade(-0.3f), Offset(x, y - 16f), Offset(x, y - 25f), 2f)
+            drawCircle(bg.shade(0.3f), 3.5f, Offset(x, y - 26f))
+            drawRoundRect(Brush.verticalGradient(listOf(m.shade(0.25f), m.shade(-0.3f)), startY = y - 16f, endY = y + 16f), Offset(x - 16f, y - 16f), Size(32f, 30f), androidx.compose.ui.geometry.CornerRadius(7f))
+            drawRoundRect(Color(0xFF1A1D24), Offset(x - 12f, y - 10f), Size(24f, 12f), androidx.compose.ui.geometry.CornerRadius(4f))
+            drawRoundRect(bg.shade(0.35f), Offset(x - 9f, y - 7f), Size(6f, 6f), androidx.compose.ui.geometry.CornerRadius(1.5f))
+            drawRoundRect(bg.shade(0.35f), Offset(x + 3f, y - 7f), Size(6f, 6f), androidx.compose.ui.geometry.CornerRadius(1.5f))
+            for (k in 0 until 4) drawLine(m.shade(-0.4f), Offset(x - 7f + k * 4.6f, y + 6f), Offset(x - 7f + k * 4.6f, y + 10f), 1.4f)
+        }
+        6 -> { // Dragon, little and purple, with horns.
+            val pu = Color(0xFF8A5BD6)
+            drawPath(path { moveTo(x - 10f, y - 10f); lineTo(x - 15f, y - 24f); lineTo(x - 4f, y - 13f); close() }, Color(0xFFF2E2B0))
+            drawPath(path { moveTo(x + 10f, y - 10f); lineTo(x + 15f, y - 24f); lineTo(x + 4f, y - 13f); close() }, Color(0xFFF2E2B0))
+            drawCircle(Brush.radialGradient(listOf(pu.shade(0.3f), pu.shade(-0.25f)), center = Offset(x - 5f, y - 6f), radius = 22f), 15f, Offset(x, y))
+            drawOval(pu.shade(0.2f), Offset(x - 9f, y + 1f), Size(18f, 11f))
+            drawCircle(pu.shade(-0.4f), 1.3f, Offset(x - 3f, y + 5f)); drawCircle(pu.shade(-0.4f), 1.3f, Offset(x + 3f, y + 5f))
+            eyes(-5f, 6f, 2.3f)
+        }
+    }
+}
+
+/** An effect from the store around your head ([top]: the top of it), moving with your breath. */
+private fun DrawScope.effect(kind: Int, cx: Float, top: Float, breath: Float) {
+    val spots = listOf(Offset(36f, 58f), Offset(166f, 46f), Offset(170f, 112f), Offset(28f, 122f), Offset(140f, 20f))
+    when (kind) {
+        1 -> spots.forEachIndexed { i, p -> // Sparkles, twinkling in turn.
+            val s = (5f + 4f * sin((breath * Math.PI + i * 1.3).toFloat()).let { kotlin.math.abs(it) })
+            drawPath(path { moveTo(p.x, p.y - s); quadraticBezierTo(p.x, p.y, p.x + s, p.y); quadraticBezierTo(p.x, p.y, p.x, p.y + s); quadraticBezierTo(p.x, p.y, p.x - s, p.y); quadraticBezierTo(p.x, p.y, p.x, p.y - s); close() },
+                Color.White.copy(alpha = 0.9f))
+        }
+        2 -> spots.take(4).forEachIndexed { i, p0 -> // Hearts, drifting up.
+            val p = Offset(p0.x, p0.y - breath * 6f - (i % 2) * 3f); val s = 6f + (i % 2) * 2f
+            drawPath(path {
+                moveTo(p.x, p.y + s); cubicTo(p.x - s * 1.6f, p.y, p.x - s * 0.8f, p.y - s * 1.1f, p.x, p.y - s * 0.3f)
+                cubicTo(p.x + s * 0.8f, p.y - s * 1.1f, p.x + s * 1.6f, p.y, p.x, p.y + s); close()
+            }, Color(0xFFF2557A).copy(alpha = 0.9f))
+        }
+        3 -> spots.take(4).forEachIndexed { i, p0 -> // Music notes.
+            val p = Offset(p0.x, p0.y - breath * 4f * (if (i % 2 == 0) 1 else -1))
+            drawOval(Color.White.copy(alpha = 0.9f), Offset(p.x - 5f, p.y + 2f), Size(8f, 6f))
+            drawLine(Color.White.copy(alpha = 0.9f), Offset(p.x + 2.6f, p.y + 4f), Offset(p.x + 2.6f, p.y - 11f), 1.8f)
+            drawLine(Color.White.copy(alpha = 0.9f), Offset(p.x + 2.6f, p.y - 11f), Offset(p.x + 8f, p.y - 7f), 1.8f)
+        }
+        4 -> spots.forEachIndexed { i, p -> // Fireflies.
+            val a = 0.35f + 0.65f * kotlin.math.abs(sin((breath * Math.PI + i * 0.9).toFloat()))
+            softOval(Color(0xFFFFE680).copy(alpha = a * 0.7f), p, 8f, 8f)
+            drawCircle(Color(0xFFFFF6C0).copy(alpha = a), 1.8f, p)
+        }
+        5 -> { // A rain cloud of your own.
+            val x = cx + 26f; val y = top - 4f
+            for (k in 0 until 3) drawLine(Color(0xFF7FB6F2).copy(alpha = 0.85f), Offset(x - 12f + k * 12f, y + 10f + breath * 4f), Offset(x - 14f + k * 12f, y + 18f + breath * 4f), 2f, cap = StrokeCap.Round)
+            val cl = Color(0xFFB9C0CC)
+            drawCircle(cl, 9f, Offset(x - 10f, y)); drawCircle(cl.shade(0.1f), 12f, Offset(x + 2f, y - 5f)); drawCircle(cl, 8f, Offset(x + 13f, y + 1f))
+            drawRoundRect(cl, Offset(x - 18f, y), Size(38f, 9f), androidx.compose.ui.geometry.CornerRadius(4.5f))
+        }
+    }
 }

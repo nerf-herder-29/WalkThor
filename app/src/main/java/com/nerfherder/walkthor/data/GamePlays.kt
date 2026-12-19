@@ -39,6 +39,8 @@ object GamePlays {
 
     /** [rom] was just started, in the app [pkg] (when known). */
     fun started(c: Context, rom: Rom, pkg: String? = null) {
+        // (For the achievements: a start, and whether it's a game you'd left a long while.)
+        runCatching { Achievements.launched(c, lastPlayed(c, rom)) }
         prefs(c).edit().putString(KEY_CURRENT, rom.id).putString(KEY_CURRENT_PKG, pkg.orEmpty())
             .putLong("sessionStart", System.currentTimeMillis())
             .putLong("last:${rom.id}", System.currentTimeMillis()).apply()
@@ -68,6 +70,7 @@ object GamePlays {
             if (id != null && start > 0 && now - start >= 60_000L) {
                 // (For your avatar's late-night and days-in-a-row extras.)
                 runCatching { AvatarUnlocks.played(c, start, now) }
+                runCatching { Achievements.session(c, id, start, now) }
                 val kept = (sessions(c, id) + Session(start, now - start)).takeLast(KEEP_SESSIONS)
                 e.putString("sessions:$id", kept.joinToString(",") { "${it.startedAt}:${it.ms}" })
             }

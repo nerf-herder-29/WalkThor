@@ -144,6 +144,7 @@ object Shots {
         }.getOrDefault(false)
         if (!ok) { runCatching { resolver.delete(uri, null, null) }; return null }
         resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+        runCatching { Achievements.tookShot(context) }
         return Shot(uri, name, now, area)
     }
 

@@ -352,6 +352,7 @@ class GameArt private constructor(private val context: Context) {
             context.contentResolver.openInputStream(source)?.use { input -> to.outputStream().use { input.copyTo(it) } } != null && to.length() > 0
         }.getOrDefault(false)
         if (!ok) { to.delete(); return@withContext false }
+        runCatching { Achievements.pickedArt(context) }
         // A picture of your own: whatever you'd removed is no longer removed.
         if (isHidden(rom, kind)) unhide(rom, kind)
         // Into WalkThor's folder, if you chose one.

@@ -1610,12 +1610,87 @@ class StoreScreenshots {
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun avatarUnlock() {
+        // An achievement sliding up on the top screen (an extra, worn, with its coins).
         com.nerfherder.walkthor.data.Avatars.editing.value = false
-        com.nerfherder.walkthor.data.AvatarUnlocks.toCelebrate.value = listOf(com.nerfherder.walkthor.data.AvatarUnlocks.Unlock.CROWN to "Ember Hollow passed 50 hours")
-        content { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF101418))) { com.nerfherder.walkthor.ui.AvatarUnlockCard() } }
+        com.nerfherder.walkthor.data.Achievements.toasts.value = listOf(
+            com.nerfherder.walkthor.data.Achievements.Toast(com.nerfherder.walkthor.data.Achievements.A.CROWN, "Ember Hollow passed 50 hours", 100),
+        )
+        content { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF101418))) { com.nerfherder.walkthor.ui.AchievementToast() } }
         settle()
         shot("check-avatar-unlock")
-        com.nerfherder.walkthor.data.AvatarUnlocks.toCelebrate.value = emptyList()
+        com.nerfherder.walkthor.data.Achievements.toasts.value = emptyList()
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun achievementTop() {
+        // The one you're on in the builder's Achievements tab, large on the top screen.
+        com.nerfherder.walkthor.data.Avatars.editing.value = true
+        com.nerfherder.walkthor.data.Achievements.focus.value = com.nerfherder.walkthor.data.Achievements.A.HALO
+        com.nerfherder.walkthor.data.Achievements.progress.value = mapOf("halo" to 12)
+        content { com.nerfherder.walkthor.ui.AchievementTop() }
+        settle()
+        shot("check-achievement-top")
+        com.nerfherder.walkthor.data.Achievements.focus.value = null
+        com.nerfherder.walkthor.data.Avatars.editing.value = false
+    }
+
+    private fun someCoins() {
+        val A = com.nerfherder.walkthor.data.Achievements.A
+        listOf(A.STAR, A.HALO, A.CROWN, A.VISOR, A.MARATHON, A.FIRST).forEach { com.nerfherder.walkthor.data.Achievements.award(app, it, "test") }
+        com.nerfherder.walkthor.data.Achievements.buy(app, "outfit", 2, 200)
+        com.nerfherder.walkthor.data.Achievements.toasts.value = emptyList()
+    }
+
+    @Test
+    @Config(qualifiers = "w620dp-h540dp-land-xhdpi")
+    fun avatarStore() {
+        // The store's Outfit tab: one bought, the rest with their prices.
+        someCoins()
+        com.nerfherder.walkthor.data.Avatars.current.value = com.nerfherder.walkthor.data.Avatar(outfit = 2)
+        content { com.nerfherder.walkthor.ui.AvatarEditor(onDone = {}, startTab = 10) }
+        settle()
+        shot("check-avatar-store")
+    }
+
+    @Test
+    @Config(qualifiers = "w620dp-h540dp-land-xhdpi")
+    fun avatarAchievements() {
+        someCoins()
+        com.nerfherder.walkthor.data.Avatars.current.value = com.nerfherder.walkthor.data.Avatar()
+        content { com.nerfherder.walkthor.ui.AvatarEditor(onDone = {}, startTab = 14) }
+        settle()
+        shot("check-avatar-achievements")
+    }
+
+    @Test
+    fun avatarStoreItems() {
+        // Everything in the store, worn: outfits, backdrops, buddies, effects (a line of each).
+        content {
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF08080A)).padding(20.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp, androidx.compose.ui.Alignment.CenterVertically),
+            ) {
+                val lines = listOf<Pair<List<com.nerfherder.walkthor.data.Avatars.StoreItem>, (Int) -> com.nerfherder.walkthor.data.Avatar>>(
+                    com.nerfherder.walkthor.data.Avatars.OUTFITS to { i -> com.nerfherder.walkthor.data.Avatar(outfit = i, extra = 0) },
+                    com.nerfherder.walkthor.data.Avatars.BACKDROPS to { i -> com.nerfherder.walkthor.data.Avatar(backdrop = i) },
+                    com.nerfherder.walkthor.data.Avatars.BUDDIES to { i -> com.nerfherder.walkthor.data.Avatar(buddy = i) },
+                    com.nerfherder.walkthor.data.Avatars.EFFECTS to { i -> com.nerfherder.walkthor.data.Avatar(effect = i) },
+                )
+                lines.forEach { (items, face) ->
+                    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                        (1 until items.size).forEach { i ->
+                            androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                com.nerfherder.walkthor.ui.AvatarFace(face(i), 80.dp, ring = true, pose = com.nerfherder.walkthor.ui.AvatarPose(breath = 0.5f))
+                                androidx.compose.material3.Text(items[i].name, color = androidx.compose.ui.graphics.Color.White, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        settle()
+        shot("check-avatar-store-items")
     }
 
     @Test

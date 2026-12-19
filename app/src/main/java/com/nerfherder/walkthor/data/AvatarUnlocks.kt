@@ -9,7 +9,7 @@ import java.util.Calendar
  * games on five systems, a party hat after a year with WalkThor, a night cap for playing past
  * 2 AM, shades for seven days in a row, and a star for 100 hours in all. Then a halo for 30 days in a row, a retro visor for games on ten systems, and a Santa hat
  * for playing in the last two weeks of December. Earned once, kept for
- * good. Each new one is celebrated on the top screen (see AvatarUnlockCard). What's already in
+ * good. Each new one is celebrated on the top screen (as achievements: see AchievementToast). What's already in
  * your play history counts; the late night and the days in a row count from when they're noticed.
  */
 object AvatarUnlocks {
@@ -30,8 +30,6 @@ object AvatarUnlocks {
 
     /** What you've earned (by key). */
     val earned = MutableStateFlow<Set<String>>(emptySet())
-    /** New ones still to celebrate, oldest first: each with what earned it ("Ember Hollow passed 50 hours"). */
-    val toCelebrate = MutableStateFlow<List<Pair<Unlock, String>>>(emptyList())
     @Volatile private var loaded = false
 
     fun load(c: Context) {
@@ -51,11 +49,17 @@ object AvatarUnlocks {
         if (u.key in earned.value) return
         earned.value = earned.value + u.key
         prefs(c).edit().putStringSet("earned", earned.value).apply()
-        toCelebrate.value = toCelebrate.value + (u to why)
+        // (Celebrated as an achievement, with its coins: see Achievements and AchievementToast.)
+        Achievements.byKey(u.key)?.let { Achievements.award(c, it, why) }
     }
 
-    /** Celebrated (worn or not). */
-    fun celebrated() { toCelebrate.value = toCelebrate.value.drop(1) }
+    /** How far along the extras are, for the achievements' progress. */
+    data class Progress(val topHours: Int, val totalHours: Int, val systems: Int, val streak: Int)
+
+    fun progress(c: Context): Progress {
+        val p = prefs(c)
+        return Progress(p.getInt("topHours", 0), p.getInt("totalHours", 0), p.getInt("systems", 0), streak(c))
+    }
 
     /** Looks at your play so far ([games]: your library, for names and systems). */
     fun check(c: Context, games: List<Rom>) {
@@ -70,11 +74,15 @@ object AvatarUnlocks {
         val installed = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).firstInstallTime }.getOrDefault(System.currentTimeMillis())
         if (System.currentTimeMillis() - installed >= 365L * 24 * hour) earn(c, Unlock.PARTY, "A year with WalkThor")
         val p = prefs(c)
+        p.edit().putInt("topHours", ((times.maxOfOrNull { it.second } ?: 0L) / hour).toInt())
+            .putInt("totalHours", (times.sumOf { it.second } / hour).toInt()).putInt("systems", systems.size).apply()
         if (p.getBoolean("lateNight", false)) earn(c, Unlock.NIGHTCAP, "Playing past 2 AM")
         val run = streak(c)
         if (run >= 7) earn(c, Unlock.SHADES, "Seven days of games in a row")
         if (run >= 30) earn(c, Unlock.HALO, "Thirty days of games in a row")
         if (p.getBoolean("holidays", false)) earn(c, Unlock.SANTA, "Playing over the holidays")
+        // And the rest of the achievements.
+        Achievements.check(c, games)
     }
 
     /** A session of play just ended (from [start] until now): its days, and whether it went past 2 AM. */
@@ -109,7 +117,7 @@ object AvatarUnlocks {
     private fun dayOf(t: Long): String = (Math.floorDiv(t + java.util.TimeZone.getDefault().getOffset(t), 86_400_000L)).toString()
 
     /** The longest run of days in a row with play. */
-    private fun streak(c: Context): Int {
+    internal fun streak(c: Context): Int {
         val days = prefs(c).getStringSet("days", emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.sorted()
         var best = 0; var run = 0; var last = Long.MIN_VALUE
         for (d in days) { run = if (d == last + 1) run + 1 else 1; last = d; best = maxOf(best, run) }

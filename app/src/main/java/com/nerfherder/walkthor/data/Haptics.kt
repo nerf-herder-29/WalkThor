@@ -70,6 +70,7 @@ object Haptics {
             UiSounds.Kind.DROP_LAND_DISC -> Kind.LAND_DISC
             UiSounds.Kind.DROP_LAND_CART -> Kind.LAND_CART
             UiSounds.Kind.EDGE -> Kind.EDGE
+            UiSounds.Kind.ACHIEVE -> Kind.PICK
             else -> null
         } ?: return
         play(c, kind)

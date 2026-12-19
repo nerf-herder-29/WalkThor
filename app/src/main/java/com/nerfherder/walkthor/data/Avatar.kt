@@ -24,14 +24,21 @@ data class Avatar(
     val extra: Int = 3,
     val extraColor: Int = 0,
     val shirt: Int = 0,
+    // From the avatar store (bought with coins from achievements; 0 is none).
+    val outfit: Int = 0,
+    val backdrop: Int = 0,
+    val buddy: Int = 0,
+    val effect: Int = 0,
 ) {
     /** As kept in the settings: the numbers in order. */
-    fun encode(): String = listOf(shape, skin, if (freckles) 1 else 0, hair, hairColor, eyes, eyeColor, brows, nose, mouth, beard, extra, extraColor, shirt).joinToString(",")
+    fun encode(): String = listOf(shape, skin, if (freckles) 1 else 0, hair, hairColor, eyes, eyeColor, brows, nose, mouth, beard, extra, extraColor, shirt, outfit, backdrop, buddy, effect).joinToString(",")
 
     companion object {
         fun decode(s: String?): Avatar? = runCatching {
             val n = s!!.split(",").map { it.trim().toInt() }
-            Avatar(n[0], n[1], n[2] == 1, n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13]).clamped()
+            // (A face saved before the store has no store items.)
+            fun at(i: Int) = n.getOrElse(i) { 0 }
+            Avatar(n[0], n[1], n[2] == 1, n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13], at(14), at(15), at(16), at(17)).clamped()
         }.getOrNull()
     }
 
@@ -41,7 +48,8 @@ data class Avatar(
         hairColor = hairColor.mod(Avatars.HAIR_COLORS.size), eyes = eyes.mod(Avatars.EYES.size), eyeColor = eyeColor.mod(Avatars.EYE_COLORS.size),
         brows = brows.mod(Avatars.BROWS.size), nose = nose.mod(Avatars.NOSES.size), mouth = mouth.mod(Avatars.MOUTHS.size),
         beard = beard.mod(Avatars.BEARDS.size), extra = extra.mod(Avatars.EXTRAS.size), extraColor = extraColor.mod(Avatars.EXTRA_COLORS.size),
-        shirt = shirt.mod(Avatars.SHIRTS.size),
+        shirt = shirt.mod(Avatars.SHIRTS.size), outfit = outfit.mod(Avatars.OUTFITS.size), backdrop = backdrop.mod(Avatars.BACKDROPS.size),
+        buddy = buddy.mod(Avatars.BUDDIES.size), effect = effect.mod(Avatars.EFFECTS.size),
     )
 }
 
@@ -69,6 +77,13 @@ object Avatars {
     val EXTRA_COLORS = listOf(0xFF1D1D22, 0xFFB8332D, 0xFF2A5BD7, 0xFF1FA34A, 0xFFF39800, 0xFF7A4FD6, 0xFFEDEDED, 0xFFD94F8C).map { it.toInt() }
     val SHIRTS = listOf(0xFF2A6F8F, 0xFF55555F, 0xFFD94F8C, 0xFF7A4FD6, 0xFFF39800, 0xFF1FA34A, 0xFFB8332D, 0xFFEDEDED, 0xFF1D1D22, 0xFF2A5BD7).map { it.toInt() }
 
+    /** One thing in the avatar store: its name and what it costs in coins (the first in each list is "none", free). */
+    data class StoreItem(val name: String, val price: Int)
+    val OUTFITS = listOf(StoreItem("None", 0), StoreItem("Striped tee", 150), StoreItem("Hoodie", 200), StoreItem("Jersey", 200), StoreItem("Overalls", 250), StoreItem("Varsity", 300), StoreItem("Tux", 500))
+    val BACKDROPS = listOf(StoreItem("Your colour", 0), StoreItem("Stripes", 100), StoreItem("Stars", 100), StoreItem("Checks", 150), StoreItem("Bubbles", 200), StoreItem("Sunset", 250), StoreItem("Galaxy", 400))
+    val BUDDIES = listOf(StoreItem("None", 0), StoreItem("Slime", 500), StoreItem("Duck", 500), StoreItem("Cat", 600), StoreItem("Ghost", 600), StoreItem("Robot", 700), StoreItem("Dragon", 1000))
+    val EFFECTS = listOf(StoreItem("None", 0), StoreItem("Sparkles", 200), StoreItem("Hearts", 300), StoreItem("Music", 300), StoreItem("Fireflies", 350), StoreItem("Rain cloud", 400), StoreItem("Aura", 600))
+
     private const val PREFS = "avatar"
     val current = MutableStateFlow(Avatar())
     /** The editor is open from the Games or Apps screen (Y, or tapping your avatar on the header). */
@@ -86,7 +101,10 @@ object Avatars {
     }
 
     fun save(c: Context, a: Avatar) {
+        val was = current.value
         current.value = a.clamped()
+        // (For the achievements: a face of your own, and the extras you've tried.)
+        if (current.value != was) runCatching { Achievements.changedAvatar(c, current.value) }
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("face", current.value.encode()).apply()
     }
 

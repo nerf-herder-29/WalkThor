@@ -52,6 +52,7 @@ object VoiceSearch {
     fun start(context: Context, titles: List<String>, extra: List<String> = emptyList()) {
         if (phase.value == Phase.STARTING || phase.value == Phase.LISTENING) return
         val app = context.applicationContext
+        runCatching { Achievements.saidIt(app) }
         heard.value = ""; level.value = 0f; problem.value = null
         stopAsked = false
         phase.value = Phase.STARTING

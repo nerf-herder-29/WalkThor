@@ -18,6 +18,8 @@ object UiSounds {
         DROP_SLIDE, DROP_FALL, DROP_LAND_DISC, DROP_LAND_CART, DROP_UP, DROP_DOWN,
         /** The end of a row or list: a soft knock. */
         EDGE,
+        /** An achievement: a bright rising bloop. */
+        ACHIEVE,
     }
 
     private var pool: SoundPool? = null
@@ -46,6 +48,7 @@ object UiSounds {
         ids[Kind.DROP_UP] = p.load(app, R.raw.drop_send_up, 1)
         ids[Kind.DROP_DOWN] = p.load(app, R.raw.drop_send_down, 1)
         ids[Kind.EDGE] = p.load(app, R.raw.ui_knock, 1)
+        ids[Kind.ACHIEVE] = p.load(app, R.raw.ui_achieve, 1)
         pool = p
         return p
     }
@@ -76,6 +79,7 @@ object UiSounds {
                 Kind.DROP_SLIDE -> 0.45f; Kind.DROP_FALL -> 0.5f; Kind.DROP_UP, Kind.DROP_DOWN -> 0.4f
                 Kind.DROP_LAND_DISC, Kind.DROP_LAND_CART -> 0.75f
                 Kind.EDGE -> 0.5f
+                Kind.ACHIEVE -> 0.7f
             }
             val k = (pan.coerceIn(-1f, 1f) * 0.75f)
             val left = vol * kotlin.math.sqrt((1f - k) / 2f) * 1.414f

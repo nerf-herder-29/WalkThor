@@ -60,6 +60,7 @@ object GameFolders {
 
     /** A new folder holding [games], first after the folders you have. */
     fun create(c: Context, name: String, games: List<String>): GameFolder {
+        runCatching { Achievements.madeFolder(c) }
         val used = all.value.map { it.color }.toSet()
         val color = COLORS.firstOrNull { it.first !in used }?.first ?: COLORS[all.value.size % COLORS.size].first
         val f = GameFolder("f" + System.currentTimeMillis().toString(36), name.trim().ifBlank { "New folder" }, color, games.distinct())

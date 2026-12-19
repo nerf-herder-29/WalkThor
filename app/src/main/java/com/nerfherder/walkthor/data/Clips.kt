@@ -475,6 +475,7 @@ object Clips {
         val r = context.contentResolver
         if (!ok) { runCatching { r.delete(uri, null, null) }; return null }
         runCatching { r.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null) }
+        runCatching { Achievements.savedClip(context) }
         version.value++
         return uri
     }
