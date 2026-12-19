@@ -1636,8 +1636,7 @@ class StoreScreenshots {
     }
 
     private fun someCoins() {
-        val A = com.nerfherder.walkthor.data.Achievements.A
-        listOf(A.STAR, A.HALO, A.CROWN, A.VISOR, A.MARATHON, A.FIRST).forEach { com.nerfherder.walkthor.data.Achievements.award(app, it, "test") }
+        listOf("star", "halo", "crown", "visor", "marathon", "first").mapNotNull { com.nerfherder.walkthor.data.Achievements.byKey(it) }.forEach { com.nerfherder.walkthor.data.Achievements.award(app, it, "test") }
         com.nerfherder.walkthor.data.Achievements.buy(app, "outfit", 2, 200)
         com.nerfherder.walkthor.data.Achievements.toasts.value = emptyList()
     }
