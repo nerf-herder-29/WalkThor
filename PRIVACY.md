@@ -1,10 +1,11 @@
 # WalkThor privacy policy
 
-_Last updated: November 27, 2026_
+_Last updated: December 20, 2026_
 
 **WalkThor does not collect or share any data.** It has no accounts, analytics or ads. It goes
 online only to check emulators' release pages for updates, to download pictures of your games when
-you ask it to, and to download a speech model for Captions, once, if you ask it to (all below).
+you ask it to, and to download a speech model for Captions and Say it, once, if you ask it to (all
+below).
 Everything else stays on your device.
 
 ## What WalkThor reads, and why
@@ -53,6 +54,21 @@ Everything else stays on your device.
   WalkThor also has its own speech recognizer for devices without one (Vosk): only if you tap
   Download on the Captions tab, it downloads a speech model (about 40 MB) once from
   alphacephei.com, the Vosk project's site, and from then on works entirely on the device.
+
+- **Say it (the microphone), only while you hold Select.** Holding Select on the Games or Apps
+  screen listens to the microphone so you can say a game's or app's name, or a command. Android asks
+  for its "record audio" permission the first time. It listens only while you hold the button, and
+  the sound goes straight to a speech recognizer: WalkThor's own (Vosk), entirely on the device, if
+  you've downloaded its speech model (see Captions); otherwise Android's speech recognizer, which
+  may work online, in which case its own privacy terms apply. Nothing is recorded, saved or sent by
+  WalkThor; only a count of how many times you've used it is kept, for an achievement.
+
+- **Your avatar and achievements.** The avatar you build, the extras and store items you have, your
+  achievements, their dates and your coins are kept on the device. To work out achievements,
+  WalkThor uses what it already keeps (your play times, sessions and library) plus a few counts of
+  its own: how many games you've started, Shots and Clips saved, and times you've used Say it. The
+  avatar's ring reads the battery level from Android. None of it is sent anywhere, and there are no
+  accounts or leaderboards.
 
 - **Stats.** The Stats tab counts how often the top screen changes (its frame rate) using the
   same screen capture as Mirror, with the same permission and the same rules: nothing is recorded,
@@ -205,7 +221,7 @@ Everything else stays on your device.
 
 ## What WalkThor stores (on your device only)
 
-Your library of guides, reading positions, settings, which guide goes with which game, the apps
+Your library of guides, reading positions, settings, your avatar, achievements and coins, which guide goes with which game, the apps
 you pinned, your ROMs folder's list of game names, a list of the recent times WalkThor's app closed and why (with how much memory it was using and what it was doing, such as a game running or clips on), and — only if WalkThor crashes — a crash report (the error and device model) that you
 can choose to share from About & licences. Uninstalling WalkThor deletes all of it. You can unlink folders and turn off
 accessibility access at any time from the library's Settings (⋮) or Android's Accessibility settings.
