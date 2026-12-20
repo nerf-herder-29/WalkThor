@@ -127,10 +127,13 @@ object PinnedShortcuts {
      * still starting through the shortcut. Switch 2 first: BananaNative, Hokkaido, Swap2-Native and
      * the like make apps of Switch 2 games; Peanuts Native (a BananaNative fork), and Eden and its
      * relatives, of Switch games; 3comp, Pocket Native and other 3DS recompilers (and 3DS
-     * emulators' own shortcuts), of 3DS games.
+     * emulators' own shortcuts), of 3DS games. Asterwake (another BananaNative fork) runs both Switch
+     * 2 and Switch games, so its shortcuts are told apart by the game's title ID in the shortcut's
+     * ID ("game-0400…": Switch 2, "game-0100…": Switch), as for any app of that family.
      */
-    fun systemOfApp(pkg: String, appLabel: String = ""): String? {
+    fun systemOfApp(pkg: String, appLabel: String = "", id: String = ""): String? {
         val k = "$pkg $appLabel".lowercase()
+        TITLE_ID.find(id)?.let { m -> return if (m.groupValues[1] == "4") "switch2" else "switch" }
         return when {
             SWITCH2.any { it in k } -> "switch2"
             SWITCH.any { it in k } || pkg.startsWith("dev.nxnative.") -> "switch"
@@ -138,7 +141,9 @@ object PinnedShortcuts {
             else -> null
         }
     }
-    private val SWITCH2 = listOf("banana", "hokkaido", "swap2", "switch 2", "switch2", "nx2", "s2arm", "sx2")
+    private val SWITCH2 = listOf("banana", "hokkaido", "swap2", "switch 2", "switch2", "nx2", "s2arm", "sx2", "asterwake")
+    /** A Switch title ID as BananaNative's family names their shortcuts ("game-0400…"): 04 is Switch 2, 01 Switch. */
+    private val TITLE_ID = Regex("""(?i)^game-0([14])[0-9a-f]{14}$""")
     private val SWITCH = listOf("peanut", "eden", "yuzu", "sudachi", "citron", "suyu")
     // ("citra" isn't in "citron": that one's checked first anyway.)
     private val N3DS = listOf("3comp", "3dscomp", "3dsrecomp", "pocket native", "pocketnative", "zakuro", "azahar", "citra", "lime3ds", "borked3ds", "mandarine", "3ds")
@@ -159,7 +164,7 @@ object PinnedShortcuts {
     /** The system [rom] looks like: its own, or for a shortcut, its games' real one where known. */
     fun looksLike(rom: Rom): String =
         if (rom.system != SYSTEM) rom.system
-        else _all.value.firstOrNull { it.key == rom.file }?.let { systemOfApp(it.pkg, it.appLabel) } ?: SYSTEM
+        else _all.value.firstOrNull { it.key == rom.file }?.let { systemOfApp(it.pkg, it.appLabel, it.id) } ?: SYSTEM
 
     /** Your shortcuts as games, for the games screen. */
     fun asRoms(list: List<Pinned>): List<Rom> = list.map { Rom(SYSTEM, it.key, it.label) }

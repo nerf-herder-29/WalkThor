@@ -225,8 +225,8 @@ class RomLibrary private constructor(private val context: Context) {
 
         val SYSTEMS = listOf(
             // ScreenScraper has no Switch 2 system to search under (0: search by name alone).
-            GameSystem("switch2", "Nintendo Switch 2", 0, setOf("switch2", "nsw2", "ns2", "nintendoswitch2"), setOf("banananative", "banana native")),
-            GameSystem("switch", "Nintendo Switch", 225, setOf("switch", "nsw", "ns"), setOf("eden", "citron", "yuzu", "sudachi", "suyu", "ryujinx", "torzu", "skyline", "strato")),
+            GameSystem("switch2", "Nintendo Switch 2", 0, setOf("switch2", "nsw2", "ns2", "nintendoswitch2"), setOf("banananative", "banana native", "asterwake")),
+            GameSystem("switch", "Nintendo Switch", 225, setOf("switch", "nsw", "ns"), setOf("eden", "citron", "yuzu", "sudachi", "suyu", "ryujinx", "torzu", "skyline", "strato", "asterwake")),
             GameSystem("3ds", "Nintendo 3DS", 17, setOf("3ds", "n3ds", "nintendo3ds"), setOf("azahar", "citra", "lime3ds", "borked3ds", "mandarine")),
             GameSystem("nds", "Nintendo DS", 15, setOf("nds", "ds", "nintendods"), setOf("melonds", "drastic", "desmume", "nooDS".lowercase())),
             GameSystem("wiiu", "Nintendo Wii U", 18, setOf("wiiu"), setOf("cemu")),
