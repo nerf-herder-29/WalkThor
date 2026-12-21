@@ -85,9 +85,9 @@ object MemoryRoom {
 
     /**
      * Sets Android's memory killer (lmkd) to spare what's on screen ([on]), or back as it ships.
-     * Two of its settings: its older strategy, and a floor of 201 for its most serious
-     * emergencies, so only apps ranked 201 or more (the background) are closed; what's on screen
-     * is ranked 200 or less. The kernel's own last resort is untouched. A third setting changing
+     * Three of its settings: its older strategy, a floor of 201 for its most serious emergencies,
+     * so only apps ranked 201 or more (the background) are closed (what's on screen is ranked 200
+     * or less), and moderate pressure closing nothing. Set 10 seconds after the game's settled. The kernel's own last resort is untouched. A third setting changing
      * makes it read them again. The settings and method are from Thor Guard (iReported504/ayn-thor-guard,
      * MIT), which found them on the Thor. Not on the main thread.
      */
@@ -101,21 +101,26 @@ object MemoryRoom {
                 AynSystem.shell("device_config delete lmkd_native use_new_strategy; device_config delete lmkd_native critical")
                 AynSystem.shell("device_config put lmkd_native use_new_strategy false")
                 AynSystem.shell("device_config put lmkd_native critical 201")
-                val set = waitFor { prop("critical") == "201" && prop("use_new_strategy") == "false" }
+                // And its moderate-pressure floor out of reach: in that older strategy, moderate
+                // pressure closes anything ranked 800 or more however much is free (that's how a
+                // game still starting, ranked 905, was closed with 7 GB free).
+                AynSystem.shell("device_config delete lmkd_native medium; device_config put lmkd_native medium 1001")
+                val set = waitFor { prop("critical") == "201" && prop("use_new_strategy") == "false" && prop("medium") == "1001" }
                 if (!set) { MemoryWatch.noteFrom(c, "Couldn't set the memory killer to spare the game"); return }
                 appliedFile(c).writeText("on")
                 AynSystem.shell("device_config delete lmkd_native kill_timeout_ms; device_config put lmkd_native kill_timeout_ms 101")
-                MemoryWatch.noteFrom(c, "Memory killer set to spare what's on screen (closes only the background) while the game plays")
+                MemoryWatch.noteFrom(c, "Memory killer set to spare what's on screen while the game plays (closes only the background, and only in its most serious emergencies)")
             } else {
                 if (!appliedFile(c).exists()) return
                 AynSystem.shell("device_config delete lmkd_native use_new_strategy; device_config delete lmkd_native critical")
-                if (!waitFor { prop("critical").isEmpty() && prop("use_new_strategy").isEmpty() }) {
+                AynSystem.shell("device_config delete lmkd_native medium")
+                if (!waitFor { prop("critical").isEmpty() && prop("use_new_strategy").isEmpty() && prop("medium").isEmpty() }) {
                     // Not in the table any more, so taking them out told nobody: put back and taken out again.
-                    for (k in listOf("use_new_strategy", "critical")) {
+                    for (k in listOf("use_new_strategy", "critical", "medium")) {
                         val v = prop(k).takeIf { it.isNotEmpty() } ?: continue
                         AynSystem.shell("device_config put lmkd_native $k $v; device_config delete lmkd_native $k")
                     }
-                    waitFor { prop("critical").isEmpty() && prop("use_new_strategy").isEmpty() }
+                    waitFor { prop("critical").isEmpty() && prop("use_new_strategy").isEmpty() && prop("medium").isEmpty() }
                 }
                 AynSystem.shell("device_config delete lmkd_native kill_timeout_ms; device_config put lmkd_native kill_timeout_ms 101")
                 AynSystem.shell("device_config delete lmkd_native kill_timeout_ms")

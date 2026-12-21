@@ -130,8 +130,17 @@ object MemoryWatch {
             val mi = memInfo(app)
             note(app, "Game started · free ${mb(mi.availMem)} of ${gb(mi.totalMem)}" + swap())
             trim(app, "game started")
-            // Only if you've switched it on: the memory killer spares what's on screen (see MemoryRoom).
-            if (MemoryRoom.spareOn(app)) Thread({ MemoryRoom.spareOnScreen(app, true) }, "WalkThor memory killer").start()
+            // Once the game's settled (10 s, still in front): how Android ranks each of the game's
+            // processes, and, only if you've switched it on, the memory killer set to spare what's
+            // on screen (see MemoryRoom). Not before: a game still starting up is ranked like an
+            // app in the background, and was closed in the very second it was switched on.
+            val since = gameSince
+            Thread({
+                runCatching { Thread.sleep(10_000) }
+                if (gameSince != since || !GameFocus.gameRunning.value) return@Thread
+                runCatching { logRanks(app, "the game settled") }
+                if (MemoryRoom.spareOn(app)) MemoryRoom.spareOnScreen(app, true)
+            }, "WalkThor memory killer").start()
         }
     }
 

@@ -765,7 +765,7 @@ private fun SettingsScreen(
                     var spare by remember { mutableStateOf(com.nerfherder.walkthor.MemoryRoom.spareOn(context)) }
                     SettingSwitch(
                         "Keep the game through memory emergencies",
-                        "While a game plays, Android’s memory killer closes only apps in the background, never what’s on either screen (as it ships, its most serious emergencies can close the game). Put back as it ships when the game ends. If memory truly runs out, the Thor may stall for a moment instead. Needs Force SELinux off. The method is from Thor Guard",
+                        "Once a game has settled (10 seconds in), Android’s memory killer closes only apps in the background, and only in its most serious emergencies, never what’s on either screen (as it ships, those emergencies can close the game). Put back as it ships when the game ends. If memory truly runs out, the Thor may stall for a moment instead. Needs Force SELinux off. The method is from Thor Guard",
                         checked = spare,
                         divider = false,
                     ) { spare = it; com.nerfherder.walkthor.MemoryRoom.setSpareOn(context, it) }

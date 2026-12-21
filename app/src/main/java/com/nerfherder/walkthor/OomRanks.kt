@@ -37,21 +37,20 @@ internal object OomRanks {
     @Volatile var lastOddReply: String? = null
 
     /**
-     * The ranks of [pids] (any that have gone are left out). Each read as its own "echo pid N; cat
-     * /proc/N/oom_score_adj", the plainest form there is.
+     * The ranks of [pids] (any that have gone are left out), each read on its own.
      */
     fun adj(pids: Collection<Int>): Map<Int, Int> {
         if (pids.isEmpty()) return emptyMap()
-        val out = AynSystem.shellLines(pids.distinct().joinToString("; ") { "echo pid $it; cat /proc/$it/oom_score_adj" }) ?: return emptyMap()
+        // One short command per process: AYN's helper cuts long commands off, and all of them in
+        // one ("echo pid N; cat …" four times over) came back with nothing.
         val map = linkedMapOf<Int, Int>()
-        var current: Int? = null
-        for (line in out) {
-            val t = line.trim()
-            if (t.startsWith("pid ")) { current = t.removePrefix("pid ").trim().toIntOrNull(); continue }
-            val v = t.toIntOrNull()
-            if (v != null && current != null) { map[current] = v; current = null }
+        var odd: String? = null
+        for (pid in pids.distinct()) {
+            val reply = AynSystem.shell("cat /proc/$pid/oom_score_adj")?.trim()
+            val v = reply?.toIntOrNull()
+            if (v != null) map[pid] = v else if (odd == null && !reply.isNullOrEmpty()) odd = reply.take(80)
         }
-        lastOddReply = if (map.isEmpty()) out.take(3).joinToString(" | ").take(160).ifEmpty { "nothing" } else null
+        lastOddReply = if (map.isEmpty()) odd ?: "nothing" else null
         return map
     }
 
