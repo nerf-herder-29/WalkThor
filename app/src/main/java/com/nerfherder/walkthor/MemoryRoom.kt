@@ -13,9 +13,8 @@ import java.io.File
  * started with other apps still in memory (3 to 5 GB free), during a burst where the game took
  * several GB in a second or two; started with about 6.5 GB free, it played on. So, with "Protect
  * games from memory closes" on and AYN's system helper usable:
- *  - [beforeGame]: just before such a game starts, the file cache is cleared, memory compacted (so
- *    the game's big allocations find room), and apps idling in the background are closed (Android's
- *    own "kill all background apps": nothing on screen, nothing in front);
+ *  - [beforeGame]: just before such a game starts, the file cache is cleared and memory compacted
+ *    (so the game's big allocations find room);
  *  - it leaves a note for Keeper ([heavyFile]) so the file cache is kept lower all game, and looked
  *    at twice a second for the first minutes, when games load the most (see CacheRelief).
  *
@@ -49,9 +48,12 @@ object MemoryRoom {
                 // (Short commands: the helper cuts long ones off.)
                 AynSystem.shell("sync; echo 3 > /proc/sys/vm/drop_caches")
                 AynSystem.shell("echo 1 > /proc/sys/vm/compact_memory")
-                AynSystem.shell("am kill-all")
+                // (Apps idling in the background are no longer closed here: Android's "kill all
+                // background apps" finishes its kills a moment after it returns, and the game's own
+                // app, idling from last time, was closed just as its shortcut started it again.
+                // The memory killer closes idle apps first anyway.)
                 val after = freeMb()
-                MemoryWatch.noteFrom(c, "Made room for a heavy game: cleared the file cache, compacted memory, closed apps idling in the background: free $before MB → $after MB")
+                MemoryWatch.noteFrom(c, "Made room for a heavy game: cleared the file cache, compacted memory: free $before MB → $after MB")
             }
         }, "WalkThor room for a game")
         work.start()
