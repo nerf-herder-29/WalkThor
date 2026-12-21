@@ -51,6 +51,8 @@ object CloseApps {
      */
     fun closeGame(context: Context, pkg: String?) {
         val app = context.applicationContext
+        // The game's going: its first seconds' hold on the top page is over.
+        com.nerfherder.walkthor.ui.Frontend.gameStarting(false)
         if (pkg == null || pkg == app.packageName) { closeAllFromButton(context); return }
         runCatching { BrowserPad.appsClosed() }
         worker.execute {
@@ -86,6 +88,7 @@ object CloseApps {
     /** [onDone] gets what happened in a few words, and the detail behind it. */
     fun closeAll(context: Context, onDone: (String, String?) -> Unit) {
         val app = context.applicationContext
+        com.nerfherder.walkthor.ui.Frontend.gameStarting(false)
         // A trackpad opened for the browser goes with it.
         runCatching { BrowserPad.appsClosed() }
         worker.execute {

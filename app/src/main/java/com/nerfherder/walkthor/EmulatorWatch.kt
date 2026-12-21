@@ -261,6 +261,7 @@ object EmulatorWatch {
             val was = emulatorShowing.value
             emulatorShowing.value = others.any { isEmulator(context, it) }
             GameFocus.gameRunning.value = emulatorShowing.value
+            if (emulatorShowing.value) runCatching { com.nerfherder.walkthor.ui.Frontend.noteGameSeen() }
             if (emulatorShowing.value != was) {
                 runCatching { MemoryWatch.gameChanged(context, emulatorShowing.value) }
                 runCatching { Lean.gameChanged(context, emulatorShowing.value) }

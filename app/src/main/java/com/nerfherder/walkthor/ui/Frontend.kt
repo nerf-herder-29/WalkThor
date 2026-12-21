@@ -238,13 +238,27 @@ object Frontend {
      * passes through a screen or two on the way in), and the page could open over the game.
      */
     @Volatile private var gameStartedAt = 0L
+    @Volatile private var gameSeen = false
     fun gameStarting(on: Boolean = true) {
         gameStartedAt = if (on) android.os.SystemClock.uptimeMillis() else 0L
+        gameSeen = false
+    }
+    /** The game's been seen in front (from EmulatorWatch). */
+    fun noteGameSeen() { if (gameStartedAt != 0L) gameSeen = true }
+    /** Within a game's first 15 seconds, and it hasn't left the screen yet. */
+    fun gameJustStarted(): Boolean {
+        val at = gameStartedAt
+        if (at == 0L || android.os.SystemClock.uptimeMillis() - at > 15_000) return false
+        val running = com.nerfherder.walkthor.GameFocus.gameRunning.value
+        if (running) { gameSeen = true; return true }
+        // Seen in front and gone again (closed, or you left it): over, so the top page comes back.
+        if (gameSeen) { gameStartedAt = 0L; return false }
+        return true
     }
     @Volatile private var heldNoted = 0L
     private fun heldForGame(c: Context): Boolean {
         val at = gameStartedAt
-        if (at == 0L || android.os.SystemClock.uptimeMillis() - at > 15_000) return false
+        if (!gameJustStarted()) return false
         if (heldNoted != at) {
             heldNoted = at
             runCatching { com.nerfherder.walkthor.MemoryWatch.noteFrom(c, "Kept WalkThor's top-screen page from opening over the game as it starts") }
@@ -527,7 +541,9 @@ fun FrontendScreen(
     // The top screen's spotlight, whenever you're here.
     val lifecycle = LocalLifecycleOwner.current
     DisposableEffect(lifecycle) {
-        GamePlays.ended(context)
+        // Back on the games, the game started from here is over; not while it's still starting or
+        // running (WalkThor's bottom screen brought back over the game's app, or WalkThor reopened).
+        if (!Frontend.gameJustStarted() && !com.nerfherder.walkthor.GameFocus.gameRunning.value) GamePlays.ended(context)
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) activity?.let { Frontend.showTop(it) }
         }
