@@ -228,6 +228,8 @@ updates, to download pictures you ask for, and to download the speech model for 
   closed by Android's memory killer on the AYN Thor, in
   [DroidDeck issue #3324](https://github.com/Droid-Deck/DroidDeck/issues/3324): when to clear the file cache, and
   the thresholds WalkThor uses. Thank you!
+- **Keep the game through memory emergencies** uses the memory killer settings found by
+  [Thor Guard](https://github.com/iReported504/ayn-thor-guard) (iReported504, MIT licence). Thank you!
 - **Artwork and descriptions** come from [ScreenScraper](https://www.screenscraper.fr) (its community's database),
   [SteamGridDB](https://www.steamgriddb.com) (its community's artwork) and the
   [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails), each downloaded to your Thor

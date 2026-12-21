@@ -759,10 +759,16 @@ private fun SettingsScreen(
                     var relief by remember { mutableStateOf(com.nerfherder.walkthor.CacheRelief.isOn(context)) }
                     SettingSwitch(
                         "Protect games from memory closes",
-                        "While a game plays, clears Android’s spare file cache before memory runs out, so heavy games aren’t closed for memory. Needs Force SELinux off (how the Thor ships). From asa07-salihg’s research",
+                        "While a game plays, clears Android’s spare file cache before memory runs out, so heavy games aren’t closed for memory. Before a heavy game (Switch 2, Switch, PS2, PC games) starts, it also makes room: clears the cache and closes apps idling in the background. Needs Force SELinux off (how the Thor ships). From asa07-salihg’s research",
                         checked = relief,
-                        divider = false,
                     ) { relief = it; com.nerfherder.walkthor.CacheRelief.setOn(context, it) }
+                    var spare by remember { mutableStateOf(com.nerfherder.walkthor.MemoryRoom.spareOn(context)) }
+                    SettingSwitch(
+                        "Keep the game through memory emergencies",
+                        "While a game plays, Android’s memory killer closes only apps in the background, never what’s on either screen (as it ships, its most serious emergencies can close the game). Put back as it ships when the game ends. If memory truly runs out, the Thor may stall for a moment instead. Needs Force SELinux off. The method is from Thor Guard",
+                        checked = spare,
+                        divider = false,
+                    ) { spare = it; com.nerfherder.walkthor.MemoryRoom.setSpareOn(context, it) }
                 }
                 SettingsGroup("Apps") {
                     LaunchedEffect(Unit) { AppsWhere.load(context) }

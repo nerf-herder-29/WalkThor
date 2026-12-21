@@ -45,6 +45,13 @@ object VoiceSearch {
     private var modelPath: String? = null
     private val freeModel = Runnable { runCatching { model?.close() }; model = null; modelPath = null }
 
+    /** Lets the speech model go now (a game's starting). On the main thread. */
+    fun release() {
+        if (record != null || speech != null) return
+        main.removeCallbacks(freeModel)
+        freeModel.run()
+    }
+
     /** One choice under what you said: a game, an app or a command, and what A does with it. */
     data class Item(val title: String, val tag: String, val run: () -> Unit)
 

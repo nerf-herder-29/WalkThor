@@ -236,20 +236,21 @@ private object Guard {
             var inGame = false
             status(c, "running, no game in front")
             while (true) {
-                try { Thread.sleep(1_000) } catch (_: InterruptedException) { return@Thread }
+                // Half-second steps: a heavy game loading is looked at every step (see CacheRelief).
+                try { Thread.sleep(500) } catch (_: InterruptedException) { return@Thread }
                 ticks++
                 runCatching {
                     val flag = MemoryWatch.guardFile(c)
-                    if (!flag.exists()) { inGame = false; if (ticks % 10 == 0) status(c, "running, no game in front"); return@runCatching }
+                    if (!flag.exists()) { inGame = false; if (ticks % 20 == 0) status(c, "running, no game in front"); return@runCatching }
                     if (!inGame) { inGame = true; CacheRelief.gameStarted() }
-                    // Every 3 seconds: each look starts a shell through the helper, and ranks don't
-                    // drift that fast.
-                    if (ticks % 3 != 0) return@runCatching
+                    // Every 3 seconds (reading free memory is cheap, and only a clear starts a shell
+                    // through the helper), or every step while a heavy game loads.
+                    if (ticks % 6 != 0 && !CacheRelief.loading(c)) return@runCatching
                     // Whether the helper's usable: checked now and then, not every second.
                     val now = android.os.SystemClock.uptimeMillis()
                     if (now - helperChecked > 30_000) { helper = AynSystem.available(); helperChecked = now }
                     if (!helper) {
-                        if (ticks % 5 == 0) status(c, "running, but can't use AYN's system helper (${AynSystem.problem ?: "not usable"})")
+                        if (ticks % 10 == 0) status(c, "running, but can't use AYN's system helper (${AynSystem.problem ?: "not usable"})")
                         return@runCatching
                     }
                     // Clears the file cache before memory runs out (see CacheRelief). This goes on
@@ -258,9 +259,9 @@ private object Guard {
                     CacheRelief.tick(c)?.let { note(c, it) }
                     val text = flag.readText().trim()
                     // Memory's critical: the game comes first, so it stands aside.
-                    if (text.startsWith("yield")) { if (ticks % 5 == 0) status(c, "standing aside: memory is critical, the game comes first"); return@runCatching }
+                    if (text.startsWith("yield")) { if (ticks % 10 == 0) status(c, "standing aside: memory is critical, the game comes first"); return@runCatching }
                     // (Keeper used to set ranks here; that doesn't move the memory killer: see MemoryWatch.protect.)
-                    if (ticks % 9 == 0) status(c, "running during the game (ranks are left to Android)")
+                    if (ticks % 18 == 0) status(c, "running during the game (ranks are left to Android)" + if (CacheRelief.loading(c)) ", a heavy game loading: looking twice a second" else "")
                 }
             }
         }, "WalkThor keeper guard").apply { isDaemon = true; start() }

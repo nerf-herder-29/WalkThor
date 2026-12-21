@@ -83,6 +83,8 @@ object MemoryWatch {
         if (thread?.isAlive == true) return
         val app = context.applicationContext
         load(app)
+        // Left set by a WalkThor closed mid-game, with no game now: back as it ships.
+        runCatching { MemoryRoom.tidyOnStart(app) }
         thread = Thread({
             while (true) {
                 val playing = gameInFront()
@@ -92,10 +94,31 @@ object MemoryWatch {
         }, "WalkThor memory watch").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
     }
 
-    /** A game came to the front, or went: notes it, and lets go of what WalkThor can rebuild. */
+    /** A game's leaving the screen, waited on in case it comes straight back (see [gameChanged]). */
+    @Volatile private var pendingEnd: Runnable? = null
+    private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    /**
+     * A game came to the front, or went: notes it, and lets go of what WalkThor can rebuild. In its
+     * first seconds a game may leave the screen and come straight back (a shortcut passing through
+     * a screen or two of its app on the way in, as Asterwake's do): that's one game, not several, so
+     * a leaving then waits 2.5 seconds, and coming back in that time carries the game on.
+     */
     fun gameChanged(context: Context, playing: Boolean) {
         val app = context.applicationContext
         if (playing) {
+            pendingEnd?.let { main.removeCallbacks(it); pendingEnd = null; return }
+        } else if (gameSince > 0 && pendingEnd == null && System.currentTimeMillis() - gameSince < 10_000) {
+            val end = Runnable { pendingEnd = null; gameEnded(app) }
+            pendingEnd = end
+            main.postDelayed(end, 2_500)
+            return
+        } else if (pendingEnd != null) return
+        if (playing) gameBegan(app) else gameEnded(app)
+    }
+
+    private fun gameBegan(app: Context) {
+        run {
             runCatching { EmulatorWatch.topGame(app)?.pkg }.getOrNull()?.let { gamePkg = it }
             gameSince = System.currentTimeMillis()
             lowestMb = -1L; lowCount = 0; restarts = 0
@@ -107,7 +130,15 @@ object MemoryWatch {
             val mi = memInfo(app)
             note(app, "Game started · free ${mb(mi.availMem)} of ${gb(mi.totalMem)}" + swap())
             trim(app, "game started")
-        } else if (gameSince > 0) {
+            // Only if you've switched it on: the memory killer spares what's on screen (see MemoryRoom).
+            if (MemoryRoom.spareOn(app)) Thread({ MemoryRoom.spareOnScreen(app, true) }, "WalkThor memory killer").start()
+        }
+    }
+
+    private fun gameEnded(app: Context) {
+        if (gameSince > 0) {
+            Thread({ MemoryRoom.spareOnScreen(app, false) }, "WalkThor memory killer").start()
+            runCatching { MemoryRoom.heavyFile(app).delete() }
             yielding = false
             Thread({ setGuarding(app, false); runCatching { lightBack(app, "the game closed") } }, "WalkThor guard").start()
             // Only that it's no longer in front (you went Home, switched away, quit, or it crashed):
