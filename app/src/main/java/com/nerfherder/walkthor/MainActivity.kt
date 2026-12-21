@@ -618,8 +618,18 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
     val frontKnown by EmulatorWatch.frontKnown.collectAsState()
     val emulatorShowing by EmulatorWatch.emulatorShowing.collectAsState()
     val session by EmulatorWatch.session.collectAsState()
-    val gameOn = if (frontKnown) emulatorShowing else session != null
-    LaunchedEffect(gameOn) { GameFocus.gameRunning.value = gameOn }
+    val gameNow = if (frontKnown) emulatorShowing else session != null
+    LaunchedEffect(gameNow) { GameFocus.gameRunning.value = gameNow }
+    // What the screen goes by: a game that's just started can look gone for a moment as its app
+    // passes from one of its screens to the next (Asterwake's do); the game's page stays up through
+    // that instead of flashing to the games and back. Over once it's really gone (see
+    // Frontend.gameJustStarted) or you close it.
+    var gameOn by remember { mutableStateOf(gameNow) }
+    LaunchedEffect(gameNow) {
+        if (gameNow) { gameOn = true; return@LaunchedEffect }
+        while (com.nerfherder.walkthor.ui.Frontend.gameJustStarted()) kotlinx.coroutines.delay(150)
+        gameOn = false
+    }
 
     /** The tab open while you play (Home unless you've pinned another); a guide being read is [openId]. */
     var gameTab by remember { mutableStateOf(resumeGame?.let { GameTab.shownOrNull(DrawerPlace.tab) } ?: GameTab.HOME) }
