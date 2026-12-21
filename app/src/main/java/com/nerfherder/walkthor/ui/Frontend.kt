@@ -199,6 +199,7 @@ object Frontend {
         bottom = java.lang.ref.WeakReference(activity)
         if (!topOn(activity)) return
         if (top?.get()?.isFinishing == false) return
+        if (heldForGame(activity)) return
         val display = runCatching { DisplayHelper.detailsDisplay(activity) }.getOrNull() ?: return
         // Never over a game. Just after Android has closed and restarted WalkThor mid-game, what's
         // up there isn't known for a moment: wait for it (the watchdog asks again shortly).
@@ -231,6 +232,26 @@ object Frontend {
         bringTop(activity, topId)
     }
 
+    /**
+     * A game just sent to the top screen: for its first 15 seconds the top page isn't opened or
+     * brought back there. Android is slow to say what's in front while a game starts (Asterwake
+     * passes through a screen or two on the way in), and the page could open over the game.
+     */
+    @Volatile private var gameStartedAt = 0L
+    fun gameStarting(on: Boolean = true) {
+        gameStartedAt = if (on) android.os.SystemClock.uptimeMillis() else 0L
+    }
+    @Volatile private var heldNoted = 0L
+    private fun heldForGame(c: Context): Boolean {
+        val at = gameStartedAt
+        if (at == 0L || android.os.SystemClock.uptimeMillis() - at > 15_000) return false
+        if (heldNoted != at) {
+            heldNoted = at
+            runCatching { com.nerfherder.walkthor.MemoryWatch.noteFrom(c, "Kept WalkThor's top-screen page from opening over the game as it starts") }
+        }
+        return true
+    }
+
     /** Whether the top screen's WalkThor is showing (not covered, the screen on). */
     @Volatile var topVisible = false
 
@@ -244,6 +265,7 @@ object Frontend {
     }.getOrDefault(emptySet()).also { launcherCache = it }
 
     private fun bringTop(activity: Activity, displayId: Int) {
+        if (heldForGame(activity)) return
         val intent = Intent(activity, com.nerfherder.walkthor.FrontendTopActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         val options = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
@@ -724,8 +746,10 @@ fun FrontendScreen(
             if (dropped != null) { dropAnim.snapTo(1f); launchAnim.snapTo(HOLD_AT) }
             val left = ((1f - launchAnim.value) * LAUNCH_MS).toInt().coerceAtLeast(1)
             launchAnim.animateTo(1f, androidx.compose.animation.core.tween(left, easing = androidx.compose.animation.core.LinearEasing))
+            Frontend.gameStarting()
             val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.topDisplay(context) }.getOrNull())
             if (error != null) {
+                Frontend.gameStarting(false)
                 settle()
                 launchError = error
             } else {
