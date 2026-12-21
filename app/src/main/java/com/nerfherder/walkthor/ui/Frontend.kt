@@ -242,19 +242,27 @@ object Frontend {
     fun gameStarting(on: Boolean = true) {
         gameStartedAt = if (on) android.os.SystemClock.uptimeMillis() else 0L
         gameSeen = false
+        goneSince = 0L
     }
     /** The game's been seen in front (from EmulatorWatch). */
-    fun noteGameSeen() { if (gameStartedAt != 0L) gameSeen = true }
+    fun noteGameSeen() { if (gameStartedAt != 0L) { gameSeen = true; goneSince = 0L } }
     /** Within a game's first 15 seconds, and it hasn't left the screen yet. */
     fun gameJustStarted(): Boolean {
         val at = gameStartedAt
         if (at == 0L || android.os.SystemClock.uptimeMillis() - at > 15_000) return false
         val running = com.nerfherder.walkthor.GameFocus.gameRunning.value
-        if (running) { gameSeen = true; return true }
-        // Seen in front and gone again (closed, or you left it): over, so the top page comes back.
-        if (gameSeen) { gameStartedAt = 0L; return false }
+        val now = android.os.SystemClock.uptimeMillis()
+        if (running) { gameSeen = true; goneSince = 0L; return true }
+        // Seen in front and then gone for good (closed, or you left it): over, so the top page
+        // comes back. Not for a moment's gap: a game passing from one of its screens to the next
+        // can look gone for a second, and the page mustn't open over it then.
+        if (gameSeen) {
+            if (goneSince == 0L) goneSince = now
+            if (now - goneSince > 2_500) { gameStartedAt = 0L; return false }
+        }
         return true
     }
+    @Volatile private var goneSince = 0L
     @Volatile private var heldNoted = 0L
     private fun heldForGame(c: Context): Boolean {
         val at = gameStartedAt
