@@ -140,9 +140,9 @@ object GameLaunch {
      * Starts [rom]; returns null if it started, or what went wrong. [gameDisplay] is the screen to
      * start it on (the top screen).
      */
-    suspend fun start(c: Context, rom: Rom, gameDisplay: Display?): String? {
-        // A heavy game: room made first (see MemoryRoom).
-        runCatching { com.nerfherder.walkthor.MemoryRoom.beforeGame(c, rom) }
+    suspend fun start(c: Context, rom: Rom, gameDisplay: Display?, roomMade: Boolean = false): String? {
+        // A heavy game: room made first (see MemoryRoom), unless that's done already (during the launch).
+        if (!roomMade) runCatching { com.nerfherder.walkthor.MemoryRoom.beforeGame(c, rom) }
         // A shortcut another app added (PokeDaisy's, say): Android opens it.
         if (rom.system == PinnedShortcuts.SYSTEM) {
             val options = gameDisplay?.let { ActivityOptions.makeBasic().setLaunchDisplayId(it.displayId).toBundle() }

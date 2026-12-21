@@ -96,6 +96,7 @@ import com.nerfherder.walkthor.data.Rom
 import com.nerfherder.walkthor.data.RomLibrary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -283,24 +284,48 @@ object Frontend {
      * the game's page, is brought back over it. Watched for the game's first 10 seconds.
      */
     suspend fun reclaimBottom(activity: Activity, rom: com.nerfherder.walkthor.data.Rom) {
+        try { reclaim(activity, rom) } finally { com.nerfherder.walkthor.LaunchCover.hide() }
+    }
+
+    /** Covers the bottom screen with a picture of itself as a game starts up top; whether it did. */
+    suspend fun coverBottom(activity: Activity, rom: com.nerfherder.walkthor.data.Rom): Boolean {
+        if (rom.look in TWO_SCREEN) return false
+        if (runCatching { !DisplayHelper.isOnBottom(activity) }.getOrDefault(true)) return false
+        if (com.nerfherder.walkthor.SwipeGestureService.instance?.get() == null) return false
+        val bottomId = runCatching { DisplayHelper.bottomDisplay(activity)?.displayId }.getOrNull() ?: return false
+        val shot = com.nerfherder.walkthor.LaunchCover.snapshot(activity) ?: return false
+        com.nerfherder.walkthor.LaunchCover.show(activity, bottomId, shot)
+        return true
+    }
+
+    private suspend fun reclaim(activity: Activity, rom: com.nerfherder.walkthor.data.Rom) {
         if (rom.look in TWO_SCREEN) return
         if (runCatching { !DisplayHelper.isOnBottom(activity) }.getOrDefault(true)) return
         val topId = runCatching { DisplayHelper.topDisplay(activity)?.displayId }.getOrNull() ?: return
         val bottomId = runCatching { DisplayHelper.bottomDisplay(activity)?.displayId }.getOrNull() ?: return
-        val until = android.os.SystemClock.uptimeMillis() + 10_000
-        while (android.os.SystemClock.uptimeMillis() < until) {
-            kotlinx.coroutines.delay(500)
-            val game = com.nerfherder.walkthor.EmulatorWatch.frontOn(topId) ?: continue
-            if (com.nerfherder.walkthor.EmulatorWatch.gameInFront(activity, topId) != true) continue
+        val start = android.os.SystemClock.uptimeMillis()
+        var upSince = 0L
+        while (android.os.SystemClock.uptimeMillis() - start < 10_000) {
+            kotlinx.coroutines.delay(120)
+            val game = com.nerfherder.walkthor.EmulatorWatch.frontOn(topId)
+            val gameUp = game != null && com.nerfherder.walkthor.EmulatorWatch.gameInFront(activity, topId) == true
+            if (!gameUp) { upSince = 0L; continue }
+            val now = android.os.SystemClock.uptimeMillis()
+            if (upSince == 0L) upSince = now
             val below = com.nerfherder.walkthor.EmulatorWatch.frontOn(bottomId)
-            if (below != game) continue
-            if (activity.isFinishing || activity.isDestroyed) return
-            runCatching {
-                activity.getSystemService(android.app.ActivityManager::class.java)
-                    ?.moveTaskToFront(activity.taskId, android.app.ActivityManager.MOVE_TASK_NO_USER_ACTION)
+            if (below == game) {
+                if (activity.isFinishing || activity.isDestroyed) return
+                runCatching {
+                    activity.getSystemService(android.app.ActivityManager::class.java)
+                        ?.moveTaskToFront(activity.taskId, android.app.ActivityManager.MOVE_TASK_NO_USER_ACTION)
+                }
+                runCatching { com.nerfherder.walkthor.MemoryWatch.noteFrom(activity, "Brought WalkThor's bottom screen back over the game app's own screen ($game)") }
+                // A moment for WalkThor's game page to draw before the cover goes.
+                kotlinx.coroutines.delay(450)
+                return
             }
-            runCatching { com.nerfherder.walkthor.MemoryWatch.noteFrom(activity, "Brought WalkThor's bottom screen back over the game app's own screen ($game)") }
-            return
+            // The game's been up a while and its app has left the bottom screen alone.
+            if (now - upSince > 1_500) return
         }
     }
 
@@ -795,14 +820,20 @@ fun FrontendScreen(
         com.nerfherder.walkthor.LightFx.launched(context, colorOf(rom).toArgb())
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
+        // Room for a heavy game is made while the launch plays, not after it.
+        val room = scope.async { runCatching { com.nerfherder.walkthor.MemoryRoom.beforeGame(context, rom) } }
         scope.launch {
             // Down from the top screen: it goes on from where it waits (the cloud's held point).
             if (dropped != null) { dropAnim.snapTo(1f); launchAnim.snapTo(HOLD_AT) }
             val left = ((1f - launchAnim.value) * LAUNCH_MS).toInt().coerceAtLeast(1)
             launchAnim.animateTo(1f, androidx.compose.animation.core.tween(left, easing = androidx.compose.animation.core.LinearEasing))
+            room.await()
             Frontend.gameStarting()
-            val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.topDisplay(context) }.getOrNull())
+            // The bottom screen held still while the game starts (see LaunchCover).
+            val covered = activity?.let { a -> Frontend.coverBottom(a, rom) } == true
+            val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.topDisplay(context) }.getOrNull(), roomMade = true)
             if (error != null) {
+                if (covered) com.nerfherder.walkthor.LaunchCover.hide()
                 Frontend.gameStarting(false)
                 settle()
                 launchError = error
@@ -822,12 +853,14 @@ fun FrontendScreen(
         com.nerfherder.walkthor.LightFx.launched(context, colorOf(rom).toArgb())
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_DOWN)
+        val room = scope.async { runCatching { com.nerfherder.walkthor.MemoryRoom.beforeGame(context, rom) } }
         scope.launch {
             if (dropped != null) { dropAnim.snapTo(1f); launchAnim.snapTo(HOLD_AT) }
             val to = 0.36f
             val left = ((to - launchAnim.value) * LAUNCH_MS).toInt().coerceAtLeast(1)
             launchAnim.animateTo(to, androidx.compose.animation.core.tween(left, easing = androidx.compose.animation.core.LinearEasing))
-            val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.bottomDisplay(context) }.getOrNull())
+            room.await()
+            val error = GameLaunch.start(context, rom, runCatching { DisplayHelper.bottomDisplay(context) }.getOrNull(), roomMade = true)
             if (error != null) launchError = error
             kotlinx.coroutines.delay(if (error != null) 0L else 1500L)
             settle()
