@@ -252,6 +252,36 @@ object Frontend {
         return true
     }
 
+    /** Systems whose emulators use the bottom screen too: what they put there stays. */
+    private val TWO_SCREEN = setOf("3ds", "nds", "wiiu")
+
+    /**
+     * A game just started on the top screen, and its app has put a screen of its own on the bottom
+     * one (Asterwake brings its library up there as its game starts): WalkThor's bottom screen, with
+     * the game's page, is brought back over it. Watched for the game's first 10 seconds.
+     */
+    suspend fun reclaimBottom(activity: Activity, rom: com.nerfherder.walkthor.data.Rom) {
+        if (rom.look in TWO_SCREEN) return
+        if (runCatching { !DisplayHelper.isOnBottom(activity) }.getOrDefault(true)) return
+        val topId = runCatching { DisplayHelper.topDisplay(activity)?.displayId }.getOrNull() ?: return
+        val bottomId = runCatching { DisplayHelper.bottomDisplay(activity)?.displayId }.getOrNull() ?: return
+        val until = android.os.SystemClock.uptimeMillis() + 10_000
+        while (android.os.SystemClock.uptimeMillis() < until) {
+            kotlinx.coroutines.delay(500)
+            val game = com.nerfherder.walkthor.EmulatorWatch.frontOn(topId) ?: continue
+            if (com.nerfherder.walkthor.EmulatorWatch.gameInFront(activity, topId) != true) continue
+            val below = com.nerfherder.walkthor.EmulatorWatch.frontOn(bottomId)
+            if (below != game) continue
+            if (activity.isFinishing || activity.isDestroyed) return
+            runCatching {
+                activity.getSystemService(android.app.ActivityManager::class.java)
+                    ?.moveTaskToFront(activity.taskId, android.app.ActivityManager.MOVE_TASK_NO_USER_ACTION)
+            }
+            runCatching { com.nerfherder.walkthor.MemoryWatch.noteFrom(activity, "Brought WalkThor's bottom screen back over the game app's own screen ($game)") }
+            return
+        }
+    }
+
     /** Whether the top screen's WalkThor is showing (not covered, the screen on). */
     @Volatile var topVisible = false
 
@@ -753,6 +783,7 @@ fun FrontendScreen(
                 settle()
                 launchError = error
             } else {
+                activity?.let { a -> scope.launch { Frontend.reclaimBottom(a, rom) } }
                 // Back to normal shortly (the game is up by now; if it isn't, the games come back).
                 kotlinx.coroutines.delay(1500)
                 settle()
