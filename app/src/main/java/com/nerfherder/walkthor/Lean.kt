@@ -7,7 +7,7 @@ import android.content.Context
  * cost of a slightly slower drawer. When a game starts, the full app is closed if it's only
  * sitting in the background (the drawer has the same things); while the drawer's put away, it's
  * let go straight away (not after 30 seconds), along with the image cache and rendered guide
- * pages; the top screen's page under the game is closed, and Say it's speech model let go.
+ * pages; and Say it's speech model let go.
  * Nothing changes outside games.
  */
 object Lean {
@@ -26,11 +26,10 @@ object Lean {
             MemoryWatch.noteFrom(c, "Lean: closed WalkThor's app in the background for the game")
         }
         letGo(c)
-        // The top screen's page, under the game: closed (it's opened again when you're back, as
-        // after any app), and Say it's speech model if it's still loaded from just now.
+        // Say it's speech model, if it's still loaded from just now. (The top screen's page under
+        // the game is left alone: closing it let WalkThor's keep-the-top-screen-up watcher bring it
+        // back over a game that had just started.)
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
-            // (Only if the game's covering it: a game started on the bottom screen leaves it showing.)
-            if (GameFocus.gameRunning.value && !com.nerfherder.walkthor.ui.Frontend.topVisible) runCatching { com.nerfherder.walkthor.ui.Frontend.hideTop() }
             runCatching { com.nerfherder.walkthor.data.VoiceSearch.release() }
         }, 1_500)
         Runtime.getRuntime().gc()

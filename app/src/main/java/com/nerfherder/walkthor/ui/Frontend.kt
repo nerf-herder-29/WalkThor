@@ -210,6 +210,7 @@ object Frontend {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         val options = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(display.displayId).toBundle()
         runCatching { activity.startActivity(intent, options) }
+        noteOpened(activity, "opened")
     }
 
     /**
@@ -247,6 +248,13 @@ object Frontend {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         val options = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
         runCatching { activity.startActivity(intent, options) }
+        noteOpened(activity, "brought back")
+    }
+
+    /** In the memory log (rare: only when the page was gone), so one opened over a game shows. */
+    private fun noteOpened(c: Context, how: String) {
+        val game = com.nerfherder.walkthor.GameFocus.gameRunning.value
+        runCatching { com.nerfherder.walkthor.MemoryWatch.noteFrom(c, "WalkThor $how its top-screen page" + if (game) " (a game was running)" else "") }
     }
 
     /** Closes the top screen shortly, unless the games or Settings still want it by then. */
