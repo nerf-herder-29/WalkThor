@@ -803,7 +803,7 @@ fun FrontendScreen(
         com.nerfherder.walkthor.LightFx.launched(context, colorOf(rom).toArgb())
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
-        // Room for a heavy game is made while the launch plays, not after it.
+        // Room for the game is made while the launch plays, not after it.
         val room = scope.async { runCatching { com.nerfherder.walkthor.MemoryRoom.beforeGame(context, rom) } }
         scope.launch {
             // Down from the top screen: it goes on from where it waits (the cloud's held point).

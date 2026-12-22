@@ -759,7 +759,7 @@ private fun SettingsScreen(
                     var relief by remember { mutableStateOf(com.nerfherder.walkthor.CacheRelief.isOn(context)) }
                     SettingSwitch(
                         "Protect games from memory closes",
-                        "While a game plays, clears Android’s spare file cache before memory runs out, so heavy games aren’t closed for memory. Before a heavy game (Switch 2, Switch, PS2, PC games) starts, it also makes room: clears the cache and compacts memory. Needs Force SELinux off (how the Thor ships). From asa07-salihg’s research",
+                        "While a game plays, clears Android’s spare file cache before memory runs out, so games aren’t closed for memory. Before a game starts, it also makes room: clears the cache and compacts memory. Needs Force SELinux off (how the Thor ships). From asa07-salihg’s research",
                         checked = relief,
                     ) { relief = it; com.nerfherder.walkthor.CacheRelief.setOn(context, it) }
                     var spare by remember { mutableStateOf(com.nerfherder.walkthor.MemoryRoom.spareOn(context)) }

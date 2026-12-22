@@ -141,11 +141,11 @@ object GameLaunch {
      * start it on (the top screen).
      */
     suspend fun start(c: Context, rom: Rom, gameDisplay: Display?, roomMade: Boolean = false): String? {
-        // A heavy game: room made first (see MemoryRoom), unless that's done already (during the launch).
+        // Room made first (see MemoryRoom), unless that's done already (during the launch).
         if (!roomMade) runCatching { com.nerfherder.walkthor.MemoryRoom.beforeGame(c, rom) }
         // A shortcut another app added (PokeDaisy's, say): Android opens it.
         if (rom.system == PinnedShortcuts.SYSTEM) {
-            val options = gameDisplay?.let { ActivityOptions.makeBasic().setLaunchDisplayId(it.displayId).toBundle() }
+            val options = gameDisplay?.let { quietStart(c, it.displayId) }
             val error = PinnedShortcuts.start(c, rom, options)
             log(c, "${rom.id}: " + (error ?: "started the shortcut"))
             if (error == null) GamePlays.started(c, rom, PinnedShortcuts.appOf(c, rom))
@@ -194,7 +194,7 @@ object GameLaunch {
             log(c, "${rom.id}: no emulator. ${why.joinToString("; ")}")
             return "No emulator for $system found" + (why.firstOrNull()?.let { " ($it)" } ?: "")
         }
-        val options = gameDisplay?.let { ActivityOptions.makeBasic().setLaunchDisplayId(it.displayId).toBundle() }
+        val options = gameDisplay?.let { quietStart(c, it.displayId) }
         for ((name, intent) in tries) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
             // So the emulator may read the file even when the link travels in an extra.
@@ -231,9 +231,16 @@ object GameLaunch {
         return RomLibrary.matchName(rom.title, shortcuts)
     }
 
+    /**
+     * How a game's screen opens: on [displayId], with no window animation (Android's own open
+     * animation shows as a blink on the top screen as the game comes in over WalkThor's launch).
+     */
+    private fun quietStart(c: Context, displayId: Int) =
+        ActivityOptions.makeCustomAnimation(c, 0, 0).setLaunchDisplayId(displayId).toBundle()
+
     /** Starts [rom] through its shortcut [twin]; play time and the game's guide still go with [rom]. */
     private fun startTwin(c: Context, rom: Rom, twin: Rom, gameDisplay: Display?, why: List<String>): String? {
-        val options = gameDisplay?.let { ActivityOptions.makeBasic().setLaunchDisplayId(it.displayId).toBundle() }
+        val options = gameDisplay?.let { quietStart(c, it.displayId) }
         val error = PinnedShortcuts.start(c, twin, options)
         if (error == null) {
             log(c, "${rom.id}: started its home-screen shortcut (${twin.title})")

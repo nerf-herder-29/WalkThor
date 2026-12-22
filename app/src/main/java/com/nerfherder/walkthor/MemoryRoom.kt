@@ -13,7 +13,7 @@ import java.io.File
  * started with other apps still in memory (3 to 5 GB free), during a burst where the game took
  * several GB in a second or two; started with about 6.5 GB free, it played on. So, with "Protect
  * games from memory closes" on and AYN's system helper usable:
- *  - [beforeGame]: just before such a game starts, the file cache is cleared and memory compacted
+ *  - [beforeGame]: just before a game starts, the file cache is cleared and memory compacted
  *    (so the game's big allocations find room);
  *  - it leaves a note for Keeper ([heavyFile]) so the file cache is kept lower all game, and looked
  *    at twice a second for the first minutes, when games load the most (see CacheRelief).
@@ -24,16 +24,15 @@ import java.io.File
  * Taken off again as the game ends, and whenever WalkThor starts with no game in front.
  */
 object MemoryRoom {
-    /** Systems whose games load a lot at once. */
-    private val HEAVY = setOf("switch", "switch2", "ps2", "ps3", "ps4", "wiiu", "xbox", "xbox360", "windows")
-
-    fun isHeavy(system: String) = system in HEAVY
+    /** Every system's games get it (it used to be only the ones that load the most: Switch, PS2, PC…). */
+    @Suppress("UNUSED_PARAMETER")
+    fun isHeavy(system: String) = true
 
     /** Keeper's note that the game starting now is a heavy one (and when it started). */
     internal fun heavyFile(c: Context) = File(c.filesDir, "heavy-game")
 
     /**
-     * Just before [rom] starts: for a heavy game, makes room (at most about 2.5 s, so the game
+     * Just before [rom] starts: makes room (at most about 2.5 s, so the game
      * isn't kept waiting long). Notes it for Keeper either way.
      */
     suspend fun beforeGame(c: Context, rom: Rom) = withContext(Dispatchers.IO) {
@@ -53,7 +52,7 @@ object MemoryRoom {
                 // app, idling from last time, was closed just as its shortcut started it again.
                 // The memory killer closes idle apps first anyway.)
                 val after = freeMb()
-                MemoryWatch.noteFrom(c, "Made room for a heavy game: cleared the file cache, compacted memory: free $before MB → $after MB")
+                MemoryWatch.noteFrom(c, "Made room for the game: cleared the file cache, compacted memory: free $before MB → $after MB")
             }
         }, "WalkThor room for a game")
         work.start()
