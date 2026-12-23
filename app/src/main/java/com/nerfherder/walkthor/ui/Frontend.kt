@@ -128,8 +128,6 @@ data class Spotlight(
     val favorite: Boolean,
     /** What ScreenScraper says about it: year, developer, genre, players. */
     val info: com.nerfherder.walkthor.data.GameInfo.Info? = null,
-    /** Its system's page, for coming to it from another system (games arranged by system). */
-    val page: SystemPage? = null,
     /** A picture of its disc, cartridge or card, if there is one. */
     val media: Uri? = null,
     /** With no description: what WalkThor knows about it instead (system, emulator, file, added). */
@@ -753,20 +751,7 @@ fun FrontendScreen(
         favorite = GamePlays.isFavorite(context, rom),
         details = details,
     )
-    // Each system's page (how many games, how long they've been played), worked out as you come to it.
-    val systemPages = remember(roms, plays, artVersion) { HashMap<String, SystemPage>() }
-    fun systemPage(look: String): SystemPage = systemPages.getOrPut(look) {
-        val hidden = GamePlays.hidden(context)
-        val all = roms.filter { it.look == look && it.id !in hidden }.distinctBy { it.title }
-        val played = all.associateWith { GamePlays.playTime(context, it) }
-        SystemPage(
-            look, RomLibrary.system(look)?.name ?: SystemColors.label(look), all.size, played.values.sum(),
-            all.sortedWith(compareByDescending<Rom> { played[it] ?: 0L }.thenBy { it.title.lowercase() }).take(5).map {
-                SystemPage.Piece(it.title, it.look, art.picture(it, GameArt.Kind.COVER), art.picture(it, GameArt.Kind.MEDIA))
-            },
-        )
-    }
-    LaunchedEffect(arrange, current?.id, artVersion, plays, guideFor, infoVersion, folders, selected, shown.size) {
+    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, folders, selected, shown.size) {
         val rom = current ?: run { Frontend.spotlight.value = null; return@LaunchedEffect }
         // A folder: up top, its name, how many games and how long you've played them, over its
         // first game's art.
@@ -798,7 +783,7 @@ fun FrontendScreen(
         if (Frontend.spotlight.value?.rom?.id != rom.id && Frontend.spotlight.value != null) kotlinx.coroutines.delay(140)
         // Kept while it's the same game (no flicker while they're looked up again).
         Frontend.spotlight.value = spotFor(rom, Frontend.spotlight.value?.takeIf { it.rom.id == rom.id }?.details)
-            .copy(position = selected + 1, total = shown.size, page = if (arrange == Arrange.SYSTEM) systemPage(rom.look) else null)
+            .copy(position = selected + 1, total = shown.size)
         // No description: its details take the space (looked up off the main thread).
         val spot = Frontend.spotlight.value
         if (spot != null && spot.rom.id == rom.id && spot.description == null) {
@@ -1735,8 +1720,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     val quiet = quietLook()
     if (spot != null && launching == null && !quiet) PlaceNumber(spot.position, spot.total)
     if (quiet) {
-        // A system you've just come to, for a moment; and the game's art lit up as it starts.
-        SystemPages(spot)
+        // The game's art lit up as it starts.
         LightsUp(spot?.let { it.hero ?: it.cover }, top = true)
     }
     // Your avatar beside the clock (outside the fade between games, so it can glance as you move,

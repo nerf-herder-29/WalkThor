@@ -2277,21 +2277,6 @@ class StoreScreenshots {
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
-    fun systemPage() {
-        val covers = (0..4).map { fakeArt("cover", 400, 400) }
-        preload(covers[0])
-        content {
-            com.nerfherder.walkthor.ui.SystemPageBody(com.nerfherder.walkthor.ui.SystemPage(
-                "gc", "Nintendo GameCube", 15, 86L * 3_600_000L,
-                frontendRoms().take(5).mapIndexed { i, r -> com.nerfherder.walkthor.ui.SystemPage.Piece(r.title, "gc", covers[i], null) },
-            ))
-        }
-        settle(); settle()
-        shot("check-system-page")
-    }
-
-    @Test
-    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun atRestTop() {
         val art = fakeArt("hero", 960, 540); preload(art)
         content { com.nerfherder.walkthor.ui.AtRestClock(art) }

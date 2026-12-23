@@ -15,25 +15,20 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -43,7 +38,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -158,88 +152,6 @@ internal fun BoxScope.LightsUp(picture: Any?, top: Boolean) {
             else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
         ),
     )
-}
-
-/** A system, for its page on the top screen as you come to it: a few of its games, the most played first. */
-data class SystemPage(val key: String, val name: String, val count: Int, val playedMs: Long, val games: List<Piece>) {
-    data class Piece(val title: String, val look: String, val cover: Uri?, val media: Uri?)
-
-    /** "15 games, 86 hours played". */
-    val line: String get() {
-        val h = (playedMs / 3_600_000L).toInt()
-        val played = when {
-            h >= 2 -> "$h hours played"
-            h == 1 -> "1 hour played"
-            else -> com.nerfherder.walkthor.data.GamePlays.timeText(playedMs)?.let { "$it played" }
-        }
-        return listOfNotNull(if (count == 1) "1 game" else "$count games", played).joinToString(", ")
-    }
-
-    companion object {
-        /** "Nintendo GameCube" as you'd say it: "GameCube" (but "Nintendo 64" stays). */
-        fun shortName(name: String): String {
-            val maker = listOf("Nintendo ", "Sony ", "Sega ", "Microsoft ").firstOrNull { name.startsWith(it) } ?: return name
-            val rest = name.removePrefix(maker)
-            return if (rest.length <= 3 || rest.first().isDigit() || rest.startsWith("Entertainment")) name else rest
-        }
-    }
-}
-
-/** Shows a system's page for a moment when the games are arranged by system and you come to another one. */
-@Composable
-internal fun BoxScope.SystemPages(spot: Spotlight?) {
-    val arrange by Frontend.arrange.collectAsState()
-    var last by remember { mutableStateOf<String?>(null) }
-    var page by remember { mutableStateOf<SystemPage?>(null) }
-    var up by remember { mutableStateOf(false) }
-    LaunchedEffect(spot?.rom?.id) {
-        val now = spot?.page
-        val moved = now != null && last != null && now.key != last
-        if (now != null) last = now.key
-        if (arrange != Arrange.SYSTEM || !moved) { up = false; return@LaunchedEffect }
-        page = now; up = true
-        kotlinx.coroutines.delay(1_350)
-        up = false
-    }
-    val launching by Frontend.launching.collectAsState()
-    AnimatedVisibility(up && launching == null, Modifier.matchParentSize(), enter = fadeIn(tween(160)), exit = fadeOut(tween(420))) {
-        page?.let { SystemPageBody(it) }
-    }
-}
-
-@Composable
-internal fun SystemPageBody(p: SystemPage) {
-    val color = SystemColors.color(p.key)
-    val short = SystemPage.shortName(p.name)
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        // Its colour, glowing up from where the two screens meet.
-        Box(Modifier.fillMaxSize().drawBehind {
-            drawRect(Brush.radialGradient(
-                listOf(color.copy(alpha = 0.62f), color.copy(alpha = 0.26f), color.copy(alpha = 0f)),
-                center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 1.08f), radius = size.width * 0.62f,
-            ))
-        })
-        Column(Modifier.align(Alignment.Center).offset(y = (-34).dp).padding(horizontal = 50.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val size = when { short.length > 26 -> 50.sp; short.length > 15 -> 68.sp; else -> 104.sp }
-            Text(
-                short, color = Color.White, fontSize = size, lineHeight = size * 1.04f, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.035).em,
-                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            Text(p.line, color = Color.White.copy(alpha = 0.85f), fontSize = 19.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(top = 14.dp))
-        }
-        // A few of its games, as discs or cartridges, half risen from the bottom edge.
-        Row(Modifier.align(Alignment.BottomCenter).offset(y = 74.dp).fillMaxWidth().padding(horizontal = 60.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
-            p.games.forEachIndexed { i, g ->
-                val rise = -14f * (1f - kotlin.math.abs(i - (p.games.size - 1) / 2f) / 2.5f)
-                Box(Modifier.offset(y = rise.dp).width(150.dp), contentAlignment = Alignment.Center) {
-                    when (val m = mediaFor(g.look)) {
-                        null -> Box(Modifier.size(140.dp).clip(RoundedCornerShape(12.dp))) { CoverArt(g.cover, g.title, Modifier.fillMaxSize()) }
-                        else -> MediaPiece(m, g.cover, g.title, g.media, if (m == Media.DISC) 148.dp else 132.dp, g.look)
-                    }
-                }
-            }
-        }
-    }
 }
 
 /**
