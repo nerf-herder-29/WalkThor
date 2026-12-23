@@ -92,7 +92,7 @@ object JoyCons {
 
     /** Whether the Joy-Cons are joined (feeding the Thor's controller) right now, as far as WalkThor knows. */
     val active = kotlinx.coroutines.flow.MutableStateFlow(false)
-    /** Why the last join didn't work, for the Controllers tab. */
+    /** Why the last join didn't work, for the Connectivity tab. */
     val problem = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     fun joined(): Boolean = active.value

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 object PadJoin {
     /** The joined controller's name, or null. */
     val active = MutableStateFlow<String?>(null)
-    /** Why the last join didn't work, for the Controllers tab. */
+    /** Why the last join didn't work, for the Connectivity tab. */
     val problem = MutableStateFlow<String?>(null)
 
     private fun prefs(c: Context) = c.getSharedPreferences("controllers", Context.MODE_PRIVATE)

@@ -1357,6 +1357,7 @@ fun FrontendScreen(
                             onSayIt = { startVoice() },
                             arrange = arrange.label,
                             onArrange = { nextArrange() },
+                            restKey = selected,
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
                         // The floor line: the one you're on, along the bottom (every layout).
@@ -1375,7 +1376,13 @@ fun FrontendScreen(
                         if (LocalLit.current) LitShade()
                         // The ring round the one you're on, gliding from game to game.
                         SelectionRing(
-                            "games", layout, ring = frontAccent(),
+                            "games", layout,
+                            // (Game art: the ring takes the game's colour too.)
+                            ring = if (quietLook()) shown.getOrNull(selected)?.let { on ->
+                                val spotNow by Frontend.spotlight.collectAsState()
+                                val at = spotNow?.takeIf { it.rom.id == on.id }
+                                rememberArtColor(at?.hero ?: at?.cover, colorOf(on))
+                            } ?: frontAccent() else frontAccent(),
                             visible = holding == null && dropped == null && launchAnim.value == 0f && !CloudSwap.moving.value,
                         )
                         dropped?.let { dr ->
@@ -1544,6 +1551,9 @@ fun FrontendScreen(
             title = rom.title,
             systemName = RomLibrary.system(rom.look)?.name,
             systemColor = SystemColors.color(rom.look),
+            facts = com.nerfherder.walkthor.data.GameInfo.get(context, rom.id)?.let { i ->
+                listOfNotNull(i.year, i.genre, i.players?.let { p -> if (p == "1") "1 player" else "$p players" }, i.developer)
+            }.orEmpty(),
             cover = cover, hero = hero, items = items,
             onClose = { menuFor = null },
         )
@@ -1700,7 +1710,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
     // Where you are, outside the fade between games, so it rolls from one number to the next.
-    if (spot != null && launching == null) PlaceNumber(spot.position, spot.total)
+    if (spot != null && launching == null && !quietLook()) PlaceNumber(spot.position, spot.total)
     // Your avatar beside the clock (outside the fade between games, so it can glance as you move,
     // and smiles as a game starts).
     val topContext = LocalContext.current
@@ -1746,7 +1756,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
     // Every game, description or not: its logo (or name), details and play time at least.
     val detailed = spot != null
     val r = if (detailed) rest.value else 0f
-    Box(Modifier.fillMaxSize().background(Color(0xFF0C0B0E))) {
+    val quiet = quietLook()
+    Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF0C0B0E))) {
         if (spot == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("WalkThor", color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.ExtraLight, fontSize = 52.sp, letterSpacing = (-1).sp)
@@ -1763,19 +1774,21 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(320).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt) },
+                modifier = Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt); if (quiet) alpha = 0.5f },
             )
         } else {
-            PlaceholderArt(spot.rom.title, Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt) }, showTitle = false, big = true)
+            PlaceholderArt(spot.rom.title, Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt); if (quiet) alpha = 0.5f }, showTitle = false, big = true)
         }
         val logo = spot.logo
         // The picture on the left, falling away to black on the right, where the game is written.
         Box(
             Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xE608080A), 0.72f to Color(0xFA08080A), 1f to Color(0xFF08080A)),
+                // (Game art: all the way to black, before the words begin.)
+                if (quiet) Brush.horizontalGradient(0.24f to Color.Transparent, 0.42f to Color.Black.copy(alpha = 0.62f), 0.56f to Color.Black)
+                else Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xE608080A), 0.72f to Color(0xFA08080A), 1f to Color(0xFF08080A)),
             ),
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
+        Box(Modifier.fillMaxSize().background(if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
         // The game's logo, in the middle of its picture (giving way to its disc or cartridge).
         if (logo != null) {
             AsyncImage(
@@ -1791,12 +1804,22 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         val avatarRoom by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
         if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (avatarRoom) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (avatarRoom) TOP_CLOCK else 40.dp))
         // Each screen's brightness, top right (as the time and battery are top left).
-        if (!inFolder) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
-        if (r > 0f) RestedDetails(spot, media, r) { clock.floatValue }
-        ColumnRule()
-        GameColumn(spot, r, Modifier.align(Alignment.TopEnd))
+        if (!inFolder && !quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
+        if (r > 0f) RestedDetails(spot, media, r, dim = !quiet) { clock.floatValue }
+        val hints = if (quiet) {
+            val color = rememberArtColor(picture, SystemColors.color(spot.rom.look))
+            val changed by GamePlays.changed.collectAsState()
+            val last = remember(spot.rom.id, changed) { GamePlays.sessions(context, spot.rom.id).lastOrNull() }
+            QuietColumn(spot.system, spot.rom.title, spot.rom.id, spot.description, playedLine(spot.playTime, last), color)
+            // What the buttons do, once you've stopped here a moment.
+            rememberRested(spot.rom.id)
+        } else {
+            ColumnRule()
+            GameColumn(spot, r, Modifier.align(Alignment.TopEnd))
+            null
+        }
         Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = if (quiet) 34.dp else 46.dp).graphicsLayer { alpha = hints?.value ?: 1f },
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -1875,10 +1898,10 @@ private fun GameColumn(spot: Spotlight, r: Float, modifier: Modifier = Modifier)
 
 /** After resting on a game: its disc, cartridge or card on the left (for systems with physical media). [r] fades it in. */
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spotlight, media: Media?, r: Float, t: () -> Float) {
+private fun androidx.compose.foundation.layout.BoxScope.RestedDetails(spot: Spotlight, media: Media?, r: Float, dim: Boolean = true, t: () -> Float) {
     if (media != null) {
         // The picture darker behind it.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = r }.background(Brush.horizontalGradient(0f to Color(0x9908080A), 0.6f to Color(0x4D08080A), 1f to Color.Transparent)))
+        if (dim) Box(Modifier.fillMaxSize().graphicsLayer { alpha = r }.background(Brush.horizontalGradient(0f to Color(0x9908080A), 0.6f to Color(0x4D08080A), 1f to Color.Transparent)))
         CoverAndMedia(spot, media, r, t)
     }
 }

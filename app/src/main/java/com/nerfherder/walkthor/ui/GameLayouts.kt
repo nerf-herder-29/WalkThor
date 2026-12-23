@@ -765,6 +765,24 @@ fun FocusCaption(title: String, system: String?, played: String?, modifier: Modi
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FloorLine(title: String, system: String?, right: String?, modifier: Modifier = Modifier) {
+    // Game art's quiet look: just its name, larger, in the middle (its system's on its ring and up top).
+    if (quietLook()) {
+        Box(
+            modifier.fillMaxWidth()
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.4f to Color(0xE0000000), 1f to Color.Black))
+                .padding(start = 40.dp, end = 40.dp, top = 22.dp, bottom = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            var roll by remember(title) { mutableStateOf(false) }
+            LaunchedEffect(title) { kotlinx.coroutines.delay(1_600); roll = true }
+            Text(
+                title, color = Color.White, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
+                maxLines = 1, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
+                modifier = if (roll) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500, velocity = 36.dp) else Modifier,
+            )
+        }
+        return
+    }
     val accent = frontAccent()
     // (Black behind it, fading up, so whatever scrolls beneath it doesn't show through.)
     Column(

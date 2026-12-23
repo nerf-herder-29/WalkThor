@@ -1010,7 +1010,7 @@ private fun SettingsScreen(
                         }
                         SettingRow(
                             "Behind your games",
-                            "On the bottom screen: the art of the game you’re on (changing as you move), a picture you choose that stays the same, or Lit: true black, with a halo round the one you’re on in its system’s colour",
+                            "Game art: the art of the game you’re on, very dim behind both screens, with its colour for the highlights and less on screen. Your picture: one that stays the same, on the bottom screen. Lit: true black, with a halo round the one you’re on in its system’s colour",
                             value = com.nerfherder.walkthor.ui.Backdrop.LABELS[backdrop],
                             buttons = {
                                 com.nerfherder.walkthor.ui.Backdrop.LABELS.forEachIndexed { i, label ->
@@ -1333,7 +1333,7 @@ private fun SettingsScreen(
                 if (failed) SettingsNote("WalkThor couldn’t change the CPU’s speed: AYN’s system helper isn’t usable (Force SELinux needs to be off, as the Thor ships).")
                 SettingsNote("Only the CPU’s top speed is capped: the GPU isn’t touched, nor how the CPU speeds up and slows down. Less heat and longer battery, at some speed in heavy games. It stays set after a restart, and is put back if anything raises it (AYN’s performance modes can).")
             }
-            SettingsSection.CONTROLLERS -> ControllersPanel()
+            SettingsSection.CONNECTIVITY -> ConnectivityPanel()
             SettingsSection.ABOUT -> {
                 SettingsGroup(null) {
                     SettingLink("How to set up WalkThor", divider = false) { onSetupGuide() }

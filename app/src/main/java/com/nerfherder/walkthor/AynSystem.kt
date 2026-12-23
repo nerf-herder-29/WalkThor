@@ -106,7 +106,7 @@ object AynSystem {
     /** Stops joining the Joy-Cons (they go back to being two controllers). Not on the main thread. */
     fun separateJoyCons() { run("pkill -f '[J]oyConJoinTool'") }
 
-    /** What the joining program last said ("OK", or why it stopped), for the Controllers screen. */
+    /** What the joining program last said ("OK", or why it stopped), for the Connectivity tab. */
     fun joyConsLog(): String? {
         val log = shellLines("cat $OUT_DIR/joycons.log")
             ?: return "(the Thor’s system helper couldn’t be reached: ${problem ?: "no answer"})"

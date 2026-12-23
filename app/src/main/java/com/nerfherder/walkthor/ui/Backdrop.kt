@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
 /**
- * What's behind the bubbles on the bottom screen: Lit, the chosen game's art (changing as
- * you move between games), or a picture of yours (the same for every game).
+ * What's behind your games: the chosen game's art, very dim, on both screens (with the quiet look
+ * that goes with it: see QuietLook), a picture of yours (the same for every game), or Lit.
  */
 object Backdrop {
     const val DOTS = 0
@@ -30,7 +30,7 @@ object Backdrop {
     const val LIT = 3
     val LABELS = listOf("Dots", "Game art", "Your picture", "Lit")
 
-    val mode = MutableStateFlow(LIT)
+    val mode = MutableStateFlow(GAME)
     /** Bumped when your picture changes (so it's loaded again). */
     val version = MutableStateFlow(0)
     private var loaded = false
@@ -40,14 +40,13 @@ object Backdrop {
         if (loaded) return
         loaded = true
         val p = prefs(c)
-        // Lit arrived as the new look: the dots move over to it, once (other choices stay).
-        if (!p.getBoolean("lit_v1", false)) {
-            if (p.getInt("mode", DOTS) == DOTS) p.edit().putInt("mode", LIT).apply()
-            p.edit().putBoolean("lit_v1", true).apply()
+        // Game art arrived as the new look (3.7.6): everyone moves over to it once, except from a
+        // picture of their own. Lit can be picked again.
+        if (!p.getBoolean("art_v1", false)) {
+            if (p.getInt("mode", GAME) != PICTURE) p.edit().putInt("mode", GAME).apply()
+            p.edit().putBoolean("art_v1", true).apply()
         }
-        // The dots are no longer offered: anyone still on them moves to Lit.
-        if (p.getInt("mode", LIT) == DOTS) p.edit().putInt("mode", LIT).apply()
-        mode.value = p.getInt("mode", LIT).let { if (it == PICTURE && !file(c).exists()) LIT else it }
+        mode.value = p.getInt("mode", GAME).let { if (it == DOTS || (it == PICTURE && !file(c).exists())) GAME else it }
     }
     fun setMode(c: Context, m: Int) { prefs(c).edit().putInt("mode", m).apply(); mode.value = m }
     /** Your picture (a new name each time it changes, so it's never shown from an old copy). */
@@ -76,21 +75,23 @@ object Backdrop {
  * from one game's to the next.
  */
 @Composable
-internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
+internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null, quiet: Boolean = false) {
     Crossfade(picture, animationSpec = tween(450), label = "backdrop") { p ->
         if (p != null) Box(Modifier.fillMaxSize()) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(p).build(),
                 contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    alpha = 0.5f
+                    alpha = if (quiet) 0.42f else 0.5f
                     // The far layer, moving with the top screen's picture as you tilt.
                     if (tilt != null) heroMotion(this, 0f, 1f, tilt)
                 },
             )
             Box(
                 Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.35f to Color.Black.copy(alpha = 0.15f), 1f to Color.Black.copy(alpha = 0.6f)),
+                    // (Game art: black where the words are, along the top and bottom.)
+                    if (quiet) Brush.verticalGradient(0.10f to Color.Black, 0.5f to Color.Black.copy(alpha = 0.12f), 0.66f to Color.Black.copy(alpha = 0.12f), 0.92f to Color.Black)
+                    else Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.35f to Color.Black.copy(alpha = 0.15f), 1f to Color.Black.copy(alpha = 0.6f)),
                 ),
             )
         }

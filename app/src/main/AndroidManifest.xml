@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Sound boost: an effect on the Thor's whole sound output. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-    <!-- Pairing controllers (Joy-Cons) from the Controllers tab. -->
+    <!-- Bluetooth devices (controllers, headphones) on the Connectivity tab: finding, pairing, what's connected. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />

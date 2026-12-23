@@ -1,8 +1,6 @@
 package com.nerfherder.walkthor.ui
 
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,7 +25,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nerfherder.walkthor.controls.JoyCons
-import com.nerfherder.walkthor.controls.PadBluetooth
 import com.nerfherder.walkthor.controls.PadJoin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -36,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The Controllers tab: Joy-Cons as the Thor's own controller, pairing controllers over Bluetooth,
+ * Controllers, on the Connectivity tab: Joy-Cons as the Thor's own controller, any other controller,
  * what's connected (and which one a press came from), and a check of how the Thor sees Joy-Cons.
  */
 @Composable
@@ -81,7 +77,7 @@ fun ColumnScope.ControllersPanel() {
                     joining -> "Joining… hold them still for a moment"
                     hasLeft && hasRight -> "Both are connected. Hold them still while they join (their sticks are measured at rest)"
                     hasLeft || hasRight -> "Connect the other Joy-Con too"
-                    else -> "Connect a left and a right Joy-Con (pair them below)"
+                    else -> "Connect a left and a right Joy-Con (Find devices, above, pairs them)"
                 },
                 divider = false,
                 value = if (active) "Joined" else "Not joined",
@@ -140,9 +136,7 @@ fun ColumnScope.ControllersPanel() {
 
         OtherControllersGroup(pads)
 
-        BluetoothGroup()
-
-        SettingsGroup("Connected") {
+        SettingsGroup("Connected controllers") {
             if (pads.isEmpty()) SettingRow("No controllers found", divider = false)
             pads.forEachIndexed { i, p ->
                 SettingRow(
@@ -186,7 +180,7 @@ private fun OtherControllersGroup(pads: List<JoyCons.Pad>) {
                 active != null -> "Every emulator sees it as the Thor’s own controls, and its Home button is the Thor’s Back button"
                 joining -> "Joining…"
                 candidate != null -> "${candidate.name} is connected"
-                else -> "Connect a Bluetooth or USB controller (pair one below)"
+                else -> "Connect a Bluetooth or USB controller (Find devices, above, pairs one)"
             },
             divider = false,
             value = if (active != null) "Joined" else "Not joined",
@@ -220,40 +214,6 @@ private fun OtherControllersGroup(pads: List<JoyCons.Pad>) {
         )
         problem?.let { if (active == null) SettingsNote("Last try didn’t work: $it") }
     }
-}
-
-@Composable
-private fun BluetoothGroup() {
-    val context = LocalContext.current
-    val searching by PadBluetooth.searching.collectAsState()
-    val found by PadBluetooth.found.collectAsState()
-    val status by PadBluetooth.status.collectAsState()
-    var allowed by remember { mutableStateOf(PadBluetooth.allowed(context)) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        allowed = result.values.all { it }
-        if (allowed) PadBluetooth.search(context)
-    }
-    DisposableEffect(Unit) { onDispose { PadBluetooth.close(context) } }
-    SettingsGroup("Pair a controller") {
-        SettingRow(
-            "Find controllers",
-            if (searching) "Looking… hold a Joy-Con’s small sync button (on its rail) until its lights run"
-            else "Hold a Joy-Con’s small sync button (on its rail) until its lights run, then look",
-            divider = false,
-            buttons = {
-                if (searching) PillButton("Stop", quiet = true) { PadBluetooth.stop(context) }
-                else PillButton("Look") { if (allowed) PadBluetooth.search(context) else ask.launch(PadBluetooth.permissions) }
-            },
-        )
-        found.forEach { f ->
-            SettingRow(
-                f.name,
-                if (f.bonded) "Paired. Press any of its buttons to connect it" else "Ready to pair",
-                buttons = { if (!f.bonded) PillButton("Pair") { PadBluetooth.pair(context, f) } },
-            )
-        }
-    }
-    status?.let { SettingsNote(it) }
 }
 
 @Composable

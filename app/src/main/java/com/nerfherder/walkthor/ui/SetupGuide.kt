@@ -127,7 +127,7 @@ fun SetupGuideDialog(
                 Bullet("D-pad or left stick: move between games. L2 / R2: jump to the next letter. Right stick: look around without moving off your game.")
                 Bullet("A: play. Y: its guide. X: options (favourite, hide, pictures, its guide, and Start it in… to pick an emulator for that game alone).")
                 Bullet("Select, or the magnifying glass: search. B clears a search.")
-                Bullet("L1 / R1: the tabs along the top. Games, Apps, Updates, Controllers, then Settings.")
+                Bullet("L1 / R1: the tabs along the top. Games, Apps, then Settings (Updates, Connectivity and the rest).")
 
                 Heading("While you play")
                 Para(
@@ -148,7 +148,7 @@ fun SetupGuideDialog(
                 Heading("Apps, updates and controllers")
                 Bullet("Apps: every app, as a cloud too. Press A on one to open it on the top or bottom screen (or always the same one: Settings › Screen).")
                 Bullet("Updates: each emulator’s version, what’s new and an Update button that installs it.")
-                Bullet("Controllers: pair controllers, and use a pair of Joy-Cons as the Thor’s own controls in every emulator (they join by themselves when both connect).")
+                Bullet("Connectivity: Wi-Fi, Bluetooth and your controllers. Pair controllers, and use a pair of Joy-Cons as the Thor’s own controls in every emulator (they join by themselves when both connect).")
 
                 Heading("Reading a guide")
                 Bullet("Turn pages with L1 / R1 or the D-pad, by tapping the outer edges, or by dragging a page.")

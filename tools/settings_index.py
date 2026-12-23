@@ -38,7 +38,7 @@ def rows(path, fixed_section=None):
 
 items = []
 seen = set()
-for s_, g, t, d in rows(UI / 'LibraryScreen.kt') + rows(UI / 'ControllersPanel.kt', 'CONTROLLERS'):
+for s_, g, t, d in rows(UI / 'LibraryScreen.kt') + rows(UI / 'ConnectivityPanel.kt', 'CONNECTIVITY') + rows(UI / 'ControllersPanel.kt', 'CONNECTIVITY'):
     if d and '${' in d: d = None  # worked out when shown
     if (s_, t) in seen:
         # the same setting written twice (one line or another): keep the one with a description

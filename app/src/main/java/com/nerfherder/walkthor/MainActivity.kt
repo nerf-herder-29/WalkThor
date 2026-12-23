@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         openedAt = android.os.SystemClock.elapsedRealtime()
         super.onCreate(savedInstanceState)
-        // Joy-Cons join by themselves when both connect (Settings › Controllers).
+        // Joy-Cons join by themselves when both connect (Settings › Connectivity).
         com.nerfherder.walkthor.controls.JoyCons.watch(this)
         CrashLog.install(this)
         CrashLog.watchMain(this)
@@ -1200,15 +1200,15 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         com.nerfherder.walkthor.ui.Backdrop.GAME -> if (!onGamesHalf) null else spotForBackdrop?.let { sp ->
                             // A folder: the art of whichever game its slideshow on the top screen is showing.
                             val f = sp.folder
-                            if (f != null && folderSlide?.first == f.id) sp.folderSpots.getOrNull(folderSlide!!.second)?.hero ?: sp.hero
-                            else sp.hero
+                            if (f != null && folderSlide?.first == f.id) sp.folderSpots.getOrNull(folderSlide!!.second)?.let { it.hero ?: it.cover } ?: sp.hero ?: sp.cover
+                            else sp.hero ?: sp.cover
                         }
                         com.nerfherder.walkthor.ui.Backdrop.PICTURE -> remember(backdropVersion) { com.nerfherder.walkthor.ui.Backdrop.file(context) }.takeIf { it.exists() }
                         else -> null
                     }
                     // Tilting the Thor: the art here moves with the top screen's, the games in front of it the other way.
                     val bottomTilt = com.nerfherder.walkthor.ui.rememberTilt(enabled = backdrop != null)
-                    com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt)
+                    com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt, quiet = backdropMode == com.nerfherder.walkthor.ui.Backdrop.GAME)
                     val lit = backdropMode == com.nerfherder.walkthor.ui.Backdrop.LIT
                     if (lit) com.nerfherder.walkthor.ui.LitBackdrop()
                     // Otherwise (the apps side, or no picture yet): plain true black, no dots.

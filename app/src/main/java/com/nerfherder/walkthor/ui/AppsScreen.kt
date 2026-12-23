@@ -649,7 +649,7 @@ fun AppsScreen(
                 SelectionRing("apps", layout, ring = frontAccent(), visible = whereFor == null && !CloudSwap.moving.value)
                 // Everything else, in one quiet line along the top (not while moving between islands).
                 if (onSwitch != null && onSettings != null && !CloudSwap.moving.value && !voiceOpen) QuietLine(
-                    onApps = true, onSwitch = onSwitch, onSettings = onSettings, onSayIt = { startVoice() },
+                    onApps = true, onSwitch = onSwitch, onSettings = onSettings, onSayIt = { startVoice() }, restKey = selected,
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                 )
                 // The floor line: the app you're on, along the bottom.

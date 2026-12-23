@@ -88,6 +88,8 @@ fun GameMenuPage(
     onClose: () -> Unit,
     /** In place of the cover, in the same shape as your games and apps (an app's icon, say). */
     innerPicture: (@Composable () -> Unit)? = null,
+    /** What else is known about it (its year, genre, players and developer), under its name. */
+    facts: List<String> = emptyList(),
 ) {
     val accent = frontAccent()
     val first = remember { FocusRequester() }
@@ -157,6 +159,10 @@ fun GameMenuPage(
                     fontSize = when { title.length > 40 -> 17.sp; title.length > 24 -> 20.sp; else -> 24.sp },
                     lineHeight = when { title.length > 40 -> 20.sp; title.length > 24 -> 23.sp; else -> 27.sp },
                     modifier = Modifier.padding(top = 4.dp),
+                )
+                if (facts.isNotEmpty()) Text(
+                    facts.joinToString(", "), color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp, fontWeight = FontWeight.Light, lineHeight = 17.sp,
+                    modifier = Modifier.padding(top = 8.dp, end = 8.dp),
                 )
             }
             Spacer(Modifier.width(34.dp))

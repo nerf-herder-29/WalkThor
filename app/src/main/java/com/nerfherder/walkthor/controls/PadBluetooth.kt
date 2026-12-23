@@ -2,7 +2,6 @@ package com.nerfherder.walkthor.controls
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
@@ -20,9 +19,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 @SuppressLint("MissingPermission")
 object PadBluetooth {
+    /** A device paired already: [battery] when it says. */
+    data class Paired(val address: String, val name: String, val connected: Boolean, val battery: Int?)
     data class Found(val address: String, val name: String, val bonded: Boolean)
 
     val searching = MutableStateFlow(false)
+    val on = MutableStateFlow(false)
+    val paired = MutableStateFlow<List<Paired>>(emptyList())
     val found = MutableStateFlow<List<Found>>(emptyList())
     /** What's happening ("Pairing Joy-Con (L)…", "Joy-Con (L) paired"), or null. */
     val status = MutableStateFlow<String?>(null)
@@ -39,12 +42,31 @@ object PadBluetooth {
 
     fun bluetoothOn(c: Context) = runCatching { adapter(c)?.isEnabled == true }.getOrDefault(false)
 
-    /** A controller, going by its name or the kind of device it says it is. */
-    private fun isController(d: BluetoothDevice): Boolean {
-        val name = runCatching { d.name }.getOrNull().orEmpty()
-        if (name.contains("Joy-Con", true) || name.contains("Pro Controller", true) || name.contains("controller", true) || name.contains("gamepad", true)) return true
-        val cls = runCatching { d.bluetoothClass }.getOrNull() ?: return false
-        return cls.majorDeviceClass == BluetoothClass.Device.Major.PERIPHERAL && (cls.deviceClass and 0x0C) == 0x08
+    /** Whether Bluetooth's on, and what's paired (the connected ones first). */
+    fun refresh(c: Context) {
+        val a = adapter(c) ?: return
+        on.value = bluetoothOn(c)
+        if (!on.value || !allowed(c)) { paired.value = emptyList(); return }
+        paired.value = runCatching {
+            a.bondedDevices.map { d ->
+                // (Not in Android's public list of what an app can ask, so it may not answer.)
+                val connected = runCatching { BluetoothDevice::class.java.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false)
+                val battery = runCatching { BluetoothDevice::class.java.getMethod("getBatteryLevel").invoke(d) as Int }.getOrNull()
+                Paired(d.address, d.name ?: d.address, connected, battery?.takeIf { connected && it in 0..100 })
+            }.sortedWith(compareByDescending<Paired> { it.connected }.thenBy { it.name.lowercase() })
+        }.getOrDefault(emptyList())
+    }
+
+    /** Switches Bluetooth on or off (through AYN's system helper). False if it couldn't be. */
+    suspend fun setOn(c: Context, want: Boolean): Boolean {
+        val did = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.nerfherder.walkthor.AynSystem.available() && com.nerfherder.walkthor.AynSystem.shell("svc bluetooth " + if (want) "enable" else "disable") != null
+        }
+        if (!did) return false
+        if (!want) stop(c)
+        repeat(12) { if (bluetoothOn(c) == want) return@repeat; kotlinx.coroutines.delay(400) }
+        refresh(c)
+        return on.value == want
     }
 
     private var receiver: BroadcastReceiver? = null
@@ -53,18 +75,17 @@ object PadBluetooth {
     fun search(c: Context) {
         val app = c.applicationContext
         val a = adapter(app) ?: run { status.value = "This device has no Bluetooth"; return }
-        if (!a.isEnabled) { status.value = "Bluetooth is off: switch it on in the quick settings"; return }
+        if (!a.isEnabled) { status.value = "Bluetooth is off: switch it on above"; return }
         stop(app)
-        found.value = runCatching {
-            a.bondedDevices.filter(::isController).map { Found(it.address, it.name ?: it.address, true) }
-        }.getOrDefault(emptyList())
+        found.value = emptyList()
         val r = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, i: Intent) {
                 when (i.action) {
                     BluetoothDevice.ACTION_FOUND -> {
                         val d = device(i) ?: return
-                        if (!isController(d)) return
-                        val f = Found(d.address, d.name ?: d.address, d.bondState == BluetoothDevice.BOND_BONDED)
+                        // (Ones with no name are neighbours' gadgets that aren't offering to pair.)
+                        val name = d.name?.takeIf { it.isNotBlank() } ?: return
+                        val f = Found(d.address, name, d.bondState == BluetoothDevice.BOND_BONDED)
                         found.value = found.value.filter { it.address != f.address } + f
                     }
                     BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> searching.value = false
@@ -75,9 +96,10 @@ object PadBluetooth {
                             BluetoothDevice.BOND_BONDING -> status.value = "Pairing $name…"
                             BluetoothDevice.BOND_BONDED -> {
                                 status.value = "$name paired"
+                                refresh(ctx)
                                 found.value = found.value.map { if (it.address == d.address) it.copy(bonded = true) else it }
                             }
-                            BluetoothDevice.BOND_NONE -> if (status.value?.startsWith("Pairing") == true) status.value = "$name didn’t pair. Hold its sync button and try again"
+                            BluetoothDevice.BOND_NONE -> if (status.value?.startsWith("Pairing") == true) status.value = "$name didn’t pair. Put it back in pairing mode and try again"
                         }
                     }
                 }
@@ -99,7 +121,7 @@ object PadBluetooth {
         searching.value = false
     }
 
-    /** Stops listening (leaving the Controllers tab). */
+    /** Stops listening (leaving the Connectivity tab). */
     fun close(c: Context) {
         stop(c)
         receiver?.let { r -> runCatching { c.applicationContext.unregisterReceiver(r) } }

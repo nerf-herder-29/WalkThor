@@ -111,7 +111,13 @@ fun QuietLine(
     onArrange: (() -> Unit)? = null,
     /** Say it (holding Select): on the games screen. */
     onSayIt: (() -> Unit)? = null,
+    /** What you're on: with Game art's quiet look, the hints fade in once this has stayed the same a moment. */
+    restKey: Any? = null,
 ) {
+    val quiet = quietLook()
+    val rested = rememberRested(restKey)
+    val hints = Modifier.graphicsLayer { alpha = if (quiet) rested.value else 1f }
+    val placeSize = if (quiet) 15.sp else 12.sp
     /** What you can do, with the button that does it in front (tap it too). */
     @Composable
     fun Link(text: String, key: String, glyph: String = key, onClick: () -> Unit) = Row(
@@ -128,10 +134,10 @@ fun QuietLine(
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onSwitch).padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Games", color = Color.White.copy(alpha = if (onApps) 0.3f else 0.85f), fontSize = 12.sp, fontWeight = if (onApps) FontWeight.Light else FontWeight.Normal, maxLines = 1, softWrap = false)
-            Text("Apps", color = Color.White.copy(alpha = if (onApps) 0.85f else 0.3f), fontSize = 12.sp, fontWeight = if (onApps) FontWeight.Normal else FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp))
-            PressGlyph("L1", modifier = Modifier.padding(start = 8.dp))
-            PressGlyph("R1", modifier = Modifier.padding(start = 4.dp))
+            Text("Games", color = Color.White.copy(alpha = if (onApps) 0.3f else 0.85f), fontSize = placeSize, fontWeight = if (onApps) FontWeight.Light else if (quiet) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false)
+            Text("Apps", color = Color.White.copy(alpha = if (onApps) 0.85f else 0.3f), fontSize = placeSize, fontWeight = if (onApps) (if (quiet) FontWeight.SemiBold else FontWeight.Normal) else FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp))
+            PressGlyph("L1", modifier = hints.padding(start = 8.dp))
+            PressGlyph("R1", modifier = hints.padding(start = 4.dp))
         }
         // Search (Select; held, Say it), how they're arranged (L3) and Settings (Start),
         // each with its button in front. They take the room that's left: if it's short, the least
@@ -155,12 +161,12 @@ fun QuietLine(
         FitRow(
             count = links.size,
             keep = links.indices.sortedBy { links[it].first },
-            modifier = Modifier.weight(1f).padding(start = 8.dp),
+            modifier = Modifier.weight(1f).then(hints).padding(start = 8.dp),
         ) { links.forEach { it.second() } }
         // Then the time, the battery and your avatar: always in their place.
         val (time, battery) = rememberClock()
-        Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
-        battery?.let { Text("$it%", color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 4.dp)) }
+        Text(time, color = Color.White, fontSize = if (quiet) 13.sp else 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
+        battery?.let { Text("$it%", color = Color.White.copy(alpha = 0.55f), fontSize = if (quiet) 13.sp else 11.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = if (quiet) 7.dp else 4.dp)) }
         // Your avatar at the very end (Settings › General › Your avatar). Tap it (or press Y) to change it.
         val hdrContext = androidx.compose.ui.platform.LocalContext.current
         androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(hdrContext) }
@@ -187,7 +193,7 @@ object RailFocus {
 
 /** Settings' sections, down the side rail: Updates, then each section. */
 val SettingsTabs: List<MainTab> by lazy {
-    val first = listOf(SettingsSection.CONTROLLERS, SettingsSection.SHORTCUTS)
+    val first = listOf(SettingsSection.CONNECTIVITY, SettingsSection.SHORTCUTS)
     // Search first, then Updates, then each section.
     listOf<MainTab>(MainTab.Settings(SettingsSection.SEARCH), MainTab.Updates) +
         (first + SettingsSection.entries.filter { it !in first && it != SettingsSection.SEARCH }).map { MainTab.Settings(it) }

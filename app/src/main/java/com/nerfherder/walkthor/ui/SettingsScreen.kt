@@ -60,8 +60,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 enum class SettingsSection(val label: String) {
     /** Find any setting by name. */
     SEARCH("Search"),
-    /** Joy-Cons as the Thor's controller, pairing, what's connected. */
-    CONTROLLERS("Controllers"),
+    /** Wi-Fi, Bluetooth, and controllers (Joy-Cons as the Thor's own). */
+    CONNECTIVITY("Connectivity"),
     GENERAL("General"),
     SHORTCUTS("Shortcuts"),
     SCREEN("Screen"),

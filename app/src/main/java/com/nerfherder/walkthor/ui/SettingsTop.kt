@@ -418,12 +418,14 @@ fun SectionIcon(section: SettingsSection, tint: Color, modifier: Modifier = Modi
                 drawPath(hill, tint, style = stroke)
                 drawCircle(tint, radius = s * 0.07f, center = Offset(s * 0.7f, s * 0.32f), style = stroke)
             }
-            SettingsSection.CONTROLLERS -> {
-                // An arcade stick: a ball-top stick on its base, and a button.
-                drawRoundRect(tint, Offset(s * 0.125f, s * 0.73f), Size(s * 0.75f, s * 0.165f), CornerRadius(s * 0.06f), style = stroke)
-                drawLine(tint, Offset(s * 0.5f, s * 0.73f), Offset(s * 0.5f, s * 0.425f), w, StrokeCap.Round)
-                drawCircle(tint, radius = s * 0.158f, center = Offset(s * 0.5f, s * 0.267f), style = stroke)
-                drawCircle(tint, radius = w * 0.9f, center = Offset(s * 0.75f, s * 0.608f))
+            SettingsSection.CONNECTIVITY -> {
+                // A signal: a dot and three arcs.
+                val at = Offset(s * 0.5f, s * 0.8f)
+                drawCircle(tint, radius = w * 0.95f, center = at)
+                for (i in 1..3) {
+                    val r = s * 0.21f * i
+                    drawArc(tint, 225f, 90f, false, Offset(at.x - r, at.y - r), Size(r * 2, r * 2), style = stroke)
+                }
             }
             SettingsSection.ABOUT -> {
                 // An "i" in a circle.

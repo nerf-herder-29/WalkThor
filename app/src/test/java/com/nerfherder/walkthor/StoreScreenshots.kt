@@ -2195,7 +2195,90 @@ class StoreScreenshots {
     }
 
     @Test
-    fun controllersTab() = settingsTab(com.nerfherder.walkthor.ui.SettingsSection.CONTROLLERS, "46-controllers-tab")
+    fun connectivityTab() {
+        com.nerfherder.walkthor.Wifi.state.value = com.nerfherder.walkthor.Wifi.State(
+            true, true, com.nerfherder.walkthor.Wifi.Net("Juniper Street", 3, true, com.nerfherder.walkthor.Wifi.Lock.WPA2, true),
+            listOf(
+                com.nerfherder.walkthor.Wifi.Net("Juniper Street Guest", 2, true, com.nerfherder.walkthor.Wifi.Lock.WPA2, true),
+                com.nerfherder.walkthor.Wifi.Net("Corner Cafe", 1, false, com.nerfherder.walkthor.Wifi.Lock.OPEN),
+                com.nerfherder.walkthor.Wifi.Net("Upstairs", 0, false, com.nerfherder.walkthor.Wifi.Lock.WPA2),
+            ),
+        )
+        settingsTab(com.nerfherder.walkthor.ui.SettingsSection.CONNECTIVITY, "46-connectivity-tab")
+        com.nerfherder.walkthor.Wifi.state.value = null
+    }
+
+    @Test
+    fun connectivityNoHelper() {
+        com.nerfherder.walkthor.Wifi.state.value = com.nerfherder.walkthor.Wifi.State(false)
+        settingsTab(com.nerfherder.walkthor.ui.SettingsSection.CONNECTIVITY, "check-connectivity-no-helper")
+        com.nerfherder.walkthor.Wifi.state.value = null
+    }
+
+    /** A made-up picture for a game: hills at dusk. */
+    private fun fakeArt(name: String, w: Int, h: Int): android.net.Uri {
+        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val cv = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF3A1420.toInt(), 0xFF8A2C22.toInt(), 0xFFF08A4A.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
+        cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p); p.shader = null
+        p.color = 0xFFFFD08A.toInt(); cv.drawCircle(w * 0.3f, h * 0.42f, h * 0.12f, p)
+        listOf(0xFFA8452A to 0.55f, 0xFF6A2A22 to 0.68f, 0xFF2A0F1C to 0.82f).forEachIndexed { i, (c, y) ->
+            p.color = c.toInt()
+            val path = android.graphics.Path(); path.moveTo(0f, h.toFloat())
+            for (x in 0..w step 8) path.lineTo(x.toFloat(), h * y - h * 0.06f * kotlin.math.sin(x * 6f / w + i * 2f) - (if (x % 32 == 0) h * 0.05f else 0f))
+            path.lineTo(w.toFloat(), h.toFloat()); path.close(); cv.drawPath(path, p)
+        }
+        val f = java.io.File(app.cacheDir, "$name.png")
+        f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        return android.net.Uri.fromFile(f)
+    }
+
+    private fun artSpot() = com.nerfherder.walkthor.ui.Spotlight(
+        rom = frontendRoms()[0], system = "Nintendo GameCube", hero = fakeArt("hero", 960, 540), cover = fakeArt("cover", 400, 400),
+        description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out.",
+        lastPlayed = "yesterday", playTime = "12 h 40 m", guide = null, favorite = false, position = 7, total = 15,
+    )
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun quietTopWithArt() {
+        seedSessions(frontendRoms()[0].id)
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
+        content { com.nerfherder.walkthor.ui.TopSpotlight(artSpot()) }
+        settle(); Thread.sleep(600); settle()
+        shot("check-quiet-top")
+    }
+
+    @Test
+    fun quietBottomWithArt() {
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        val hero = fakeArt("hero", 960, 540)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.BackdropPicture(hero, quiet = true)
+                com.nerfherder.walkthor.ui.FrontendScreen(
+                    roms = frontendRoms(), books = shelf, coverFile = { null },
+                    onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
+                )
+            }
+        }
+        settle(); Thread.sleep(600); settle()
+        shot("check-quiet-bottom")
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
+    }
+
+    /** The look before Game art's, for anyone on Lit. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun litTop() {
+        seedSessions(frontendRoms()[0].id)
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
+        com.nerfherder.walkthor.ui.Backdrop.setMode(app, com.nerfherder.walkthor.ui.Backdrop.LIT)
+        content { com.nerfherder.walkthor.ui.TopSpotlight(artSpot()) }
+        settle(); Thread.sleep(600); settle()
+        shot("check-lit-top")
+        com.nerfherder.walkthor.ui.Backdrop.setMode(app, com.nerfherder.walkthor.ui.Backdrop.GAME)
+    }
 
     @Test
     fun shortcutsTab() = settingsTab(com.nerfherder.walkthor.ui.SettingsSection.SHORTCUTS, "47-shortcuts-tab")

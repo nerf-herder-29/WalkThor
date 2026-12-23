@@ -193,6 +193,7 @@ object AppsTop {
  */
 @Composable
 fun AppsExplainer(app: InstalledApp?, count: Int) {
+    val quiet = quietLook()
     val context = LocalContext.current
     val pinnedIds by AppCatalog.pinned.collectAsState()
     val appPosition by AppsTop.position.collectAsState()
@@ -256,7 +257,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             }
             AppFacts(kind, version, updated, size)
         }
-        Box(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
+        Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF08080A))) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
             if (app != null) {
                 val icon = app.icon
@@ -265,10 +266,10 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 // black on the right where the app is written.
                 Box(
                     Modifier.fillMaxHeight().fillMaxWidth(0.66f).background(
-                        Brush.linearGradient(listOf(tint.copy(alpha = 0.75f), androidx.compose.ui.graphics.lerp(tint, Color.Black, 0.72f), Color(0xFF08080A)), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset.Infinite),
+                        Brush.linearGradient(listOf(tint.copy(alpha = if (quiet) 0.42f else 0.75f), androidx.compose.ui.graphics.lerp(tint, Color.Black, if (quiet) 0.86f else 0.72f), if (quiet) Color.Black else Color(0xFF08080A)), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset.Infinite),
                     ),
                 )
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xEB08080A), 0.72f to Color(0xFF08080A))))
+                Box(Modifier.fillMaxSize().background(if (quiet) Brush.horizontalGradient(0.24f to Color.Transparent, 0.56f to Color.Black) else Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xEB08080A), 0.72f to Color(0xFF08080A))))
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).
                 Box(Modifier.fillMaxHeight().fillMaxWidth(0.54f), contentAlignment = Alignment.Center) {
@@ -318,7 +319,13 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 // On the right, as for a game: kind, name, version, then a few numbers.
                 val kind = facts?.kind
                 val accent = frontAccent()
-                Column(
+                val where by AppsWhere.choice.collectAsState()
+                if (quiet) QuietColumn(
+                    kind ?: "Android", app.label, app.packageName, null,
+                    when (where) { AppsWhere.TOP -> "Opens on the top screen"; AppsWhere.BOTTOM -> "Opens on the bottom screen"; else -> "Asks which screen to open on" } +
+                        if (app.packageName in pinnedIds) ", pinned to the dock" else "",
+                    readable(tint), Modifier.graphicsLayer { alpha = ghost(app.packageName) },
+                ) else Column(
                     Modifier.align(Alignment.TopEnd).padding(top = 96.dp, end = 55.dp, bottom = 88.dp).fillMaxWidth(0.36f)
                         .graphicsLayer { alpha = ghost(app.packageName) },
                 ) {
@@ -331,7 +338,6 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         fontSize = if (app.label.length > 18) 36.sp else 46.sp, lineHeight = if (app.label.length > 18) 39.sp else 49.sp,
                         maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
                     )
-                    val where by AppsWhere.choice.collectAsState()
                     val stats = listOfNotNull(
                         when (where) { AppsWhere.TOP -> "Top"; AppsWhere.BOTTOM -> "Bottom"; else -> "Ask" } to "OPENS ON",
                         (if (app.packageName in pinnedIds) "Pinned" else "Not pinned") to "DOCK",
@@ -354,12 +360,12 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         Modifier.padding(top = 20.dp),
                     )
                 }
-                ColumnRule()
+                if (!quiet) ColumnRule()
             }
         }
         }
         // Outside the fade between apps, so it rolls from one number to the next.
-        if (app != null) PlaceNumber(appPosition, count, Modifier.graphicsLayer { alpha = ghost(app.packageName) })
+        if (app != null && !quiet) PlaceNumber(appPosition, count, Modifier.graphicsLayer { alpha = ghost(app.packageName) })
         // Your avatar beside the clock (glancing as you move through your apps).
         val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
         val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
@@ -368,9 +374,10 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         if (meShown) LiveAvatar(me, TOP_AVATAR, Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 24.dp), ring = true, rest = 0.3f, place = appPosition)
         ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (meShown) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (meShown) TOP_CLOCK else 40.dp))
         // Each screen's brightness, top right, as on the games screen.
-        BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
+        if (!quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
+        val rested = rememberRested(app?.packageName)
         if (app != null) Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp).graphicsLayer { alpha = ghost(app.packageName) },
+            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = if (quiet) 34.dp else 46.dp).graphicsLayer { alpha = ghost(app.packageName) * (if (quiet) rested.value else 1f) },
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { Hint("A", "Open"); Hint("X", "Options") }

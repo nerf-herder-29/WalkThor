@@ -124,13 +124,13 @@ controller, and the button hints on screen light up as you press them.
   Android's memory killer. It uses AYN's own system helper and needs Force SELinux off, as the Thor ships. Based on
   [asa07-salihg's research](https://github.com/Droid-Deck/DroidDeck/issues/3324).
 
-### Apps, Updates and Controllers
+### Apps, Updates and Connectivity
 - **Apps:** every app in the same layout as your games, with its own top screen. Open one on the top or bottom
   screen, or always the same one; X for its options.
 - **Updates** (Settings): each emulator's installed version, the newest release and what's new, and an Update
   button that downloads it and installs it. WalkThor knows where many emulators publish their releases (GitHub,
   Dolphin's and PokeDaisy's own sites); for others, paste the release page once.
-- **Controllers** (Settings): pair controllers without leaving WalkThor, see which controller a press came from,
+- **Connectivity** (Settings): Wi-Fi, Bluetooth and your controllers in one place. Join a network, pair headphones or controllers without leaving WalkThor, see which controller a press came from,
   and use a **pair of Joy-Cons as the Thor's own controls**. They join by themselves when both connect, so every
   emulator already set up for the Thor just works with them, with Home as the Thor's Back button and adjustable
   stick sensitivity. **Any other Bluetooth or USB controller** can join the same way, with its face buttons by
@@ -157,7 +157,7 @@ by `.github/workflows/screenshots.yml`. Each version's notes are in `release-not
   system. Some emulators need permission to your ROMs folder set up inside the emulator first.
 - **Anything else:** after a game closes, WalkThor saves a game report (Settings › About › *About & licences* ›
   Diagnostics › *Share game report*). Attach it to an [issue](https://github.com/nerf-herder-29/WalkThor/issues).
-- **Joy-Cons:** Settings › Controllers › *Check* shows how the Thor sees them; share it with an issue.
+- **Joy-Cons:** Settings › Connectivity › *Check* shows how the Thor sees them; share it with an issue.
 
 ## How it was made
 

@@ -139,8 +139,13 @@ Everything else stays on your device.
   app, emulators can add game shortcuts to it; WalkThor keeps the shortcut's name and icon, on the
   device.
 
-- **Controllers and Joy-Cons, only when you use them.** The Controllers tab lists the controllers
-  Android knows about, and, when you look for controllers to pair, asks Android to look for Bluetooth controllers
+- **Wi-Fi and Bluetooth, only while the Connectivity tab is open.** It asks Android, through the Thor's
+  system helper, whether Wi-Fi is on, which network you're on, and which are nearby, to show them to
+  you. It does this without asking for your location. A Wi-Fi password you type goes straight to
+  Android. It lists your paired Bluetooth devices and whether they're connected. None of it is kept or sent.
+
+- **Controllers and Joy-Cons, only when you use them.** The Connectivity tab lists the controllers
+  Android knows about, and, when you look for devices to pair, asks Android to look for Bluetooth devices
   nearby (Android asks your permission to find nearby devices; WalkThor never asks for your
   location). With a pair of Joy-Cons joined, a small WalkThor program runs through the Thor's system
   helper: it reads the two Joy-Cons' button and stick reports and passes them on as the Thor's own
