@@ -155,7 +155,8 @@ fun GameTabsRow(
     actOnDown: Boolean = false,
 ) {
     Box(modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
-        if (selected != null && selected != GameTab.HOME) Text(
+        if (selected != null && selected != GameTab.HOME && quietLook()) Text(selected.label, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp, maxLines = 1)
+        else if (selected != null && selected != GameTab.HOME) Text(
             selected.label.uppercase(), style = SystemNameStyle.copy(color = BookColors.Text, fontSize = 11.sp, letterSpacing = 1.8.sp),
             maxLines = 1,
         )
@@ -317,7 +318,7 @@ fun GameTabBar(
         start = {
             // Back to Home (B does the same).
             Text(
-                "\u2039  Home", color = tint, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                "\u2039  Home", color = if (quietLook()) Color.White.copy(alpha = 0.75f) else tint, fontSize = 15.sp, fontWeight = if (quietLook()) FontWeight.Light else FontWeight.SemiBold, maxLines = 1, softWrap = false,
                 modifier = Modifier.padding(start = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).clickable(onClick = onBack)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             )

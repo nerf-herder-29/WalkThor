@@ -67,8 +67,18 @@ private val Rule = Color(0xFF1A191D)
 /** A small heading in spaced capitals. */
 @Composable
 internal fun DrawerHeading(text: String, modifier: Modifier = Modifier, color: Color = frontAccent()) {
-    Text(text.uppercase(), style = SystemNameStyle.copy(color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp), maxLines = 1, modifier = modifier)
+    // (Game art's look: in plain words, a little larger.)
+    if (quietLook()) Text(text, color = color, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
+    else Text(text.uppercase(), style = SystemNameStyle.copy(color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp), maxLines = 1, modifier = modifier)
 }
+
+/** A small word that does something ("Add guide"): capitals, or as it is with Game art's look. */
+@Composable
+internal fun quietCaps(text: String) = if (quietLook()) text else text.uppercase()
+@Composable
+internal fun quietWord(color: Color) =
+    if (quietLook()) androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, color = color, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    else SystemNameStyle.copy(color = color, fontSize = 11.sp, letterSpacing = 1.6.sp)
 
 /** A word that's picked like a chip: brighter, with corner brackets, when [on]. */
 @Composable
@@ -495,7 +505,7 @@ internal fun DrawerTab(
     gameName: String?, systemColor: Color?, opensOn: String, guide: String?,
     onOpensOn: () -> Unit, onGuide: () -> Unit, topBar: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Column(Modifier.fillMaxSize().background(backdropOr(Color.Black))) {
         topBar()
         // Room kept at the bottom for the swipe-up handle.
         Row(Modifier.weight(1f).fillMaxWidth().padding(start = 30.dp, end = 30.dp, top = 22.dp, bottom = 30.dp)) {

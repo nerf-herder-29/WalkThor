@@ -105,8 +105,10 @@ fun GameMenuPage(
     val startAt = (wasAt[list] ?: 0).coerceIn(0, (items.size - 1).coerceAtLeast(0))
     LaunchedEffect(list) { runCatching { first.requestFocus() } }
     androidx.activity.compose.BackHandler { onClose() }
+    // (Game art's look: a sheet of frosted glass, with your games blurred behind it.)
+    GlassWhile()
     Box(
-        Modifier.fillMaxSize().background(Color.Black)
+        Modifier.fillMaxSize().background(if (quiet) Color.Black.copy(alpha = 0.28f) else Color.Black)
             // Taps on empty space close it; nothing falls through to the cloud.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClose() }
             .onPreviewKeyEvent { e ->
@@ -123,21 +125,20 @@ fun GameMenuPage(
             },
     ) {
         // The game's art, faded in behind.
-        (hero ?: cover)?.let { art ->
+        if (!quiet) (hero ?: cover)?.let { art ->
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(art).build(),
                 contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (quiet) 0.5f else 0.45f },
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f },
             )
         }
-        Box(Modifier.fillMaxSize().background(
-            if (quiet) Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.2f), 0.4f to Color.Black.copy(alpha = 0.72f), 0.64f to Color.Black)
-            else Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.92f))),
-        ))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
-        Row(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!quiet) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.92f)))))
+        if (!quiet) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
+        Row(
+            (if (quiet) Modifier.fillMaxSize().padding(16.dp).glass(30.dp, accent).padding(horizontal = 24.dp, vertical = 14.dp)
+            else Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 26.dp)), verticalAlignment = Alignment.CenterVertically) {
             // The game: its cover in its system's ring, its name and system.
-            Column(Modifier.width(210.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.width(if (quiet) 176.dp else 210.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
                 val picture: @Composable () -> Unit = {
                     Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22))) {
                         if (innerPicture != null) innerPicture()
@@ -152,11 +153,11 @@ fun GameMenuPage(
                 when (layout) {
                     // (No ring: the picture alone, with a soft shadow, as on the games screen.)
                     GamesLayout.BUBBLES, GamesLayout.WHEEL -> Box(
-                        Modifier.size(170.dp).shadow(24.dp, CircleShape).clip(CircleShape),
+                        Modifier.size(if (quiet) 156.dp else 170.dp).shadow(24.dp, CircleShape).clip(CircleShape),
                     ) { picture() }
                     GamesLayout.SHELF -> SystemFrame(systemColor, null, 10.dp, false, accent, Modifier.width(150.dp).aspectRatio(0.71f), stroke = 3.dp) { picture() }
-                    GamesLayout.LIST -> SystemFrame(systemColor, null, 22.dp, false, accent, Modifier.size(170.dp), stroke = 3.dp) { picture() }
-                    GamesLayout.GRID -> SystemFrame(systemColor, null, 8.dp, false, accent, Modifier.size(170.dp), stroke = 3.dp) { picture() }
+                    GamesLayout.LIST -> SystemFrame(systemColor, null, 22.dp, false, accent, Modifier.size(if (quiet) 156.dp else 170.dp), stroke = 3.dp) { picture() }
+                    GamesLayout.GRID -> SystemFrame(systemColor, null, 8.dp, false, accent, Modifier.size(if (quiet) 156.dp else 170.dp), stroke = 3.dp) { picture() }
                 }
                 // Its system in small capitals in your accent, then its name.
                 systemName?.let {
@@ -177,7 +178,7 @@ fun GameMenuPage(
                     modifier = Modifier.padding(top = 8.dp, end = 8.dp),
                 )
             }
-            Spacer(Modifier.width(34.dp))
+            Spacer(Modifier.width(if (quiet) 24.dp else 34.dp))
             // What you can do with it.
             Column(
                 Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())

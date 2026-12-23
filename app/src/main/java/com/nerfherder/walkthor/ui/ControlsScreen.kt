@@ -119,7 +119,7 @@ fun ControlsScreen(
 
     val accent = frontAccent()
     val muted = Color(0xFF8A847A)
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(backdropOr(Color.Black))) {
         Column(Modifier.fillMaxSize()) {
             if (topBar != null) topBar()
             else Row(

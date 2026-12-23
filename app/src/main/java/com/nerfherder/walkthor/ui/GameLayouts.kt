@@ -216,10 +216,17 @@ internal fun SystemFrame(
     stroke: androidx.compose.ui.unit.Dp = 2.5.dp,
     /** Raised off the surface (the one you're on): a deeper edge and a softer, wider shadow. */
     lifted: Boolean = selected,
+    /** Which piece this is ("games#3"), for the finish chosen in Settings (see Finish). */
+    spot: String? = null,
+    /** One you're not on: dimmed (inside its finish, which isn't). */
+    dim: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    val finish = LocalFinish.current?.takeIf { spot != null }
     Box(
         modifier.litShadow(lifted).drawWithContent {
+            if (finish != null) { if (finish.light) finishShadow(size.width, size.height); finishUnder(finish, false, corner.toPx(), lifted) }
+            else {
             // Its thickness: a darker edge showing just below, like a tile seen from a little above.
             val edge = (if (lifted) 4.dp else 3.dp).toPx()
             drawRoundRect(
@@ -228,7 +235,9 @@ internal fun SystemFrame(
                 size = size,
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx()),
             )
+            }
             drawContent()
+            if (finish != null) finishOver(finish, spot, false, corner.toPx(), lifted)
             if (selected) {
                 val w = stroke.toPx()
                 val o = 5.dp.toPx() + w / 2f
@@ -241,7 +250,7 @@ internal fun SystemFrame(
             }
         },
     ) {
-        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(corner))) {
+        Box(Modifier.fillMaxSize().quietDim(dim && finish != null, finish).clip(RoundedCornerShape(corner))) {
             content()
             val text = label?.takeIf { labelSize != null && it.isNotBlank() }
             if (text != null && color != null) SystemNameInside(text, color, labelSize!!, round = false)
@@ -313,10 +322,13 @@ fun GameLayout(
     val fadeOut = launching?.let { ramp(it, 0f, 0.176f) } ?: 0f
     LitChosen(spotKey, selected, if (count > 0) facts.color(selected.coerceIn(0, count - 1)) else null)
     val lit = LocalLit.current
+    val finish = LocalFinish.current
+    fun away(i: Int) = i != selected && launching == null
     val cascade = LocalCascade.current
     val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
     fun Modifier.tap(i: Int, light: Boolean = true, gloss: Boolean = light, round: Boolean = false) = (if (light) litSpot(spotKey, i) else this)
-        .quietDim(i != selected && launching == null)
+        // (With a finish, the picture dims inside it: see SystemFrame.)
+        .quietDim(away(i) && finish == null)
         .cascadePiece(cascade, spotKey, i, liftPx)
         .litGloss(lit && gloss, spotKey, i, round)
         .combinedClickable(
@@ -373,7 +385,7 @@ fun GameLayout(
                         ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize()) { item(i) } }
                         SystemFrame(
                             facts.color(i), facts.system(i).takeIf { facts.named }, 10.dp, false, ring,
-                            Modifier.place(false).tap(i).stackBehind(facts.stack(i), facts.color(i), 10.dp), labelSize = 9.dp, stroke = 3.dp, lifted = isSel,
+                            Modifier.place(false).tap(i).stackBehind(facts.stack(i), facts.color(i), 10.dp), labelSize = 9.dp, stroke = 3.dp, lifted = isSel, spot = "$spotKey#$i", dim = away(i),
                         ) { item(i) }
                     }
                     // The one you're on: its name (and time played) along the bottom, as in the Grid.
@@ -410,7 +422,7 @@ fun GameLayout(
                                 facts.color(i), facts.system(i).takeIf { facts.named }, 8.dp, false, ring,
                                 Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = lift; scaleY = lift }
                                     .tap(i).stackBehind(facts.stack(i), facts.color(i), 8.dp),
-                                labelSize = if (rows >= 4) 6.5.dp else 7.5.dp, lifted = isSel,
+                                labelSize = if (rows >= 4) 6.5.dp else 7.5.dp, lifted = isSel, spot = "$spotKey#$i", dim = away(i),
                             ) { item(i) }
                         }
                     }
@@ -433,13 +445,14 @@ fun GameLayout(
                                     .then(if (isSel) Modifier.litShadow(lifted = true) else Modifier)
                                     .clip(RoundedCornerShape(14.dp))
                                     // With Lit, a band of light falls across the row instead.
-                                    .background(if (isSel && !lit) Color(0xFF1C1A20) else Color.Transparent)
+                                    .background(if (isSel && !lit) Color(0xFF1C1A20).copy(alpha = if (finish != null) 0.72f else 1f) else Color.Transparent)
+                                    .then(if (isSel) Modifier.finishRow(finish, "$spotKey#$i", 14.dp) else Modifier)
                                     .tap(i, gloss = false).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp).stackBehind(facts.stack(i), facts.color(i), 9.dp, StackKind.SIDE), stroke = 2.dp) { item(i) }
+                                SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp).stackBehind(facts.stack(i), facts.color(i), 9.dp, StackKind.SIDE), stroke = 2.dp, lifted = false, spot = "$spotKey#$i", dim = away(i)) { item(i) }
                                 Spacer(Modifier.width(16.dp))
-                                Column(Modifier.weight(1f)) {
+                                Column(Modifier.weight(1f).quietDim(away(i) && finish != null, finish)) {
                                     Text(
                                         facts.title(i), color = if (isSel) Color.White else Color(0xFFCFC8BD),
                                         fontSize = 17.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
@@ -492,6 +505,14 @@ fun GameLayout(
                                     ),
                                     radius = rim, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
                                 )
+                                // The top screen's light, falling across the dial's top.
+                                if (finish?.light == true) {
+                                    val from = center + androidx.compose.ui.geometry.Offset(rim * 0.55f, -rim * 0.95f)
+                                    drawCircle(
+                                        Brush.radialGradient(0f to finish.color().copy(alpha = 0.30f), 1f to Color.Transparent, center = from, radius = rim),
+                                        radius = rim,
+                                    )
+                                }
                             },
                     )
                     // Where the light and the brackets stay: the pointer. The dial turns beneath it, so the
@@ -519,7 +540,7 @@ fun GameLayout(
                                 // (Inside its tap, so the stack's back layers lift and fade with it between games and apps.)
                                 .tap(i, light = false, gloss = true, round = true)
                                 .stackBehind(facts.stack(i), facts.color(i), 0.dp, StackKind.ROUND),
-                            lifted = i == selected, labelSize = 7.5.dp,
+                            lifted = i == selected, labelSize = 7.5.dp, spot = "$spotKey#$i", dim = away(i),
                         ) { item(i) }
                     }
                     // The pointer, and the name of the one at it.
@@ -829,9 +850,9 @@ fun QuietHints(modifier: Modifier = Modifier, a: String? = "Play", x: String? = 
  * The games and apps you're not on: dimmed and their colour drained, so the one you're on stands
  * out on its own (no outline round it).
  */
-fun Modifier.quietDim(on: Boolean): Modifier = if (!on) this else graphicsLayer {
+internal fun Modifier.quietDim(on: Boolean, finish: FinishLook? = null): Modifier = if (!on) this else graphicsLayer {
     alpha = QuietLook.ALPHA
-    QuietLook.drained?.let { renderEffect = it }
+    (if (finish != null) finish.others() else QuietLook.drained)?.let { renderEffect = it }
 }
 
 object QuietLook {

@@ -679,7 +679,7 @@ private fun fitRect(w: Float, h: Float, space: Size): Rect {
 /** One of the mirror's tools, as a small word in capitals. */
 @Composable
 private fun MirrorWord(text: String) {
-    Text(text.uppercase(), style = SystemNameStyle.copy(color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, letterSpacing = 1.6.sp), maxLines = 1)
+    Text(quietCaps(text), style = quietWord(Color.White.copy(alpha = 0.9f)), maxLines = 1)
 }
 
 /** A tool's word, tappable, with room round it. */

@@ -246,7 +246,8 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         val from = change.segment.initialState
         val comesOn = remember { moves && from != null && app != null && from.packageName != app.packageName }
         val entrance = rememberEntrance(comesOn, skip = drop != null)
-        androidx.compose.runtime.CompositionLocalProvider(LocalEntrance provides entrance.takeIf { moves }) {
+        val finish = rememberFinish(app?.let { readable(iconTint(it.icon)) } ?: Color.White)
+        androidx.compose.runtime.CompositionLocalProvider(LocalEntrance provides entrance.takeIf { moves }, LocalFinish provides finish) {
         // What's known about it: its kind, version, last update and size.
         val facts = remember(app?.packageName) {
             app ?: return@remember null
@@ -289,7 +290,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 // room between your avatar (top left) and the place number (bottom left).
                 Box(Modifier.fillMaxHeight().fillMaxWidth(0.54f), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 40.dp)) {
-                        val iconModifier = Modifier.size(170.dp)
+                        val iconModifier = Modifier.topGlow().size(170.dp)
                         Box(
                             iconModifier
                                 // Where it is, so its launch screen opens out of it.
@@ -319,6 +320,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                                     }
                                 }
                                 // Its shadow goes with it (it used to stay behind when the icon fell to the bottom screen).
+                                .topFinish(disc = false)
                                 .shadow(30.dp, RoundedCornerShape(44.dp)),
                         ) { AppPicture(app) }
                         // Its reflection: upside down just under it, fading out (gone while it's away).

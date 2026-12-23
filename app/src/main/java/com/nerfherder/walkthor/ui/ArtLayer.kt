@@ -85,12 +85,13 @@ private class WholePart(val top: Boolean) : Alignment {
  * across both (very wide pictures don't).
  */
 @Composable
-internal fun ArtLayer(picture: Any, top: Boolean, tilt: Tilt?, modifier: Modifier = Modifier, onWhole: (Boolean) -> Unit = {}, alpha: () -> Float) {
+internal fun ArtLayer(picture: Any, top: Boolean, tilt: Tilt?, modifier: Modifier = Modifier, onWhole: (Boolean) -> Unit = {}, tint: androidx.compose.ui.graphics.ColorFilter? = null, alpha: () -> Float) {
     AsyncImage(
         model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).build(),
         contentDescription = null,
         contentScale = WholeScale,
         alignment = remember(top) { WholePart(top) },
+        colorFilter = tint,
         onSuccess = { s ->
             val d = s.result.drawable
             if (d.intrinsicWidth > 0 && d.intrinsicHeight > 0) onWhole(d.intrinsicWidth.toFloat() / d.intrinsicHeight <= WIDEST)

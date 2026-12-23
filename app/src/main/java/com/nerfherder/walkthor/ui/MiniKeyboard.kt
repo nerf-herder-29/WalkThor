@@ -58,6 +58,8 @@ fun MiniKeyboard(
 ) {
     val big = keyHeight > 34.dp
     val accent = frontAccent()
+    // (Game art's look: keys of glass, over the art.)
+    val glassy = quietLook()
     var row by remember { mutableIntStateOf(1) }
     var col by remember { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
@@ -81,7 +83,7 @@ fun MiniKeyboard(
         if (dc != 0) col = (col + dc).mod(ROWS[row].size)
     }
     Column(
-        modifier.fillMaxWidth().background(Color(0xFF0E0D11)).padding(horizontal = 10.dp, vertical = 8.dp)
+        modifier.fillMaxWidth().then(if (glassy) Modifier.background(Color.Black.copy(alpha = 0.35f)) else Modifier.background(Color(0xFF0E0D11))).padding(horizontal = 10.dp, vertical = 8.dp)
             .focusRequester(focus)
             .onPreviewKeyEvent { e ->
                 val k = e.nativeKeyEvent
@@ -114,8 +116,8 @@ fun MiniKeyboard(
                     val wide = key == SPACE
                     Box(
                         Modifier.weight(if (wide) 3f else 1f).height(keyHeight).clip(RoundedCornerShape(7.dp))
-                            .background(if (on) accent.copy(alpha = 0.22f) else Color(0xFF1A181E))
-                            .border(1.dp, if (on) accent else Color(0xFF26232A), RoundedCornerShape(7.dp))
+                            .background(if (on) accent.copy(alpha = 0.22f) else if (glassy) Color.White.copy(alpha = 0.09f) else Color(0xFF1A181E))
+                            .border(1.dp, if (on) accent else if (glassy) Color.White.copy(alpha = 0.16f) else Color(0xFF26232A), RoundedCornerShape(7.dp))
                             .pointerInput(key) { detectTapGestures { row = r; col = c; press(key) } },
                         contentAlignment = Alignment.Center,
                     ) {

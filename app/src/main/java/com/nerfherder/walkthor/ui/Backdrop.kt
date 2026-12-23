@@ -82,7 +82,10 @@ internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null, quiet: Boolean =
         if (p != null && quiet) Box(Modifier.fillMaxSize()) {
             // Game art: one picture with the top screen's (see ArtLayer), black where the name is.
             var whole by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
-            ArtLayer(p, top = false, tilt, onWhole = { whole = it }) { 0.44f }
+            ArtLayer(
+                p, top = false, tilt, onWhole = { whole = it },
+                tint = if (p is Uri) backdropTint(rememberArtColor(p, Color.White)) else null,
+            ) { 0.44f }
             Box(
                 Modifier.fillMaxSize().background(
                     // (Running on from the top screen, it isn't dark where the two meet.)

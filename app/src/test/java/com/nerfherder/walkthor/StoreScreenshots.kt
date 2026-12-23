@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor
 
+import com.nerfherder.walkthor.ui.behindGlass
 import com.nerfherder.walkthor.ui.SystemNameInside
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -112,11 +113,15 @@ class StoreScreenshots {
     private fun content(
         hero: String? = null,
         body: @Composable () -> Unit,
-    ) = compose.setContent {
-        com.nerfherder.walkthor.ui.GameTabs.indicatorX = Float.NaN
-        WalkThorTheme {
-            CompositionLocalProvider(LocalPageColors provides DarkPages) {
-                body()
+    ) {
+        val behind = hero?.let { Uri.parse(it) }?.also { preload(it) }
+        compose.setContent {
+            com.nerfherder.walkthor.ui.GameTabs.indicatorX = Float.NaN
+            WalkThorTheme {
+                CompositionLocalProvider(LocalPageColors provides DarkPages) {
+                    // ([hero]: a page while that game plays, over its art.)
+                    if (behind != null) com.nerfherder.walkthor.ui.PlayingLook(null, previewArt = behind) { body() } else body()
+                }
             }
         }
     }
@@ -632,7 +637,7 @@ class StoreScreenshots {
     @Test
     fun readerTabs() {
         val book = importSample()
-        content(hero = fakeHero()) {
+        content {
             ReaderScreen(
                 bookId = book.id, onBack = {}, onClose = {}, onSwapScreen = {},
                 tabs = com.nerfherder.walkthor.ui.TabsState(com.nerfherder.walkthor.ui.GameTab.GUIDE) {},
@@ -686,7 +691,7 @@ class StoreScreenshots {
 
     @Test
     fun guideTab() {
-        content {
+        content(hero = fakeHero()) {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize()) {
                 tabBar(com.nerfherder.walkthor.ui.GameTab.GUIDE)
                 com.nerfherder.walkthor.ui.GuidePickPanel(
@@ -755,7 +760,7 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.AppCatalog.loadPins(app)
         com.nerfherder.walkthor.ui.AppCatalog.apps.value = fakeApps()
         com.nerfherder.walkthor.ui.AppCatalog.pinned.value = fakeApps().take(5).map { it.packageName }
-        content { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+        content(hero = fakeHero()) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
             com.nerfherder.walkthor.ui.DrawerTab(
                 gameName = "The Legend of the Ember Hollow: Lanterns of the Deep", systemColor = androidx.compose.ui.graphics.Color(0xFF8F7BE0),
                 opensOn = "Guide", guide = "Lanterns of Emberfall - Complete Walkthrough",
@@ -2217,7 +2222,7 @@ class StoreScreenshots {
     }
 
     /** A made-up picture for a game: hills at dusk. */
-    private fun fakeArt(name: String, w: Int, h: Int): android.net.Uri {
+    private fun fakeArt(name: String, w: Int, h: Int, turn: Float = 0f): android.net.Uri {
         val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
         val cv = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(0xFF3A1420.toInt(), 0xFF8A2C22.toInt(), 0xFFF08A4A.toInt()), null, android.graphics.Shader.TileMode.CLAMP)
@@ -2228,6 +2233,11 @@ class StoreScreenshots {
             val path = android.graphics.Path(); path.moveTo(0f, h.toFloat())
             for (x in 0..w step 8) path.lineTo(x.toFloat(), h * y - h * 0.06f * kotlin.math.sin(x * 6f / w + i * 2f) - (if (x % 32 == 0) h * 0.05f else 0f))
             path.lineTo(w.toFloat(), h.toFloat()); path.close(); cv.drawPath(path, p)
+        }
+        // ([turn]: the same picture in other colours, that far round the wheel.)
+        if (turn != 0f) for (y in 0 until h) for (x in 0 until w) {
+            val hsv = FloatArray(3); android.graphics.Color.colorToHSV(b.getPixel(x, y), hsv); hsv[0] = (hsv[0] + turn) % 360f
+            b.setPixel(x, y, android.graphics.Color.HSVToColor(hsv))
         }
         val f = java.io.File(app.cacheDir, "$name.png")
         f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
@@ -2271,6 +2281,140 @@ class StoreScreenshots {
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(8)
         }
     }
+
+    /** Your games (then your apps) in every layout, with each finish and all of them together. */
+    private fun finishes(name: String, apps: Boolean = false, body: @Composable () -> Unit) {
+        val f = com.nerfherder.walkthor.ui.Finish
+        val ui = com.nerfherder.walkthor.ui.GamesLayout
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        f.set(app, f.light, true); f.set(app, f.polished, false); f.set(app, f.oneColor, false)
+        content { body() }
+        settle(); settle()
+        for (l in ui.entries) {
+            ui.set(app, l)
+            for ((k, on) in listOf("light" to listOf(1, 0, 0), "polished" to listOf(0, 1, 0), "one" to listOf(0, 0, 1), "all" to listOf(1, 1, 1))) {
+                if (apps && k != "light" && k != "all") continue
+                f.set(app, f.light, on[0] == 1); f.set(app, f.polished, on[1] == 1); f.set(app, f.oneColor, on[2] == 1)
+                settle()
+                shot("check-finish-$name${l.name.lowercase()}-$k")
+            }
+        }
+        ui.set(app, ui.BUBBLES)
+        f.set(app, f.light, true); f.set(app, f.polished, false); f.set(app, f.oneColor, false)
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
+    }
+
+    @Test
+    fun finishGames() {
+        val art = com.nerfherder.walkthor.data.GameArt.get(app)
+        val roms = frontendRoms()
+        val hero = fakeArt("hero", 960, 540); preload(hero)
+        roms.forEachIndexed { i, rom ->
+            val u = fakeArt("cover$i", 220, 220, turn = i * 47f)
+            runBlocking { art.setCustom(rom, com.nerfherder.walkthor.data.GameArt.Kind.COVER, u) }
+            art.picture(rom, com.nerfherder.walkthor.data.GameArt.Kind.COVER)?.let { preload(it) }
+        }
+        finishes("") {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.BackdropPicture(hero, quiet = true)
+                com.nerfherder.walkthor.ui.FrontendScreen(roms = roms, books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
+            }
+        }
+        roms.forEach { art.clearCustom(it) }
+    }
+
+    @Test
+    fun finishApps() = finishes("apps-", apps = true) {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+            com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, preview = fakeApps(), onSwitch = {}, onSettings = {})
+        }
+    }
+
+    /** The top screen with each finish: a disc, and a cartridge. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun finishTop() {
+        val f = com.nerfherder.walkthor.ui.Finish
+        val disc = artSpot().copy(logo = fakeLogo("logo"))
+        val cart = disc.copy(rom = frontendRoms().first { it.system == "gba" }, system = "Game Boy Advance")
+        listOf(disc, cart).forEach { seedSessions(it.rom.id) }
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
+        listOfNotNull(disc.hero, disc.cover, disc.logo).forEach { preload(it) }
+        val now = androidx.compose.runtime.mutableStateOf(disc)
+        com.nerfherder.walkthor.ui.Frontend.spotlight.value = disc
+        content { com.nerfherder.walkthor.ui.TopSpotlight(now.value) }
+        for ((n, spot) in listOf("disc" to disc, "cart" to cart)) {
+            now.value = spot
+            for ((k, on) in listOf("light" to listOf(1, 0, 0), "polished" to listOf(0, 1, 0), "all" to listOf(1, 1, 1))) {
+                f.set(app, f.light, on[0] == 1); f.set(app, f.polished, on[1] == 1); f.set(app, f.oneColor, on[2] == 1)
+                settle(); settle()
+                shot("check-finish-top-$n-$k")
+            }
+        }
+        f.set(app, f.light, true); f.set(app, f.polished, false); f.set(app, f.oneColor, false)
+        com.nerfherder.walkthor.ui.Frontend.spotlight.value = null
+    }
+
+    /** A game's page in glass, over your games. */
+    @Test
+    fun glassGamePage() = fromGame {
+        val spot = artSpot()
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        fun item(l: String, d: String? = null) = com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, l, d) {}
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(spot.hero, quiet = true) }
+                com.nerfherder.walkthor.ui.FrontendScreen(roms = frontendRoms(), books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
+                com.nerfherder.walkthor.ui.GameMenuPage(
+                    title = "The Legend of Ember Hollow: Echoes of the Lantern Keep", systemName = "Nintendo GameCube", systemColor = com.nerfherder.walkthor.ui.SystemColors.color("gc"),
+                    cover = spot.cover, hero = spot.hero, facts = listOf("2003", "Adventure", "1 player", "Lantern Works"),
+                    items = listOf(
+                        item("Play", "top screen"), item("Play on the bottom screen"), item("Guide", "Lanterns of Emberfall - Complete Walkthrough"), item("Favorite", "no"),
+                        item("Folder", "Rainy days"), item("Take out of “Rainy days”"), item("Start it in", "Dolphin, the usual for these games"), item("Pictures and logo"), item("Hide this game"),
+                    ),
+                    onClose = {},
+                )
+            }
+        }
+        settle(); settle()
+        shot("check-glass-game-page")
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
+    }
+
+    private val playingHints = mapOf(
+        com.nerfherder.walkthor.ui.GameTab.DRAWER to "Levels, lights, fan",
+        com.nerfherder.walkthor.ui.GameTab.GUIDE to "Lanterns of Emberfall - Complete Walkthrough",
+        com.nerfherder.walkthor.ui.GameTab.MIRROR to "Part of the game",
+        com.nerfherder.walkthor.ui.GameTab.STATS to "59 FPS",
+        com.nerfherder.walkthor.ui.GameTab.SHOTS to "Pictures, clips",
+        com.nerfherder.walkthor.ui.GameTab.CAPTIONS to "Ready",
+        com.nerfherder.walkthor.ui.GameTab.FACE to "What each one is",
+    )
+
+    /** The bottom screen's Home while a game plays. */
+    private fun playingHome(name: String, title: String, logo: android.net.Uri?, art: Boolean = true) {
+        val hero = fakeArt("hero", 960, 540); preload(hero); logo?.let { preload(it) }
+        content {
+            com.nerfherder.walkthor.ui.PlayingLook(null, previewArt = hero.takeIf { art }, previewLogo = logo) {
+                com.nerfherder.walkthor.ui.GameCardsHome(
+                    title = title, sub = "GameCube", emulator = "Dolphin", rom = null, hints = playingHints, onOpen = {}, onClose = {},
+                    startedAt = System.currentTimeMillis() - 48 * 60_000L, played = "12 h 40 m",
+                )
+            }
+        }
+        settle(); settle()
+        shot(name)
+    }
+
+    @Test
+    fun playingHomeLogo() = playingHome("check-playing-home", "Ember Hollow", fakeLogo("logo"))
+
+    @Test
+    fun playingHomeName() = playingHome("check-playing-home-name", "The Legend of the Ember Hollow: Lanterns of the Deep", null, art = false)
+
+    @Test
+    @Config(qualifiers = "w413dp-h360dp-land-xxhdpi")
+    fun playingHomeDense() = playingHome("check-playing-home-dense", "The Legend of the Ember Hollow: Lanterns of the Deep", null)
 
     /** Going from one game to the next, and one app to the next: partway through, and landed. */
     @Test
@@ -2614,7 +2758,7 @@ class StoreScreenshots {
     @Config(qualifiers = "w413dp-h360dp-land-xxhdpi")
     fun statsTabDense() {
         val game = LaunchedGame("Lanterns of Emberfall", "lanterns.nsp", "Eden", System.currentTimeMillis() - 47 * 60_000L)
-        content {
+        content(hero = fakeHero()) {
             com.nerfherder.walkthor.ui.StatsScreen(
                 game = game, onStartCapture = {}, topBar = { tabBar(com.nerfherder.walkthor.ui.GameTab.STATS) },
                 preview = statsPreview(),

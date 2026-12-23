@@ -106,7 +106,7 @@ fun CaptionsScreen(onStartCapture: () -> Unit, topBar: (@Composable () -> Unit)?
     LaunchedEffect(Unit) { if (!Captions.on.value) start() }
     val accent = frontAccent()
     val muted = Color(0xFF8A847A)
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Column(Modifier.fillMaxSize().background(backdropOr(Color.Black))) {
         topBar?.invoke()
         Column(Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 18.dp, bottom = 30.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -121,8 +121,8 @@ fun CaptionsScreen(onStartCapture: () -> Unit, topBar: (@Composable () -> Unit)?
                 }, modifier = Modifier.weight(1f))
                 var focused by remember { mutableStateOf(false) }
                 Text(
-                    if (on) "STOP" else "START",
-                    style = SystemNameStyle.copy(color = BookColors.Text, fontSize = 11.sp, letterSpacing = 1.6.sp),
+                    quietCaps(if (on) "Stop" else "Start"),
+                    style = quietWord(BookColors.Text),
                     modifier = Modifier.bracketed(focused, accent, 6.dp, 2.dp).onFocusChanged { focused = it.isFocused }
                         .clip(RoundedCornerShape(6.dp)).clickable { if (on) Captions.stop() else start() }
                         .padding(horizontal = 10.dp, vertical = 6.dp),

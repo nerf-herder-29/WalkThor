@@ -396,7 +396,7 @@ fun AppsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().then(if (CloudSwap.inWorld.value) Modifier else Modifier.background(backdropOr(BookColors.Ink)))) {
+    Column(Modifier.fillMaxSize().behindGlass().then(if (CloudSwap.inWorld.value) Modifier else Modifier.background(backdropOr(BookColors.Ink)))) {
         topBar?.invoke()
         if (all == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -599,6 +599,12 @@ fun AppsScreen(
                         app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
                     }
                 }
+                // The finish on your apps (see Finish), in the colour of the one you're on.
+                val onIt = list.getOrNull(selected)
+                val appColor by androidx.compose.animation.animateColorAsState(remember(onIt?.packageName) { readable(iconTint(onIt?.icon)) }, androidx.compose.animation.core.tween(260), label = "app colour")
+                val finish = rememberFinish(appColor)
+                androidx.compose.runtime.CompositionLocalProvider(LocalFinish provides finish) {
+                LightPool()
                 Box(Modifier.fillMaxSize().graphicsLayer { translationX = bump.value.x; translationY = bump.value.y }) {
                 if (layout != GamesLayout.BUBBLES) GameLayout(
                     layout = layout,
@@ -644,6 +650,7 @@ fun AppsScreen(
                     ringLabel = { "Android" },
                     item = appPiece,
                 )
+                }
                 }
                 if (LocalLit.current) LitShade()
                 SelectionRing("apps", layout, ring = frontAccent(), visible = whereFor == null && !CloudSwap.moving.value)

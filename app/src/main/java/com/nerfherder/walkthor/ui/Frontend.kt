@@ -1173,10 +1173,15 @@ fun FrontendScreen(
         Modifier
             .fillMaxSize()
             .then(if (CloudSwap.inWorld.value) Modifier else Modifier.background(BookColors.Ink))
+            .behindGlass()
             .focusRequester(focus)
             .onPreviewKeyEvent { e -> onKey(e.nativeKeyEvent) }
             .focusable(),
     ) {
+        // The finish on your games (see Finish), in the colour of the one you're on.
+        val finish = rememberFinish(gameColor())
+        androidx.compose.runtime.CompositionLocalProvider(LocalFinish provides finish) {
+        LightPool()
         // Searching: WalkThor's own keyboard along the bottom, the cloud still in view above it.
         // (Fading and rising in, and back out, rather than popping.)
         androidx.compose.animation.AnimatedVisibility(
@@ -1438,6 +1443,7 @@ fun FrontendScreen(
                 }
             }
         }
+        }
         // Your avatar's editor (Y, or tapping it on the header), from here while you're on Games.
         if (active) AvatarEditorHost()
         // Say it: over everything while you're holding Select (and after, to pick).
@@ -1599,6 +1605,7 @@ fun FrontendScreen(
     // Which folders a game is in: tap one to put it in (or take it out), or make a new one.
     folderPickFor?.let { rom ->
         androidx.compose.material3.AlertDialog(
+            containerColor = glassDialog(androidx.compose.material3.AlertDialogDefaults.containerColor),
             onDismissRequest = { folderPickFor = null },
             confirmButton = { FocusTextButton(onClick = { folderPickFor = null }) { Text("Done") } },
             title = { Text("Add ${rom.title} to") },
@@ -1664,6 +1671,7 @@ fun FrontendScreen(
         val mine = remember(rom.id) { com.nerfherder.walkthor.data.GameLaunch.preferredFor(context, rom) }
         val systemName = RomLibrary.system(rom.system)?.name ?: "this system’s"
         androidx.compose.material3.AlertDialog(
+            containerColor = glassDialog(androidx.compose.material3.AlertDialogDefaults.containerColor),
             onDismissRequest = { emulatorFor = null },
             confirmButton = { FocusTextButton(onClick = { emulatorFor = null }) { Text("Cancel") } },
             title = { Text("Start ${rom.title} in") },
@@ -1684,6 +1692,7 @@ fun FrontendScreen(
     }
     launchError?.let { text ->
         androidx.compose.material3.AlertDialog(
+            containerColor = glassDialog(androidx.compose.material3.AlertDialogDefaults.containerColor),
             onDismissRequest = { launchError = null },
             confirmButton = { FocusTextButton(onClick = { launchError = null }) { Text("OK") } },
             title = { Text("Couldn’t start the game") },
@@ -1731,6 +1740,8 @@ private fun Pill(text: String, onClick: () -> Unit) {
 fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     val tilt = rememberTilt()
     val quiet = quietLook()
+    val finish = rememberFinish(gameColor())
+    androidx.compose.runtime.CompositionLocalProvider(LocalFinish provides finish, LocalTilt provides tilt) {
     val moves = quiet && topMoves()
     val busy = Frontend.launching.collectAsState().value != null || Frontend.dropping.collectAsState().value != null
     // Moving from game to game: with Game art's look the new one comes on over the old (its logo
@@ -1796,6 +1807,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     } else launching?.let { t ->
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = t)) }
     }
+    }
 }
 
 @Composable
@@ -1840,7 +1852,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         }
         val picture = spot.hero ?: spot.cover
         Box(Modifier.fillMaxSize().topArt()) {
-        if (picture != null && quiet) ArtLayer(picture, top = true, tilt.takeIf { moving }, onWhole = { whole = it }) { 0.5f }
+        if (picture != null && quiet) ArtLayer(picture, top = true, tilt.takeIf { moving }, onWhole = { whole = it }, tint = backdropTint(rememberArtColor(picture, SystemColors.color(spot.rom.look)))) { 0.5f }
         else if (picture != null) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(320).build(),
@@ -1862,6 +1874,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             ),
         )
         Box(Modifier.fillMaxSize().background(if (quiet && whole && picture != null) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.4f to Color.Transparent) else if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
+        if (quiet) LightSeam()
         }
         val logo = spot.logo
         // The game's logo, in the middle of its picture (giving way to its disc or cartridge).
@@ -2338,6 +2351,8 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
         val restX = 55.dp + areaW / 2
         val restY = screenH / 2 + 28.dp
         val place = Modifier.offset(restX - pieceSize / 2, restY - pieceH / 2)
+        // (Light in the game's colour behind it.)
+        if (dropping == null) Box(place.size(pieceSize, pieceH).topGlow())
         // Its reflection in the glossy floor: upside down just under it, fading out.
         if (dropping == null) MediaPiece(
             media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.look,
@@ -2371,7 +2386,7 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
                 rotationZ = if (media == Media.DISC) 200f * dropOut(lift) + 520f * fall
                 else -8f * dropOut(lift) + 30f * kotlin.math.sin(fall * 1.5f * Math.PI.toFloat())
                 alpha = if (s >= DROP_OFF_TOP) 0f else a
-            },
+            }.topFinish(disc = media == Media.DISC),
         )
     }
 }

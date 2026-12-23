@@ -438,7 +438,7 @@ fun GuideChooserDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = BookColors.Surface,
+        containerColor = glassDialog(BookColors.Surface),
         title = { Text("A guide for ${displayTitle(title)}", fontFamily = DisplayFont, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             if (ranked.isEmpty()) {
@@ -469,7 +469,7 @@ fun GuidePickPanel(
     modifier: Modifier = Modifier,
 ) {
     val sorted = remember(books) { books.sortedByDescending { it.addedAt } }
-    Box(modifier.fillMaxSize().background(Color.Black)) {
+    Box(modifier.fillMaxSize().background(backdropOr(Color.Black))) {
         if (sorted.isEmpty()) {
             Column(
                 Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
@@ -489,7 +489,7 @@ fun GuidePickPanel(
                 Row(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     DrawerHeading("Pick this game\u2019s guide", modifier = Modifier.weight(1f))
                     Text(
-                        "+ ADD GUIDE", style = SystemNameStyle.copy(color = BookColors.Text, fontSize = 11.sp, letterSpacing = 1.6.sp),
+                        quietCaps("+ Add guide"), style = quietWord(BookColors.Text),
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onAddGuide).padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                 }

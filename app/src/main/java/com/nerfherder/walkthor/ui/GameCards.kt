@@ -46,7 +46,7 @@ private val CardFill = Color(0xFF0B0A0D)
 private val CardEdge = Color(0xFF222026)
 private val MarkDim = Color(0xFF6A655E)
 private val HintColor = Color(0xFF8A847A)
-private val CloseRed = Color(0xFFFF8A80)
+internal val CloseRed = Color(0xFFFF8A80)
 
 /**
  * Home while a game plays: a band of the game's art across the top with its name, the time and
@@ -68,7 +68,13 @@ internal fun GameCardsHome(
     modifier: Modifier = Modifier,
     /** Stands in for the art (screenshots). */
     previewArt: Any? = null,
+    /** When it came up, how long it's been played in all, and what its battery use is kept under. */
+    startedAt: Long = 0L,
+    played: String? = null,
+    usualFor: String? = null,
 ) {
+    // Game art's look has its own (see Playing).
+    if (LocalPlaying.current != null) { PlayingHome(title, emulator, hints, startedAt, played, usualFor, onOpen, onClose, modifier); return }
     val context = LocalContext.current
     val art = remember { GameArt.get(context) }
     LaunchedEffect(Unit) { if (rom != null) art.load() }
@@ -180,7 +186,7 @@ private fun PageCard(name: String, hint: String?, mark: @Composable (Color) -> U
 
 /** A small cross, for Close game. */
 @Composable
-private fun CloseMark(tint: Color) {
+internal fun CloseMark(tint: Color) {
     androidx.compose.foundation.Canvas(Modifier.size(20.dp)) {
         val w = 1.6.dp.toPx()
         val a = size.width * 0.25f

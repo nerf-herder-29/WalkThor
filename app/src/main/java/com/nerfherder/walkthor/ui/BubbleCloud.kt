@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -200,6 +201,7 @@ fun BubbleCloud(
     }
     LitChosen(spotKey, selected, if (count > 0) ringColor(selected.coerceIn(0, count - 1)) else null)
     val lit = LocalLit.current
+    val finish = LocalFinish.current
     val cascade = LocalCascade.current
     val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
     val tracker = remember { androidx.compose.ui.input.pointer.util.VelocityTracker() }
@@ -374,24 +376,34 @@ fun BubbleCloud(
             if (isSel) { selX = bxPos; selBottom = byPos + half }
             val sysColor = ringColor(i)
             val label = if (s >= 0.8f) ringLabel(i) else null
+            // Its shadow, falling away from the light (on its own, with room to fade out).
+            if (finish?.light == true && launching == null) Box(
+                Modifier.offset { IntOffset((x + px - basePx * 0.9f).toInt(), (y + py - basePx * 0.9f).toInt()) }.size(baseSize * 1.8f)
+                    .graphicsLayer { scaleX = s.coerceAtLeast(0.01f); scaleY = s.coerceAtLeast(0.01f); alpha = alphaAt(sd) * fade * edgeFade * (1f - (cascade?.island() ?: 0f)) }
+                    .drawBehind { finishShadow(basePx, basePx) },
+            )
             Box(
                 Modifier
                     .offset {
                         // Still: they used to bob a little, which read as jitter.
                         IntOffset((x + px - basePx / 2).toInt(), (y + py - basePx / 2).toInt())
                     }
+                    // (Its neighbours' shadows fall under the one you're on.)
+                    .then(if (finish != null && isSel) Modifier.zIndex(1f) else Modifier)
                     .size(baseSize)
                     .graphicsLayer {
                         scaleX = s.coerceAtLeast(0.01f); scaleY = s.coerceAtLeast(0.01f)
-                        alpha = alphaAt(sd) * fade * edgeFade * (if (!isSel && launching == null) QuietLook.ALPHA else 1f)
+                        alpha = alphaAt(sd) * fade * edgeFade * (if (!isSel && launching == null && finish == null) QuietLook.ALPHA else 1f)
                         // The others drained of most of their colour, so the one you're on stands out.
-                        if (!isSel && launching == null) QuietLook.drained?.let { renderEffect = it }
+                        if (!isSel && launching == null && finish == null) QuietLook.drained?.let { renderEffect = it }
                     }
                     .litShadow(lifted = isSel)
                     .litSpot(spotKey, i)
                     .cascadePiece(cascade, spotKey, i, liftPx)
                     // Its thickness: a darker edge just below, so it reads as a disc, not a sticker.
                     .drawBehind {
+                        if (swap > 0f) return@drawBehind
+                        if (finish != null) { finishUnder(finish, true, 0f, isSel); return@drawBehind }
                         val rr = size.minDimension / 2f
                         drawCircle(
                             Color(0xFF16141C),
@@ -410,13 +422,15 @@ fun BubbleCloud(
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer { alpha = 1f - swap }
+                        // (With a finish, the picture dims inside it.)
+                        .quietDim(finish != null && !isSel && launching == null, finish)
                         .clip(CircleShape)
                         .litGloss(lit, spotKey, i, round = true),
                 ) {
                     item(i)
                     // Depth: a soft light at the top, shade underneath, so it reads as an object
                     // (with Lit, the gloss turns toward the light instead).
-                    if (!lit) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    if (!lit && finish?.light != true && finish?.polished != true) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         val r = size.minDimension / 2f
                         drawCircle(
                             androidx.compose.ui.graphics.Brush.radialGradient(
@@ -433,6 +447,7 @@ fun BubbleCloud(
                     }
                     if (label != null && sysColor != null) SystemNameInside(label, sysColor, 6.5.dp, round = true)
                 }
+                if (finish != null && swap == 0f) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { finishOver(finish, "$spotKey#$i", true, 0f, isSel) }
                 if (swap > 0f && launchPiece != null && launching != null) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = swap }, contentAlignment = androidx.compose.ui.Alignment.Center) { launchPiece(launching) }
                 }

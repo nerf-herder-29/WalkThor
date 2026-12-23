@@ -142,7 +142,7 @@ fun ShotsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Column(Modifier.fillMaxSize().background(backdropOr(Color.Black))) {
         topBar?.invoke()
         when {
             Build.VERSION.SDK_INT < 29 -> CenterNote("Screenshots and clips need Android 10 or newer.")

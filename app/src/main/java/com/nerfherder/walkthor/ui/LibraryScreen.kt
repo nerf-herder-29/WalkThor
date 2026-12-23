@@ -1029,6 +1029,28 @@ private fun SettingsScreen(
                             "Choose a different one from your files",
                         ) { runCatching { pickPicture.launch(arrayOf("image/*")) } }
                     }
+                    // How your games are finished, with Game art behind them (see Finish).
+                    if (com.nerfherder.walkthor.ui.quietLook()) {
+                        LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Finish.load(context) }
+                        val light by com.nerfherder.walkthor.ui.Finish.light.collectAsState()
+                        SettingSwitch(
+                            "Light from above",
+                            "The top screen lights up the bottom one in the game’s colour: your games catch it along the top and cast soft shadows, less and less towards the bottom",
+                            checked = light,
+                        ) { com.nerfherder.walkthor.ui.Finish.set(context, com.nerfherder.walkthor.ui.Finish.light, it) }
+                        val polished by com.nerfherder.walkthor.ui.Finish.polished.collectAsState()
+                        SettingSwitch(
+                            "Polished pieces",
+                            "Your games as thick glass with a metal edge. A disc on the top screen gets a rainbow that turns as you tilt the Thor",
+                            checked = polished,
+                        ) { com.nerfherder.walkthor.ui.Finish.set(context, com.nerfherder.walkthor.ui.Finish.polished, it) }
+                        val one by com.nerfherder.walkthor.ui.Finish.oneColor.collectAsState()
+                        SettingSwitch(
+                            "One colour",
+                            "Every game but the one you’re on takes its colour, so only that one is in full colour",
+                            checked = one,
+                        ) { com.nerfherder.walkthor.ui.Finish.set(context, com.nerfherder.walkthor.ui.Finish.oneColor, it) }
+                    }
                     run {
                         LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Frontend.loadArrange(context) }
                         val arrange by com.nerfherder.walkthor.ui.Frontend.arrange.collectAsState()

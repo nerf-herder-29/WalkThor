@@ -92,7 +92,7 @@ internal fun inkOf(b: android.graphics.Bitmap): LogoInk {
 
 /** How to show [logo], or null until that's known. */
 @Composable
-private fun rememberLogoInk(logo: Uri?): LogoInk? {
+internal fun rememberLogoInk(logo: Uri?): LogoInk? {
     val context = LocalContext.current
     val key = logo?.toString() ?: return LogoInk.NAME
     var ink by remember(key) { mutableStateOf(logoInks[key]) }

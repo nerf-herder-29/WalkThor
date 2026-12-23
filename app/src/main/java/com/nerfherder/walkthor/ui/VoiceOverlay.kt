@@ -64,7 +64,7 @@ internal fun BoxScope.VoiceOverlay(
         0f, (2 * Math.PI).toFloat(), infiniteRepeatable(tween(900, easing = LinearEasing)), label = "say",
     )
     Box(
-        Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.88f))
+        Modifier.matchParentSize().background(Color.Black.copy(alpha = if (quietLook()) 0.80f else 0.88f))
             // A tap: done listening (started from the header's Say it); once it's done, closes.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 if (phase == VoiceSearch.Phase.LISTENING || phase == VoiceSearch.Phase.STARTING) VoiceSearch.finish() else onClose()

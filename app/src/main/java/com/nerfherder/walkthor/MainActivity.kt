@@ -45,6 +45,7 @@ import com.nerfherder.walkthor.ui.TabsState
 import com.nerfherder.walkthor.ui.rememberMirrorFrame
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
+import com.nerfherder.walkthor.ui.behindGlass
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
@@ -899,7 +900,9 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
         val bar: @Composable () -> Unit = {
             GameTabBar(selectedTab, ::selectTab, onBack = back, onClose = host::closeApp)
         }
-        Box(Modifier.fillMaxSize().background(BookColors.Ink)) {
+        com.nerfherder.walkthor.ui.PlayingLook(launchedHome) {
+        Box(Modifier.fillMaxSize().background(com.nerfherder.walkthor.ui.backdropOr(BookColors.Ink))) {
+          Box(Modifier.fillMaxSize().behindGlass()) {
           // Switching tabs: a quick crossfade (the tab line glides across at the same time).
           androidx.compose.animation.AnimatedContent(
             targetState = current to gameTab,
@@ -910,7 +913,8 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
             label = "gameTab",
           ) { (shownBook, shownTab) ->
             when {
-                shownBook != null -> Reader(shownBook, onBack = { openId = null; gameTab = GameTab.GUIDE }, tabs = tabs)
+                // (A guide keeps plain black round it.)
+                shownBook != null -> androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalBackdrop provides false) { Reader(shownBook, onBack = { openId = null; gameTab = GameTab.GUIDE }, tabs = tabs) }
                 shownTab == GameTab.ALL -> {
                     BackHandler { toHome() }
                     com.nerfherder.walkthor.ui.AllScreen(
@@ -1031,17 +1035,21 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         hints = mapOf(
                             GameTab.DRAWER to "Levels, lights, fan",
                             GameTab.GUIDE to (guideTitle ?: "Pick a guide"),
-                            GameTab.MIRROR to "Part of the game, here",
+                            GameTab.MIRROR to "Part of the game",
                             GameTab.STATS to (fps.lastOrNull()?.let { "$it FPS" } ?: "Frame rate, heat"),
-                            GameTab.SHOTS to "Screenshots, clips",
+                            GameTab.SHOTS to "Pictures, clips",
                             GameTab.CAPTIONS to (if (listening) "Listening" else "Ready"),
-                            GameTab.FACE to "This game\u2019s buttons",
+                            GameTab.FACE to "What each one is",
                         ),
                         onOpen = ::selectTab,
                         onClose = { com.nerfherder.walkthor.CloseApps.closeGame(context, front?.pkg) },
+                        startedAt = front?.at ?: 0L,
+                        played = remember(launchedHome?.id) { launchedHome?.let { com.nerfherder.walkthor.data.GamePlays.timeText(com.nerfherder.walkthor.data.GamePlays.playTime(context, it)) } },
+                        usualFor = game.title,
                     )
                 }
             }
+          }
           }
           // On Home and every page (not Apps or a guide): swipe up from the bottom edge for your apps.
           if (gameTab != GameTab.APPS && current == null) {
@@ -1050,6 +1058,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                   onAllApps = { selectTab(GameTab.APPS) },
               )
           }
+        }
         }
     } else if (current != null) {
         Reader(current, onBack = { openId = null }, tabs = null)
@@ -1237,7 +1246,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     }
                     // Tilting the Thor: the art here moves with the top screen's, the games in front of it the other way.
                     val bottomTilt = com.nerfherder.walkthor.ui.rememberTilt(enabled = backdrop != null)
-                    com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt, quiet = backdropMode == com.nerfherder.walkthor.ui.Backdrop.GAME)
+                    Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt, quiet = backdropMode == com.nerfherder.walkthor.ui.Backdrop.GAME) }
                     // Starting a game: its art comes up to full brightness, on both screens.
                     if (backdropMode == com.nerfherder.walkthor.ui.Backdrop.GAME) LightsUp(backdrop, top = false)
                     val lit = backdropMode == com.nerfherder.walkthor.ui.Backdrop.LIT

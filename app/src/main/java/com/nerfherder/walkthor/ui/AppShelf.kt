@@ -269,10 +269,13 @@ internal fun ShelfPullUp(
         }
     }
     Box(modifier.fillMaxSize()) {
+        // (Game art's look: a sheet of glass, with the page blurred behind it.)
+        val glassy = quietLook()
+        GlassWhile(shown.value > 0f)
         if (shown.value > 0f) {
             // Dims what's behind; a tap there puts the strip away.
             Box(
-                Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Color.Black.copy(alpha = 0.55f))
+                Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Color.Black.copy(alpha = if (glassy) 0.35f else 0.55f))
                     .clickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null,
@@ -281,7 +284,7 @@ internal fun ShelfPullUp(
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(panelH)
                     .graphicsLayer { translationY = panelPx * (1f - shown.value) }
-                    .background(Color.Black)
+                    .then(if (glassy) Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).glass(24.dp, frontAccent()) else Modifier.background(Color.Black))
                     .then(drag)
                     .clickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
@@ -289,12 +292,12 @@ internal fun ShelfPullUp(
                     ) {},
             ) {
                 // The hairline along its top.
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF232126)))
+                if (!glassy) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF232126)))
                 PinnedStrip(
                     preview = preview,
                     onOpenApp = { pkg -> scope.launch { shown.snapTo(0f) }; onOpenApp(pkg) },
                     onAllApps = { scope.launch { shown.snapTo(0f) }; onAllApps() },
-                    modifier = Modifier.fillMaxSize().padding(start = 30.dp, end = 30.dp, top = 18.dp),
+                    modifier = Modifier.fillMaxSize().padding(start = if (glassy) 18.dp else 30.dp, end = if (glassy) 18.dp else 30.dp, top = if (glassy) 10.dp else 18.dp),
                 )
             }
         }
@@ -342,19 +345,19 @@ private fun PinnedStrip(preview: List<InstalledApp>?, onOpenApp: (String) -> Uni
     // Close all asks first, right here.
     var asking by remember { androidx.compose.runtime.mutableStateOf(false) }
     LaunchedEffect(asking) { if (asking) { kotlinx.coroutines.delay(8_000); asking = false } }
-    val word = SystemNameStyle.copy(fontSize = 11.sp, letterSpacing = 1.6.sp)
+    val word = quietWord(BookColors.Text)
     @Composable
     fun Word(text: String, bright: Boolean = true, onClick: () -> Unit) {
         var focused by remember { androidx.compose.runtime.mutableStateOf(false) }
         Text(
-            text.uppercase(), style = word.copy(color = if (bright) BookColors.Text else Color(0xFF8A847A)), maxLines = 1,
+            quietCaps(text), style = word.copy(color = if (bright) BookColors.Text else Color(0xFF8A847A)), maxLines = 1,
             modifier = Modifier.bracketed(focused, accent, 6.dp, 2.dp).onFocusChanged { focused = it.isFocused }
                 .clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
         )
     }
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (asking) "CLOSE EVERY OPEN APP, THE GAME INCLUDED?" else "PINNED", style = word.copy(color = Color(0xFF8A847A)), maxLines = 1)
+            Text(quietCaps(if (asking) "Close every open app, the game included?" else "Pinned"), style = word.copy(color = Color(0xFF8A847A)), maxLines = 1)
             Spacer(Modifier.weight(1f))
             if (asking) {
                 Word("Cancel", bright = false) { asking = false }
@@ -366,7 +369,7 @@ private fun PinnedStrip(preview: List<InstalledApp>?, onOpenApp: (String) -> Uni
                 Word("Close all") { asking = true }
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(if (quietLook()) 4.dp else 14.dp))
         if (apps.isEmpty()) {
             Text(
                 if (loaded == null && pinnedOnly.isEmpty() && preview == null) "Loading\u2026" else "Pin apps in the WalkThor drawer to have them here.",

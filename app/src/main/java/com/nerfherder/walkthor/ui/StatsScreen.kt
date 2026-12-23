@@ -283,7 +283,7 @@ fun StatsScreen(
     val usualHours = preview?.fullChargeHours
         ?: PlayStats.usualWatts(context, game.title)?.let { StatsReader.fullChargeHours(context, it) }
 
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
+    Column(Modifier.fillMaxSize().background(backdropOr(Color.Black))) {
         topBar?.invoke()
         Row(
             Modifier.weight(1f).fillMaxWidth()
