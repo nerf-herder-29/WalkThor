@@ -2290,7 +2290,7 @@ class StoreScreenshots {
         f.set(app, f.light, true); f.set(app, f.polished, false); f.set(app, f.oneColor, false)
         content { body() }
         settle(); settle()
-        for (l in ui.entries) {
+        for (l in com.nerfherder.walkthor.ui.GamesLayout.entries) {
             ui.set(app, l)
             for ((k, on) in listOf("light" to listOf(1, 0, 0), "polished" to listOf(0, 1, 0), "one" to listOf(0, 0, 1), "all" to listOf(1, 1, 1))) {
                 if (apps && k != "light" && k != "all") continue
@@ -2299,7 +2299,7 @@ class StoreScreenshots {
                 shot("check-finish-$name${l.name.lowercase()}-$k")
             }
         }
-        ui.set(app, ui.BUBBLES)
+        ui.set(app, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
         f.set(app, f.light, true); f.set(app, f.polished, false); f.set(app, f.oneColor, false)
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
     }
