@@ -1872,6 +1872,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             ),
         )
         Box(Modifier.fillMaxSize().background(if (quiet && whole && picture != null) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.4f to Color.Transparent) else if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
+        // Settings' map lines, here too, in the game's colour.
+        if (quiet) MapLines(top = true, rememberArtColor(picture, SystemColors.color(spot.rom.look)))
         if (quiet) LightSeam()
         }
         val logo = spot.logo

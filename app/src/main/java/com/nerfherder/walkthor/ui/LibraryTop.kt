@@ -287,6 +287,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(size.width * 0.62f, size.height * 0.9f),
                     ))
                 })
+                MapLines(top = true, readable(tint))
                 }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).

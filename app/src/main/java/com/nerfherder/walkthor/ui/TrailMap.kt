@@ -128,6 +128,44 @@ internal object TrailArt {
     }
 
     fun release() = made.clear()
+
+    // ---- the lines alone, for everywhere else ----
+
+    /** Just how strong the lines are at each spot (a quarter of a picture's memory): the colour goes on as they're drawn. */
+    private val plain = java.util.concurrent.ConcurrentHashMap<Triple<Boolean, Int, Int>, Bitmap>()
+
+    fun linesReady(top: Boolean, w: Int, h: Int): Bitmap? = plain[Triple(top, w, h)]
+
+    /** This screen's part of the lines, [w] by [h] pixels, fainter where the words are. Not on the main thread. */
+    fun lines(top: Boolean, w: Int, h: Int): Bitmap? {
+        val key = Triple(top, w, h)
+        plain[key]?.let { return it }
+        if (w < 2 || h < 2) return null
+        val b = runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8) }.getOrNull() ?: return null
+        val c = Canvas(b)
+        val k = h / 540f
+        c.save()
+        c.scale(k, k)
+        if (!top) c.translate(-LOWER_X + (w / k - 620f) / 2f, -LOWER_Y) else c.translate((w / k - W) / 2f, 0f)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = android.graphics.Color.WHITE }
+        c.saveLayerAlpha(null, 56); p.strokeWidth = 0.9f; c.drawLines(lines.thin, p); c.restore()
+        c.saveLayerAlpha(null, 107); p.strokeWidth = 1.5f; c.drawLines(lines.strong, p); c.restore()
+        c.restore()
+        val keep = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+        fun a(v: Float) = (v * 255).toInt() shl 24
+        if (top) {
+            // (Nearly gone behind the game's name and description.)
+            keep.shader = android.graphics.RadialGradient(0f, 0f, 1f, intArrayOf(a(0.18f), a(0.18f), a(1f)), floatArrayOf(0f, 0.62f, 1f), android.graphics.Shader.TileMode.CLAMP).apply {
+                setLocalMatrix(android.graphics.Matrix().apply { setScale(350f * k, 235f * k); postTranslate(w * 0.735f, 285f * k) })
+            }
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), keep)
+        }
+        // (And before the line of buttons, or the name, along the bottom.)
+        keep.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(a(1f), a(1f), a(if (top) 0.25f else 0f)), floatArrayOf(0f, if (top) 0.80f else 0.68f, 0.92f), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), keep)
+        plain[key] = b
+        return b
+    }
 }
 
 /** The map, on this screen. [alpha] is read as it's drawn. */
@@ -150,6 +188,40 @@ internal fun TrailMap(top: Boolean, modifier: Modifier = Modifier, alpha: () -> 
 }
 
 /**
+ * Settings' map lines, throughout WalkThor: over the art and under everything else, in [color] (the
+ * game's or app's own). The same ones in the same place on every page, so they stay put as the rest changes.
+ */
+@Composable
+internal fun MapLines(top: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, strength: Float = 1f) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val w = constraints.maxWidth; val h = constraints.maxHeight
+        var picture by remember(w, h) { mutableStateOf(TrailArt.linesReady(top, w, h)) }
+        val up = remember(w, h) { Animatable(if (picture != null) 1f else 0f) }
+        LaunchedEffect(w, h) {
+            if (picture == null) picture = withContext(Dispatchers.Default) { TrailArt.lines(top, w, h) }
+            up.animateTo(1f, tween(300))
+        }
+        picture?.let {
+            Image(
+                it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds,
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(color),
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = up.value * strength },
+            )
+        }
+    }
+}
+
+/** The lines on the bottom screen: in the colour of the game you're on, or of the app on the Apps side. */
+@Composable
+internal fun BottomMapLines(apps: Boolean) {
+    val app by AppsTop.current.collectAsState()
+    val games = gameColor()
+    val target = if (apps) app?.let { a -> remember(a.packageName) { readable(iconTint(a.icon)) } } ?: games else games
+    val color by androidx.compose.animation.animateColorAsState(target, tween(320), label = "lines")
+    MapLines(top = false, color)
+}
+
+/**
  * Behind the bottom screen as Settings opens and closes: the art of the game you're on gives way
  * to the map, and back. [away] (0 to 1): how far what's in front has faded, on its way to the other.
  */
@@ -165,6 +237,7 @@ internal fun SettingsBehind(open: Boolean, fromGames: Boolean, away: () -> Float
     if (art != null) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (open) 1f - map.value else away() * (1f - map.value) }) {
         ArtLayer(art, top = false, null) { 0.44f }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f), 0.5f to Color.Black.copy(alpha = 0.10f), 0.92f to Color.Black)))
+        MapLines(top = false, gameColor())
     }
     if (open || map.value > 0f) TrailMap(top = false) { map.value }
 }
