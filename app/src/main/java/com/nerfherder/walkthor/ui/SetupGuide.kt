@@ -120,7 +120,7 @@ fun SetupGuideDialog(
 
                 Heading("Your games")
                 Para(
-                    "The bottom screen shows your games as a cloud of bubbles, each ringed in its system’s colour. The " +
+                    "The bottom screen shows your games as a cloud of bubbles, with a white ring round the one you’re on. The " +
                         "top screen shows the highlighted game: its picture and logo, its system, when you last played and " +
                         "for how long."
                 )

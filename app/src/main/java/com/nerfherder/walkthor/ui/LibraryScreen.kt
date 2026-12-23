@@ -527,15 +527,15 @@ private fun SettingsScreen(
                     val noLights = "This device\u2019s stick lights can\u2019t be reached"
                     var fxBrowse by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE)) }
                     SettingSwitch(
-                        "System colours as you browse",
-                        if (hasLights) "On the games screen, the lights take the colour of the game’s art; a folder’s own colour; on your apps, Android green" else noLights,
+                        "Match your games as you browse",
+                        if (hasLights) "The lights take the colour of the art of the game you’re on, or a folder’s own colour. On your apps, Android green" else noLights,
                         checked = fxBrowse && hasLights,
                         divider = false,
                     ) { if (hasLights) { fxBrowse = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE, it) } }
                     var fxLaunch by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.LAUNCH)) }
                     SettingSwitch(
                         "Fade when a game starts",
-                        if (hasLights) "From the system’s colour, a slow fade back to yours as the game starts" else noLights,
+                        if (hasLights) "From the game’s colour, a slow fade back to yours as it starts" else noLights,
                         checked = fxLaunch && hasLights,
                         divider = true,
                     ) { if (hasLights) { fxLaunch = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.LAUNCH, it) } }

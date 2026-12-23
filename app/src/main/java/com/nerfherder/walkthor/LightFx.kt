@@ -231,7 +231,7 @@ object LightFx {
         var quick = false
         var any = false
 
-        // Browsing: the system's colour, eased in from the last one.
+        // Browsing: the game's colour, eased in from the last one.
         val b = browse
         val launching = launch != null && isOn(c, Effect.LAUNCH)
         if (launching || held) Unit
@@ -289,7 +289,7 @@ object LightFx {
             } else if (s > 900) notify = null
         }
 
-        // A game starting: from the system's colour, a slow fade to yours (at your brightness).
+        // A game starting: from its colour, a slow fade to yours (at your brightness).
         launch?.let { (lc, at) ->
             val s = t - at
             if (isOn(c, Effect.LAUNCH) && s in 0..LAUNCH_MS) {
