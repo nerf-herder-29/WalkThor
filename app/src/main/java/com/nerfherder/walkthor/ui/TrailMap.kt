@@ -97,8 +97,10 @@ internal object TrailArt {
         // (On a screen of another width, still down the middle of the picture.)
         if (!top) c.translate(-LOWER_X + (w / k - 620f) / 2f, -LOWER_Y) else c.translate((w / k - W) / 2f, 0f)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-        p.color = color; p.alpha = 56; p.strokeWidth = 0.9f; c.drawLines(lines.thin, p)
-        p.alpha = 107; p.strokeWidth = 1.5f; c.drawLines(lines.strong, p)
+        // (Each set drawn solid, then faded as one, so the ends of its pieces don't show as beads.)
+        p.color = color; p.alpha = 255
+        c.saveLayerAlpha(null, 56); p.strokeWidth = 0.9f; c.drawLines(lines.thin, p); c.restore()
+        c.saveLayerAlpha(null, 107); p.strokeWidth = 1.5f; c.drawLines(lines.strong, p); c.restore()
         // The trail, and two places along it. (Down the bottom screen it keeps to the gap between the sections and the settings.)
         val trail = android.graphics.Path().apply {
             moveTo(-10f, 410f)
