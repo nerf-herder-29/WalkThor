@@ -108,6 +108,12 @@ import kotlinx.coroutines.withContext
 fun frontAccent(): Color {
     // (A page in a game's own colour.)
     LocalAccent.current?.let { return it }
+    return lightsAccent()
+}
+
+/** Your stick lights' colour (or white), whatever page this is on: your avatar's, say. */
+@Composable
+fun lightsAccent(): Color {
     val context = LocalContext.current
     val bump by com.nerfherder.walkthor.StickLights.changed.collectAsState()
     return remember(bump) {

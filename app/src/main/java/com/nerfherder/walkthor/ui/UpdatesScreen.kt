@@ -472,7 +472,7 @@ private fun UpdatesTopBody() {
             },
         )
         Box(Modifier.fillMaxHeight().fillMaxWidth(0.5f), contentAlignment = Alignment.Center) {
-            UpdatesIcon(Color.White.copy(alpha = if (quiet) 0.55f else 0.08f), Modifier.size(150.dp))
+            UpdatesIcon(Color.White.copy(alpha = if (quiet) 0.32f else 0.08f), Modifier.size(150.dp))
         }
         Column(
             Modifier.align(Alignment.TopEnd).fillMaxHeight().fillMaxWidth(0.46f)
@@ -484,8 +484,8 @@ private fun UpdatesTopBody() {
                     offline -> "Offline"
                     checkedAt == 0L -> "Not checked yet"
                     else -> "Checked " + ago(checkedAt)
-                }).uppercase(),
-                color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp, maxLines = 1,
+                }).let { if (quiet) it.substringAfter(" · ") else it.uppercase() },
+                color = accent, fontSize = if (quiet) 15.sp else 11.sp, fontWeight = if (quiet) FontWeight.SemiBold else FontWeight.Bold, letterSpacing = if (quiet) 0.sp else 2.2.sp, maxLines = 1,
             )
             Text(
                 when {
@@ -494,7 +494,7 @@ private fun UpdatesTopBody() {
                     waiting == 1 -> "1 update waiting"
                     else -> "$waiting updates waiting"
                 },
-                color = Color.White, fontSize = 42.sp, lineHeight = 44.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.5).sp,
+                color = Color.White, fontSize = 42.sp, lineHeight = 44.sp, fontWeight = if (quiet) FontWeight.ExtraBold else FontWeight.ExtraLight, letterSpacing = (-0.5).sp,
                 modifier = Modifier.padding(top = 10.dp),
             )
             // Waiting ones first, then the rest: as many as fit.

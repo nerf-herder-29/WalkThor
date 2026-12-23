@@ -101,6 +101,7 @@ fun GameMenuPage(
     val first = remember { FocusRequester() }
     var focusedAt by remember { mutableStateOf(0) }
     val wasAt = remember { HashMap<String, Int>() }
+    var anyFocused by remember { mutableStateOf(false) }
     val startAt = (wasAt[list] ?: 0).coerceIn(0, (items.size - 1).coerceAtLeast(0))
     LaunchedEffect(list) { runCatching { first.requestFocus() } }
     androidx.activity.compose.BackHandler { onClose() }
@@ -180,15 +181,18 @@ fun GameMenuPage(
             // What you can do with it.
             Column(
                 Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
+                    .onFocusChanged { anyFocused = it.hasFocus }
                     .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(),
                 verticalArrangement = Arrangement.Center,
             ) {
                 items.forEachIndexed { i, item -> androidx.compose.runtime.key(list, i) {
-                    var focused by remember { mutableStateOf(false) }
+                    var onIt by remember { mutableStateOf(false) }
+                    // (Opened by touch, nothing has the controller yet: the first one, Play, stands out.)
+                    val focused = onIt || (quiet && !anyFocused && i == startAt && list.isEmpty())
                     Row(
                         Modifier.fillMaxWidth()
                             .then(if (i == startAt) Modifier.focusRequester(first) else Modifier)
-                            .onFocusChanged { focused = it.isFocused; if (it.isFocused) { focusedAt = i; wasAt[list] = i } }
+                            .onFocusChanged { onIt = it.isFocused; if (it.isFocused) { focusedAt = i; wasAt[list] = i } }
                             .clip(RoundedCornerShape(if (quiet) 12.dp else 10.dp))
                             .background(if (!focused) Color.Transparent else if (quiet) accent else Color.White.copy(alpha = 0.07f))
                             .clickable { item.action() }

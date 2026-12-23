@@ -87,7 +87,7 @@ fun rememberAvatarPower(): AvatarPower? {
  */
 @Composable
 fun AvatarFace(
-    avatar: Avatar, size: Dp, modifier: Modifier = Modifier, background: Color = frontAccent(), ring: Boolean = false, pose: AvatarPose = AvatarPose(),
+    avatar: Avatar, size: Dp, modifier: Modifier = Modifier, background: Color = lightsAccent(), ring: Boolean = false, pose: AvatarPose = AvatarPose(),
     ringColor: Color = Color.White.copy(alpha = 0.75f),
 ) {
     // (With a ring: the ring inside the same size, so it's never squeezed out of round.)
@@ -910,7 +910,7 @@ private fun DrawScope.effect(kind: Int, cx: Float, top: Float, breath: Float) {
  * (or outfit) and arms, trousers and trainers, its buddy at its feet.
  */
 @Composable
-fun AvatarBody(avatar: Avatar, height: Dp, modifier: Modifier = Modifier, background: Color = frontAccent(), pose: AvatarPose = AvatarPose()) {
+fun AvatarBody(avatar: Avatar, height: Dp, modifier: Modifier = Modifier, background: Color = lightsAccent(), pose: AvatarPose = AvatarPose()) {
     Canvas(modifier.sizeIn(maxWidth = height / 2, maxHeight = height).aspectRatio(0.5f)) { drawBody(avatar, background, pose) }
 }
 
