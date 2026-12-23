@@ -1797,25 +1797,43 @@ class StoreScreenshots {
         val roms = frontendRoms()
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(c, false)
         val games = roms.take(7)
-        val f = com.nerfherder.walkthor.data.GameFolder("ft", "Zelda", 0xFFE8A33AL, games.map { it.id })
+        val f = com.nerfherder.walkthor.data.GameFolder("ft", "Rainy days", 0xFFE8A33AL, games.map { it.id })
+        val covers = games.indices.map { i -> fakeArt("fold$i", 220, 220, turn = i * 47f).also { preload(it) } }
+        val hour = 60 * 60 * 1000L
+        c.getSharedPreferences("game_plays", android.content.Context.MODE_PRIVATE).edit().also { e ->
+            for ((i, h) in listOf(0 to 12, 1 to 31, 3 to 19, 4 to 8, 5 to 16)) { e.putLong("time:${games[i].id}", h * hour); e.putLong("last:${games[i].id}", System.currentTimeMillis() - (i + 1) * 30 * hour) }
+        }.commit()
         content {
             com.nerfherder.walkthor.ui.TopSpotlight(
                 com.nerfherder.walkthor.ui.Spotlight(
                     rom = com.nerfherder.walkthor.data.GameFolders.asRom(f), system = "Folder · 7 games", hero = null, cover = null,
                     description = null, lastPlayed = "yesterday", playTime = "50 h", guide = null, favorite = false,
                     folder = f, folderGames = games,
-                    folderSpots = games.map { g ->
-                        com.nerfherder.walkthor.ui.Spotlight(
-                            rom = g, system = "Nintendo GameCube", hero = null, cover = null,
-                            description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out of the long, winding Emberfall Hollows.",
-                            lastPlayed = "yesterday", playTime = "12 h", guide = null, favorite = false,
-                        )
-                    },
+                    folderCovers = covers,
                 ),
             )
         }
-        settle()
+        settle(); settle(); settle()
         shot("check-folder-top")
+    }
+
+    /** Landing on a folder from a game: its name first, over the wall. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun folderTopComesOn() {
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, true)
+        val games = frontendRoms().take(3)
+        val f = com.nerfherder.walkthor.data.GameFolder("fu", "Rainy days", 0xFFE8A33AL, games.map { it.id })
+        val covers = games.indices.map { i -> fakeArt("fold$i", 220, 220, turn = i * 47f).also { preload(it) } }
+        val one = artSpot(); listOfNotNull(one.hero, one.cover).forEach { preload(it) }
+        val folder = one.copy(rom = com.nerfherder.walkthor.data.GameFolders.asRom(f), system = "Folder · 3 games", hero = null, cover = null, description = null, folder = f, folderGames = games, folderCovers = covers)
+        val now = androidx.compose.runtime.mutableStateOf(one)
+        content { com.nerfherder.walkthor.ui.TopSpotlight(now.value) }
+        settle(); settle()
+        compose.mainClock.autoAdvance = false
+        now.value = folder
+        for ((i, ms) in listOf(500, 420, 900).withIndex()) { step(ms); shot("check-enter-folder-${i + 1}") }
+        compose.mainClock.autoAdvance = true
     }
 
     /** Ten sessions of [id] over the last three weeks, the last one yesterday (for the recent sessions). */

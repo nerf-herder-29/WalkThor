@@ -1232,13 +1232,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     // Behind the bubbles: the chosen game's art.
                     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.ui.Backdrop.forgetOld(context) } }
                     val spotForBackdrop by com.nerfherder.walkthor.ui.Frontend.spotlight.collectAsState()
-                    val folderSlide by com.nerfherder.walkthor.ui.Frontend.folderSlide.collectAsState()
-                    val backdrop: Any? = if (!onGamesHalf) null else spotForBackdrop?.let { sp ->
-                        // A folder: the art of whichever game its slideshow on the top screen is showing.
-                        val f = sp.folder
-                        if (f != null && folderSlide?.first == f.id) sp.folderSpots.getOrNull(folderSlide!!.second)?.let { it.hero ?: it.cover } ?: sp.hero ?: sp.cover
-                        else sp.hero ?: sp.cover
-                    }
+                    val backdrop: Any? = if (!onGamesHalf) null else spotForBackdrop?.let { sp -> sp.hero ?: sp.cover }
                     // Tilting the Thor: the art here moves with the top screen's, the games in front of it the other way.
                     val bottomTilt = com.nerfherder.walkthor.ui.rememberTilt(enabled = backdrop != null)
                     Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt); com.nerfherder.walkthor.ui.BottomMapLines() }

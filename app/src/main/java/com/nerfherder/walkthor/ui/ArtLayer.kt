@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.ScaleFactor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -180,8 +182,8 @@ internal fun BoxScope.LightsUp(picture: Any?, top: Boolean) {
 }
 
 /**
- * Left alone for a minute on your games or apps: a large clock over the art of the game you were
- * on, up top, and next to nothing on the bottom screen. A touch or any button brings it all back
+ * Left alone for a minute on your games or apps: a very large clock cut out of the art of the game
+ * you were on, up top, and next to nothing on the bottom screen. A touch or any button brings it all back
  * (and does nothing else).
  */
 object AtRest {
@@ -216,23 +218,40 @@ internal fun AtRestClock(picture: Any?) {
     // It moves over a little every minute, so nothing stays lit in the same place for hours.
     val minute = (System.currentTimeMillis() / 60_000L).toInt()
     val dx = ((minute % 7) - 3) * 4; val dy = ((minute / 7) % 5 - 2) * 4
+    // (The digits very large, and AM or PM with the date below.)
+    val digits = time.takeWhile { it.isDigit() || it == ':' || it == '.' }.ifEmpty { time }
+    val half = time.removePrefix(digits).trim()
+    val color = rememberArtColor(picture as? android.net.Uri, Color.White)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val size = with(androidx.compose.ui.platform.LocalDensity.current) { 296.dp.toSp() }
+    val written = remember(digits, size, AppFont.family) {
+        measurer.measure(digits, androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontWeight = FontWeight.ExtraBold, fontSize = size, letterSpacing = (-0.045).em), softWrap = false, maxLines = 1)
+    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (picture != null) AsyncImage(
-            model = coil.request.ImageRequest.Builder(context).data(picture).build(), contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.5f },
-        )
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.8f), 0.75f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f))))
-        Column(Modifier.align(Alignment.BottomStart).offset(dx.dp, dy.dp).padding(start = 55.dp, bottom = 40.dp)) {
-            // (The digits large, AM or PM small beside them.)
-            val digits = time.takeWhile { it.isDigit() || it == ':' || it == '.' }
-            val half = time.removePrefix(digits).trim()
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(digits.ifEmpty { time }, color = Color.White, fontSize = 150.sp, lineHeight = 150.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.05).em, maxLines = 1)
-                if (digits.isNotEmpty() && half.isNotEmpty()) Text(half, color = Color.White.copy(alpha = 0.7f), fontSize = 22.sp, fontWeight = FontWeight.Light, modifier = Modifier.padding(start = 12.dp, bottom = 26.dp))
-            }
-            val date = java.text.SimpleDateFormat("EEEE, MMMM d", java.util.Locale.getDefault()).format(java.util.Date())
-            Text(listOfNotNull(date, battery?.let { "$it% battery" }).joinToString(", "), color = Color.White.copy(alpha = 0.85f), fontSize = 18.sp, fontWeight = FontWeight.Light)
+        MapLines(top = true, MapSilver, Modifier.graphicsLayer { translationX = dx.dp.toPx(); translationY = dy.dp.toPx(); scaleX = 1.05f; scaleY = 1.06f }, strength = 0.42f, words = false)
+        // The game's art, only where the digits are.
+        Box(
+            Modifier.fillMaxSize().offset(dx.dp, dy.dp)
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    if (picture == null) drawRect(Brush.verticalGradient(0f to Color.White, 1f to Color(0xFF8E929B))) else drawContent()
+                    // (Dark art's lifted in its own colour, so the time can always be read.)
+                    if (picture != null) drawRect(color.copy(alpha = 0.26f), blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
+                    val c = drawContext.canvas
+                    c.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, this.size), androidx.compose.ui.graphics.Paint().apply { blendMode = androidx.compose.ui.graphics.BlendMode.DstIn })
+                    drawText(written, Color.Black, topLeft = androidx.compose.ui.geometry.Offset(46.dp.toPx(), this.size.height * 0.665f - written.firstBaseline))
+                    c.restore()
+                },
+        ) {
+            if (picture != null) AsyncImage(
+                model = coil.request.ImageRequest.Builder(context).data(picture).allowRgb565(false).build(), contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        val date = java.text.SimpleDateFormat("EEEE, MMMM d", java.util.Locale.getDefault()).format(java.util.Date())
+        Row(Modifier.align(Alignment.BottomStart).offset(dx.dp, dy.dp).padding(start = 57.dp, bottom = 70.dp), verticalAlignment = Alignment.Bottom) {
+            if (half.isNotEmpty()) Text(half, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 16.dp))
+            Text(listOfNotNull(date, battery?.let { "$it% battery" }).joinToString(", "), color = Color.White.copy(alpha = 0.8f), fontSize = 19.sp, fontWeight = FontWeight.Light)
         }
         if (meShown) LiveAvatar(me, 76.dp, Modifier.align(Alignment.BottomEnd).offset(dx.dp, dy.dp).padding(end = 55.dp, bottom = 44.dp), ring = true)
     }

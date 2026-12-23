@@ -1047,7 +1047,7 @@ private fun SettingsScreen(
                         val rest by AtRest.wanted.collectAsState()
                         SettingSwitch(
                             "Clock when left alone",
-                            "After a minute without a press or a touch on your games or apps, the top screen shows a large clock over the game’s art and the bottom one goes almost black. Any button or a touch brings everything back",
+                            "After a minute without a press or a touch on your games or apps, the top screen shows the time, very large, cut out of the game’s art, and the bottom one goes almost black. Any button or a touch brings everything back",
                             checked = rest,
                         ) { AtRest.set(context, it) }
                     }

@@ -142,19 +142,17 @@ data class Spotlight(
     val media: Uri? = null,
     /** With no description: what WalkThor knows about it instead (system, emulator, file, added). */
     val details: List<Pair<String, String>>? = null,
-    /** A folder (rather than a game): it, and its games, for the top screen's slideshow and list. */
+    /** A folder (rather than a game): it, and its games. */
     val folder: com.nerfherder.walkthor.data.GameFolder? = null,
     val folderGames: List<Rom> = emptyList(),
-    /** Its games' own top screens, shown one after another while you rest on the folder. */
-    val folderSpots: List<Spotlight> = emptyList(),
+    /** Their covers, in the same order (null: none), for the wall behind it. */
+    val folderCovers: List<Uri?> = emptyList(),
     /** Where it is in what's shown (1 up), and how many: the big number at the bottom left. 0: none. */
     val position: Int = 0,
     val total: Int = 0,
 )
 
 object Frontend {
-    /** Which folder the top screen's slideshow is showing, and which of its games (for the bottom screen's art). */
-    val folderSlide = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Int>?>(null)
     /** The game chosen on the bottom screen, for the top screen. */
     val spotlight = MutableStateFlow<Spotlight?>(null)
     /** 0–1 while a game is launching (the top screen sweeps and fades along), else null. */
@@ -784,8 +782,7 @@ fun FrontendScreen(
                 lastPlayed = GamePlays.whenText(inside.maxOfOrNull { GamePlays.lastPlayed(context, it) } ?: 0L),
                 playTime = GamePlays.timeText(inside.sumOf { GamePlays.playTime(context, it) }),
                 guide = null, favorite = false, details = null,
-                // Up top, its games' own top screens, one after another.
-                folder = f, folderGames = inside, folderSpots = inside.map { spotFor(it) },
+                folder = f, folderGames = inside, folderCovers = inside.map { art.picture(it, GameArt.Kind.COVER) },
                 position = selected + 1, total = shown.size,
             )
             return@LaunchedEffect
@@ -1751,7 +1748,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
         // The new game fades in over the old one (which stays until it's covered), so the
         // screen never dips to black between them.
         transitionSpec = {
-            val ms = nextFade(moves && initialState != null && targetState != null && targetState?.folder == null)
+            val ms = nextFade(moves && initialState != null && targetState != null)
             (
                 androidx.compose.animation.fadeIn(
                     androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing),
@@ -1760,13 +1757,14 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
         },
         contentKey = { it?.rom?.id },
     ) { s ->
-        if (s?.folder != null) FolderSlides(s, tilt)
-        else {
+        run {
             // (Not for the first one there, nor coming back from somewhere else.)
             val from = change.segment.initialState
             val comesOn = remember { moves && from != null && s != null && from.rom.id != s.rom.id }
             val entrance = rememberEntrance(comesOn, skip = busy)
-            androidx.compose.runtime.CompositionLocalProvider(LocalEntrance provides entrance.takeIf { moves }) { TopSpotlightBody(s, tilt) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalEntrance provides entrance.takeIf { moves }) {
+                if (s?.folder != null) FolderPage(s, entrance) else TopSpotlightBody(s, tilt)
+            }
         }
     }
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
@@ -1795,7 +1793,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(topContext) }
     val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
     val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-    if (spot != null && spot.folder == null && meShown) LiveAvatar(
+    if (spot != null && meShown) LiveAvatar(
         me, TOP_AVATAR, Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 24.dp),
         ring = true, rest = 0.3f, place = spot.position, cheer = launching != null,
     )
@@ -1811,7 +1809,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
 }
 
 @Composable
-private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = false) {
+private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { Frontend.loadTopMotion(context) }
     val motionOn by Frontend.topMotion.collectAsState()
@@ -1889,12 +1887,11 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
                     .graphicsLayer { logoMotion(this, clock.floatValue, drift, tilt); alpha *= 1f - (if (media != null) r else 0f) },
             )
         }
-        // (A folder's name takes the clock's place.)
         // (Moved along for your avatar, when it's showing.)
         val avatarRoom by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-        if (!inFolder) ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (avatarRoom) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (avatarRoom) TOP_CLOCK else 40.dp))
+        ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (avatarRoom) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (avatarRoom) TOP_CLOCK else 40.dp))
         // Each screen's brightness, top right (as the time and battery are top left).
-        if (!inFolder && !quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
+        if (!quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (r > 0f) RestedDetails(spot, media, r, dim = !quiet) { clock.floatValue }
         if (quiet) {
             val changed by GamePlays.changed.collectAsState()
@@ -1911,8 +1908,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // (On a folder, A opens it.)
-            Hint("A", if (inFolder) "Open" else "Play")
+            Hint("A", "Play")
             Hint("X", "Options")
         }
     }
@@ -2468,62 +2464,4 @@ private fun FolderFace(games: List<Rom>, color: Color, round: Boolean, art: Game
 
 /** Naming a folder: a new one with [romId] in it, or renaming [folderId]; [text] to start from. */
 private data class NameJob(val folderId: String?, val romId: String?, val text: String)
-
-/**
- * A folder on the top screen: each of its games' own top screens in turn, crossfading every few
- * seconds, with a small tag saying which folder and which game of how many.
- */
-@Composable
-private fun FolderSlides(spot: Spotlight, tilt: Tilt) {
-    val context = LocalContext.current
-    val f = spot.folder ?: return
-    val slides = spot.folderSpots
-    val color = Color(f.color)
-    var at by remember(f.id) { mutableStateOf(0) }
-    val awake = rememberMotionAllowed()
-    // (Held on the first with the top screen's movement off, as a game's page holds still.)
-    LaunchedEffect(Unit) { Frontend.loadTopMotion(context) }
-    val motionOn by Frontend.topMotion.collectAsState()
-    // Tells the bottom screen which game the slideshow's on (its game-art background follows).
-    LaunchedEffect(f.id, at) { Frontend.folderSlide.value = f.id to at }
-    LaunchedEffect(f.id, slides.size, awake, motionOn) {
-        if (slides.size < 2 || !awake || !motionOn) return@LaunchedEffect
-        while (true) { kotlinx.coroutines.delay(4_200); at = (at + 1) % slides.size }
-    }
-    val now = slides.getOrNull(at.coerceIn(0, (slides.size - 1).coerceAtLeast(0)))
-    Box(Modifier.fillMaxSize().background(if (LocalTurn.current != null) Color.Transparent else Color.Black)) {
-        if (now == null) TopSpotlightBody(spot, tilt)
-        else androidx.compose.animation.Crossfade(
-            now, animationSpec = androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "slides",
-        ) { s -> TopSpotlightBody(s, tilt, inFolder = true) }
-        // Which folder, large where the clock sits, with a segment per game that fills as each
-        // one shows, and where you are in it.
-        val fill = remember { androidx.compose.animation.core.Animatable(0f) }
-        LaunchedEffect(at, slides.size, awake, motionOn) {
-            fill.snapTo(0f)
-            if (slides.size > 1 && awake && motionOn) fill.animateTo(1f, androidx.compose.animation.core.tween(4_200, easing = androidx.compose.animation.core.LinearEasing))
-        }
-        Column(Modifier.align(Alignment.TopStart).topArt().padding(start = 55.dp, top = 30.dp).width(300.dp)) {
-            Text("FOLDER", style = SystemNameStyle.copy(color = color, fontSize = 11.sp))
-            Text(
-                f.name, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 32.sp,
-                lineHeight = 36.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
-            if (slides.size > 1) {
-                Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    slides.indices.take(24).forEach { k ->
-                        Box(
-                            Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.22f))
-                                .drawBehind {
-                                    val p = when { k < at -> 1f; k == at -> fill.value; else -> 0f }
-                                    if (p > 0f) drawRect(color, size = androidx.compose.ui.geometry.Size(size.width * p, size.height))
-                                },
-                        )
-                    }
-                }
-                Text("${at + 1} OF ${slides.size}", style = SystemNameStyle.copy(fontSize = 11.sp), modifier = Modifier.padding(top = 8.dp))
-            }
-        }
-    }
-}
 

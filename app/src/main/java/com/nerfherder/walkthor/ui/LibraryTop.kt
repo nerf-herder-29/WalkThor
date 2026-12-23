@@ -289,7 +289,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 // Behind it: the map lines, and all your apps on a wall (as a game has its art).
                 Box(Modifier.fillMaxSize().topArt()) {
                 MapLines(top = true, MapSilver, strength = MAP_LINES)
-                wall?.let { AppWallBehind(it, entrance) { ghost(app.packageName) } }
+                wall?.let { WallBehind(it, entrance, icon = true) { ghost(app.packageName) } }
                 }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).

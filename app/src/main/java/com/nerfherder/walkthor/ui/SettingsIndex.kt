@@ -47,7 +47,7 @@ object SettingsIndex {
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "One colour", "Every game but the one you’re on takes its colour, so only that one is in full colour"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Arrange your games", "Which games sit around the one you’re on. On the Games tab, L3 changes it and R3 jumps to the next letter or system, and L2 / R2 step through the games in it"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Depth when you tilt", "Tilting the Thor moves the game’s art on both screens one way and its logo and your games the other, like looking into the picture. Off keeps them still"),
-    SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Clock when left alone", "After a minute without a press or a touch on your games or apps, the top screen shows a large clock over the game’s art and the bottom one goes almost black. Any button or a touch brings everything back"),
+    SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Clock when left alone", "After a minute without a press or a touch on your games or apps, the top screen shows the time, very large, cut out of the game’s art, and the bottom one goes almost black. Any button or a touch brings everything back"),
     SettingsIndex.Entry(SettingsSection.ARTWORK, "Artwork", "Art folder", "Covers and pictures you already have: Cocoon’s data folder, ES-DE’s folder, or any folder with one folder per system"),
     SettingsIndex.Entry(SettingsSection.ARTWORK, "Artwork", "Art site accounts", null),
     SettingsIndex.Entry(SettingsSection.ARTWORK, "Artwork", "Download missing pictures and descriptions", null),
