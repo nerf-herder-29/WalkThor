@@ -2245,7 +2245,7 @@ class StoreScreenshots {
         seedSessions(frontendRoms()[0].id)
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
         content { com.nerfherder.walkthor.ui.TopSpotlight(artSpot()) }
-        settle(); Thread.sleep(600); settle()
+        repeat(8) { settle(); Thread.sleep(250); org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS) }; settle()
         shot("check-quiet-top")
     }
 
@@ -2262,7 +2262,7 @@ class StoreScreenshots {
                 )
             }
         }
-        settle(); Thread.sleep(600); settle()
+        repeat(8) { settle(); Thread.sleep(250); org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS) }; settle()
         shot("check-quiet-bottom")
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
     }
@@ -2275,7 +2275,7 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
         com.nerfherder.walkthor.ui.Backdrop.setMode(app, com.nerfherder.walkthor.ui.Backdrop.LIT)
         content { com.nerfherder.walkthor.ui.TopSpotlight(artSpot()) }
-        settle(); Thread.sleep(600); settle()
+        repeat(8) { settle(); Thread.sleep(250); org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS) }; settle()
         shot("check-lit-top")
         com.nerfherder.walkthor.ui.Backdrop.setMode(app, com.nerfherder.walkthor.ui.Backdrop.GAME)
     }
