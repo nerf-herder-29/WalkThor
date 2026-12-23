@@ -99,20 +99,20 @@ internal object TrailArt {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
         p.color = color; p.alpha = 56; p.strokeWidth = 0.9f; c.drawLines(lines.thin, p)
         p.alpha = 107; p.strokeWidth = 1.5f; c.drawLines(lines.strong, p)
-        // The trail, and two places along it.
+        // The trail, and two places along it. (Down the bottom screen it keeps to the gap between the sections and the settings.)
         val trail = android.graphics.Path().apply {
             moveTo(-10f, 410f)
             cubicTo(120f, 330f, 160f, 500f, 270f, 440f)
             cubicTo(380f, 380f, 400f, 300f, 440f, 400f)
-            cubicTo(480f, 500f, 350f, 520f, 352f, 640f)
-            cubicTo(354f, 760f, 366f, 800f, 350f, 900f)
-            cubicTo(334f, 1000f, 340f, 1040f, 352f, 1120f)
+            cubicTo(480f, 500f, 312f, 520f, 316f, 640f)
+            cubicTo(320f, 760f, 328f, 800f, 317f, 900f)
+            cubicTo(306f, 1000f, 308f, 1040f, 318f, 1120f)
         }
         p.color = android.graphics.Color.WHITE; p.alpha = 204; p.strokeWidth = 3.2f
         p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(0.1f, 11.9f), 0f)
         c.drawPath(trail, p)
         p.pathEffect = null; p.style = Paint.Style.FILL; p.color = color
-        c.drawCircle(270f, 440f, 6f, p); c.drawCircle(352f, 640f, 6f, p)
+        c.drawCircle(270f, 440f, 6f, p); c.drawCircle(316f, 640f, 6f, p)
         c.restore()
         // Darker where the words are.
         val shade = Paint()
