@@ -444,6 +444,25 @@ fun SectionIcon(section: SettingsSection, tint: Color, modifier: Modifier = Modi
 @Composable
 fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>) {
     val entry = SettingsSection.entries.firstOrNull { it.label == section }
+    // Game art's look: over the art of the game you came from, in its colour.
+    if (quietLook()) {
+        GameAccent {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                SettingsTopArt()
+                Box(Modifier.fillMaxHeight().fillMaxWidth(0.52f).padding(top = 60.dp), contentAlignment = Alignment.Center) { SettingPreview(entry, info) }
+                SettingsWords(section, info, titles)
+                val rested by rememberRested(info?.title)
+                Row(
+                    Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 34.dp).graphicsLayer { alpha = rested },
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                ) {
+                    KeyHint("A", "Change")
+                    KeyHint("B", "Back")
+                }
+            }
+        }
+        return
+    }
     val accent = frontAccent()
     // Split, as for a game: on the left a soft glow in your accent with the section's mark faint in
     // it; on the right the setting you're on, in large thin type.

@@ -2285,6 +2285,65 @@ class StoreScreenshots {
     }
 
     @Test
+    fun quietGamePage() {
+        val spot = artSpot(); preload(spot.hero!!); preload(spot.cover!!)
+        fun item(l: String, d: String? = null) = com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, l, d) {}
+        content {
+            com.nerfherder.walkthor.ui.GameMenuPage(
+                title = "Ember Hollow", systemName = "Nintendo GameCube", systemColor = com.nerfherder.walkthor.ui.SystemColors.color("gc"),
+                cover = spot.cover, hero = spot.hero, facts = listOf("2003", "Adventure", "1 player", "Lantern Works"),
+                items = listOf(
+                    item("Play", "top screen"), item("Play on the bottom screen"), item("Guide", "Lanterns of Emberfall - Complete Walkthrough"), item("Favorite", "no"),
+                    item("Folder", "none"), item("Start it in", "Dolphin, the usual for these games"), item("Pictures and logo"), item("Hide this game"),
+                ),
+                onClose = {},
+            )
+        }
+        settle(); settle()
+        shot("check-quiet-game-page")
+    }
+
+    private fun fromGame(block: () -> Unit) {
+        val spot = artSpot(); preload(spot.hero!!); preload(spot.cover!!)
+        com.nerfherder.walkthor.ui.Frontend.spotlight.value = spot
+        block()
+        com.nerfherder.walkthor.ui.Frontend.spotlight.value = null
+    }
+
+    @Test
+    fun quietSettings() = fromGame { settingsTab(com.nerfherder.walkthor.ui.SettingsSection.GUIDES, "check-quiet-settings"); }
+
+    private fun quietSettingTop(name: String, title: String, text: String, value: String?) = fromGame {
+        content {
+            com.nerfherder.walkthor.ui.SettingsExplainer("Library", com.nerfherder.walkthor.ui.SettingInfo("Library", "Games screen", title, text, value), emptyList())
+        }
+        settle(); settle()
+        shot(name)
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun quietSettingsClock() = quietSettingTop("check-quiet-settings-clock", "Clock when left alone", "After a minute without a press or a touch on your games or apps, the top screen shows a large clock over the game’s art and the bottom one goes almost black. Any button or a touch brings everything back", "On")
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun quietSettingsLayout() = quietSettingTop("check-quiet-settings-layout", "Layout", "A cloud of round bubbles, the one you’re on big in the middle", "Bubbles")
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun quietSettingsPlain() = quietSettingTop("check-quiet-settings-plain", "Download missing pictures and descriptions", "Icons, boxes, heroes and logos for games that have none: from your art site accounts first, then the free libretro collection (and Steam for PC games). With ScreenScraper, each game’s description, year, developer, genre and players too, for the top screen. Kept on this device.", null)
+
+    @Test
+    fun atRestBottomGrid() {
+        com.nerfherder.walkthor.ui.GamesLayout.set(app, com.nerfherder.walkthor.ui.GamesLayout.GRID)
+        val spot = artSpot(); preload(spot.cover!!)
+        content { com.nerfherder.walkthor.ui.AtRestLower(spot) }
+        settle(); settle()
+        shot("check-at-rest-bottom-grid")
+        com.nerfherder.walkthor.ui.GamesLayout.set(app, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
+    @Test
     fun atRestBottom() {
         val spot = artSpot(); preload(spot.cover!!)
         content { com.nerfherder.walkthor.ui.AtRestLower(spot) }

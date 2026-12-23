@@ -115,7 +115,8 @@ fun SettingsFrame(
     Column(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF08080A))
+            // (Game art's look: Settings' own page has the art behind it.)
+            .background(if (!showBar && quietLook()) Color.Transparent else Color(0xFF08080A))
             // Taps on empty space shouldn't fall through to the shelf underneath. (Not a place
             // the controller can land: moving right from Settings' rail landed on this whole
             // page, so the D-pad seemed not to go into the settings.)
@@ -161,7 +162,9 @@ fun SettingsFrame(
 /** A group of settings rows under a small heading in your accent (no box round them). */
 @Composable
 fun SettingsGroup(title: String?, content: @Composable ColumnScope.() -> Unit) {
-    if (title != null) {
+    if (title != null && quietLook()) {
+        Text(title, color = frontAccent(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 14.dp, bottom = 4.dp))
+    } else if (title != null) {
         Text(
             title.uppercase(), color = frontAccent(), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp,
             modifier = Modifier.padding(start = 14.dp, bottom = 4.dp),

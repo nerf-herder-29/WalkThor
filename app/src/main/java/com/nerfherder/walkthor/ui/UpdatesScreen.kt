@@ -445,7 +445,11 @@ object UpdatesTop {
 
 /** The top screen while the Updates tab is open: what's waiting, then every emulator at a glance. */
 @Composable
-fun UpdatesExplainer() {
+fun UpdatesExplainer() = GameAccent { UpdatesTopBody() }
+
+@Composable
+private fun UpdatesTopBody() {
+    val quiet = quietLook()
     val entries by Updates.entries.collectAsState()
     val checking by Updates.checking.collectAsState()
     val checkedAt by Updates.checkedAt.collectAsState()
@@ -453,8 +457,9 @@ fun UpdatesExplainer() {
     val waiting = Updates.waiting(entries)
     val accent = accentColor()
     // Split, as in Settings: a soft glow in your accent on the left, the list on the right.
-    Box(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
-        Box(
+    Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF08080A))) {
+        if (quiet) SettingsTopArt()
+        else Box(
             Modifier.fillMaxSize().drawBehind {
                 // (Not before it has a size: a gradient can't have no radius.)
                 if (size.width < 2f) return@drawBehind
@@ -467,7 +472,7 @@ fun UpdatesExplainer() {
             },
         )
         Box(Modifier.fillMaxHeight().fillMaxWidth(0.5f), contentAlignment = Alignment.Center) {
-            UpdatesIcon(Color.White.copy(alpha = 0.08f), Modifier.size(150.dp))
+            UpdatesIcon(Color.White.copy(alpha = if (quiet) 0.55f else 0.08f), Modifier.size(150.dp))
         }
         Column(
             Modifier.align(Alignment.TopEnd).fillMaxHeight().fillMaxWidth(0.46f)

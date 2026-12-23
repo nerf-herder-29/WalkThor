@@ -204,19 +204,28 @@ val SettingsTabs: List<MainTab> by lazy {
  * or tap one), the chosen one beside it. B, or Start again, goes back to your games.
  */
 @Composable
-fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> Unit, content: @Composable () -> Unit) = GameAccent {
+    SettingsRailBody(selected, onSelect, onClose, content)
+}
+
+@Composable
+private fun SettingsRailBody(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> Unit, content: @Composable () -> Unit) {
+    val quiet = quietLook()
     val accent = frontAccent()
     val here = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.DisposableEffect(Unit) {
         RailFocus.request = { runCatching { here.requestFocus() }.isSuccess }
         onDispose { RailFocus.request = null; RailFocus.focused = false }
     }
-    Row(Modifier.fillMaxSize().background(Color(0xFF08080A))) {
+    Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF08080A))) {
+    // (Game art's look: the art of the game you came from, very dim, behind the sections.)
+    if (quiet) SettingsArt()
+    Row(Modifier.fillMaxSize()) {
         Column(
             Modifier.width(150.dp).fillMaxHeight().padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),
         ) {
             Text(
-                "Settings", color = Color.White, fontWeight = FontWeight.ExtraLight, fontSize = 27.sp, letterSpacing = (-0.4).sp,
+                "Settings", color = Color.White, fontWeight = if (quiet) FontWeight.Bold else FontWeight.ExtraLight, fontSize = if (quiet) 25.sp else 27.sp, letterSpacing = (-0.4).sp,
                 modifier = Modifier.padding(start = 10.dp, bottom = 12.dp),
             )
             Column(
@@ -230,21 +239,22 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
             ) {
                 SettingsTabs.forEach { tab ->
                     val on = tab == selected
-                    val tint = if (on) Color.White else Color.White.copy(alpha = 0.45f)
+                    val tint = if (on) (if (quiet) accent else Color.White) else Color.White.copy(alpha = if (quiet) 0.62f else 0.45f)
+                    var focusedHere by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                     Row(
                         Modifier.fillMaxWidth().padding(vertical = 1.dp).clip(RoundedCornerShape(10.dp))
-                            .background(if (on) Color.White.copy(alpha = 0.07f) else Color.Transparent)
+                            .background(if (on && (!quiet || focusedHere)) Color.White.copy(alpha = 0.09f) else Color.Transparent)
                             // On the rail with the controller, moving to a section opens it beside.
                             .then(if (on) Modifier.focusRequester(here) else Modifier)
-                            .onFocusChanged { if (it.isFocused && tab != selected) onSelect(tab) }
+                            .onFocusChanged { focusedHere = it.isFocused; if (it.isFocused && tab != selected) onSelect(tab) }
                             .clickable { onSelect(tab) }
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                     ) {
                         // Words only, the open one marked with a dot in your accent.
-                        Box(Modifier.size(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (on) accent else Color.Transparent))
-                        Text(tab.label, color = tint, fontSize = 14.sp, fontWeight = if (on) FontWeight.Normal else FontWeight.Light, maxLines = 1)
+                        if (!quiet) Box(Modifier.size(5.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (on) accent else Color.Transparent))
+                        Text(tab.label, color = tint, fontSize = 14.sp, fontWeight = if (on) (if (quiet) FontWeight.Bold else FontWeight.Normal) else FontWeight.Light, maxLines = 1)
                     }
                 }
             }
@@ -256,7 +266,8 @@ fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> 
                 KeyChip("B"); Text("Back to games", color = Quiet, fontSize = 10.sp)
             }
         }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.05f)))
+        if (!quiet) Box(Modifier.width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.05f)))
         Box(Modifier.weight(1f).fillMaxHeight()) { content() }
+    }
     }
 }

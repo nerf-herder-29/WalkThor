@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,11 +91,18 @@ fun GameMenuPage(
     innerPicture: (@Composable () -> Unit)? = null,
     /** What else is known about it (its year, genre, players and developer), under its name. */
     facts: List<String> = emptyList(),
+    /** Which list this is, when a page has more than one (its pictures): each comes back to where you were on it. */
+    list: String = "",
 ) {
-    val accent = frontAccent()
+    val quiet = quietLook()
+    // (Game art's look: the page in the game's own colour.)
+    val accent = if (quiet) rememberArtColor(hero ?: cover, systemColor) else frontAccent()
+    val ink = androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.88f)
     val first = remember { FocusRequester() }
     var focusedAt by remember { mutableStateOf(0) }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    val wasAt = remember { HashMap<String, Int>() }
+    val startAt = (wasAt[list] ?: 0).coerceIn(0, (items.size - 1).coerceAtLeast(0))
+    LaunchedEffect(list) { runCatching { first.requestFocus() } }
     androidx.activity.compose.BackHandler { onClose() }
     Box(
         Modifier.fillMaxSize().background(Color.Black)
@@ -118,10 +126,13 @@ fun GameMenuPage(
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(art).build(),
                 contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.45f },
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (quiet) 0.5f else 0.45f },
             )
         }
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.92f)))))
+        Box(Modifier.fillMaxSize().background(
+            if (quiet) Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.2f), 0.4f to Color.Black.copy(alpha = 0.72f), 0.64f to Color.Black)
+            else Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.92f))),
+        ))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)))))
         Row(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 26.dp), verticalAlignment = Alignment.CenterVertically) {
             // The game: its cover in its system's ring, its name and system.
@@ -149,8 +160,8 @@ fun GameMenuPage(
                 // Its system in small capitals in your accent, then its name.
                 systemName?.let {
                     Text(
-                        it.uppercase(), color = accent, fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, lineHeight = 13.sp, modifier = Modifier.padding(top = 22.dp),
+                        if (quiet) it else it.uppercase(), color = accent, fontSize = if (quiet) 13.sp else 9.sp,
+                        fontWeight = if (quiet) FontWeight.SemiBold else FontWeight.Bold, letterSpacing = if (quiet) 0.sp else 1.8.sp, lineHeight = 13.sp, modifier = Modifier.padding(top = 22.dp),
                     )
                 }
                 Text(
@@ -172,18 +183,33 @@ fun GameMenuPage(
                     .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(),
                 verticalArrangement = Arrangement.Center,
             ) {
-                items.forEachIndexed { i, item ->
+                items.forEachIndexed { i, item -> androidx.compose.runtime.key(list, i) {
                     var focused by remember { mutableStateOf(false) }
                     Row(
                         Modifier.fillMaxWidth()
-                            .then(if (i == 0) Modifier.focusRequester(first) else Modifier)
-                            .onFocusChanged { focused = it.isFocused; if (it.isFocused) focusedAt = i }
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (focused) Color.White.copy(alpha = 0.07f) else Color.Transparent)
+                            .then(if (i == startAt) Modifier.focusRequester(first) else Modifier)
+                            .onFocusChanged { focused = it.isFocused; if (it.isFocused) { focusedAt = i; wasAt[list] = i } }
+                            .clip(RoundedCornerShape(if (quiet) 12.dp else 10.dp))
+                            .background(if (!focused) Color.Transparent else if (quiet) accent else Color.White.copy(alpha = 0.07f))
                             .clickable { item.action() }
-                            .padding(horizontal = 12.dp, vertical = 13.dp),
+                            .padding(horizontal = if (quiet) 16.dp else 12.dp, vertical = if (quiet) 11.dp else 13.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        if (quiet) {
+                            // Its name, and how it stands now on the right.
+                            Text(
+                                item.label, color = if (focused) ink else Color.White.copy(alpha = 0.92f), fontSize = 16.sp, lineHeight = 20.sp,
+                                fontWeight = if (focused) FontWeight.Bold else FontWeight.Light, maxLines = 2,
+                                modifier = if (item.detail == null) Modifier.weight(1f) else Modifier.widthIn(max = 220.dp),
+                            )
+                            item.detail?.let {
+                                Text(
+                                    it, color = if (focused) ink.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.5f), fontSize = 13.sp, lineHeight = 17.sp,
+                                    fontWeight = if (focused) FontWeight.Medium else FontWeight.Light, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f).padding(start = 14.dp),
+                                )
+                            }
+                        } else {
                         Icon(item.icon, contentDescription = null, tint = if (focused) accent else Color.White.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
                         // Everything fits: the name wraps if it must, and its detail goes underneath it.
                         Column(Modifier.padding(start = 14.dp).weight(1f)) {
@@ -193,6 +219,7 @@ fun GameMenuPage(
                             )
                             item.detail?.let { Text(it, color = Color.White.copy(alpha = 0.42f), fontSize = 11.sp, fontWeight = FontWeight.Light, lineHeight = 15.sp, letterSpacing = 0.sp, modifier = Modifier.padding(top = 2.dp)) }
                         }
+                        }
                         item.thumb?.let { thumb ->
                             Box(
                                 Modifier.padding(start = 12.dp).size(width = 64.dp, height = 42.dp).clip(RoundedCornerShape(8.dp))
@@ -201,15 +228,15 @@ fun GameMenuPage(
                             ) { thumb() }
                         }
                     }
-                    if (i < items.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Color.White.copy(alpha = 0.06f)))
-                }
+                    if (!quiet && i < items.lastIndex) Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp).height(1.dp).background(Color.White.copy(alpha = 0.06f)))
+                } }
             }
         }
         // What the buttons do, small, along the bottom right.
         val xOn = items.getOrNull(focusedAt)?.takeIf { it.onX != null }
         QuietHints(
             Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = 14.dp),
-            a = if (xOn != null) "Choose" else null, x = xOn?.let { it.xLabel ?: "Usual one" }, b = "Close",
+            a = if (xOn != null || quiet) "Choose" else null, x = xOn?.let { it.xLabel ?: "Usual one" }, b = if (list.isEmpty()) "Close" else "Back",
         )
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -227,9 +228,19 @@ internal fun AtRestLower(spot: Spotlight?) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().background(Color.Black), Arrangement.Center, Alignment.CenterHorizontally) {
         if (spot != null) {
+            // In the shape your games are in: a bubble, a cover, a square…
+            val layout by GamesLayout.current.collectAsState()
+            LaunchedEffect(Unit) { GamesLayout.load(context) }
+            val shape = when (layout) {
+                GamesLayout.BUBBLES, GamesLayout.WHEEL -> CircleShape
+                GamesLayout.SHELF -> RoundedCornerShape(8.dp)
+                GamesLayout.GRID -> RoundedCornerShape(8.dp)
+                GamesLayout.LIST -> RoundedCornerShape(18.dp)
+            }
+            val at = if (layout == GamesLayout.SHELF) Modifier.size(100.dp, 141.dp) else Modifier.size(120.dp)
             if (spot.cover != null) AsyncImage(
                 model = coil.request.ImageRequest.Builder(context).data(spot.cover).build(), contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.size(120.dp).clip(CircleShape).graphicsLayer { alpha = 0.4f },
+                modifier = at.clip(shape).graphicsLayer { alpha = 0.4f },
             )
             Text(spot.folder?.name ?: spot.rom.title, color = Color.White.copy(alpha = 0.45f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 20.dp, start = 40.dp, end = 40.dp))
         }

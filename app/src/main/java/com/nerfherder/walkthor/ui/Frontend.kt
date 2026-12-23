@@ -105,6 +105,8 @@ import kotlinx.coroutines.withContext
 /** The highlight colour (the ring around the chosen cover): your stick lights' colour, or white when they're off. */
 @Composable
 fun frontAccent(): Color {
+    // (A page in a game's own colour.)
+    LocalAccent.current?.let { return it }
     val context = LocalContext.current
     val bump by com.nerfherder.walkthor.StickLights.changed.collectAsState()
     return remember(bump) {
@@ -1484,9 +1486,9 @@ fun FrontendScreen(
         val cover = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
         val hero = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.HERO) }
         fun pick(kind: GameArt.Kind) { menuFor = null; picking = rom to kind; runCatching { pickPicture.launch("image/*") } }
-        val items = buildList {
-            if (!shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in…", emulatorNow) { menuFor = null; emulatorFor = rom })
-            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, if (guideFor[rom.id] != null) "Change its guide" else "Add a guide", guideFor[rom.id]?.title) { menuFor = null; choosingFor = rom })
+        // Its pictures, on a list of their own.
+        var onPictures by remember(rom.id) { mutableStateOf(false) }
+        val pictures = buildList {
             // Each of its pictures, with a preview: A chooses one of your own, X goes back to the usual one.
             val media = mediaFor(rom.look)
             val logo = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.LOGO) }
@@ -1535,19 +1537,31 @@ fun FrontendScreen(
                 }),
             )
             if (art.hasCustom(rom)) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Refresh, "Go back to its usual pictures") { menuFor = null; art.clearCustom(rom) })
-            if (shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, "Remove this shortcut") {
-                menuFor = null
-                com.nerfherder.walkthor.data.PinnedShortcuts.remove(context, rom.file)
-            })
+        }
+        val items = buildList {
+            // Start it: on the screen you usually use, or the other one.
+            val below = GamesWhere.choice.value == GamesWhere.BOTTOM
+            fun startOn(bottom: Boolean) { menuFor = null; if (launchAnim.isRunning || launchAnim.value > 0f || holding != null) return; if (bottom) sendDown(rom) else sendUp(rom) }
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Play", if (below) "bottom screen" else "top screen") { startOn(below) })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, if (below) "Play on the top screen" else "Play on the bottom screen") { startOn(!below) })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "Guide", guideFor[rom.id]?.title ?: "none") { menuFor = null; choosingFor = rom })
+            val liked = remember(rom.id, plays) { GamePlays.isFavorite(context, rom) }
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Star, "Favorite", if (liked) "yes" else "no") { favorite(rom) })
             // Folders: into one (or a new one), or out of the one you're in.
             val its = folders.filter { rom.id in it.games }
-            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Add, "Add to a folder", its.joinToString(", ") { it.name }.ifBlank { null }) { menuFor = null; folderPickFor = rom })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Add, "Folder", its.joinToString(", ") { it.name }.ifBlank { "none" }) { menuFor = null; folderPickFor = rom })
             inFolder?.let { f ->
-                add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Take out of “${f.name}”", "It stays in your library") {
+                add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Take out of “${f.name}”") {
                     menuFor = null
                     com.nerfherder.walkthor.data.GameFolders.remove(context, f.id, rom.id)
                 })
             }
+            if (!shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, "Start it in", emulatorNow) { menuFor = null; emulatorFor = rom })
+            add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, "Pictures and logo") { onPictures = true })
+            if (shortcut) add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, "Remove this shortcut") {
+                menuFor = null
+                com.nerfherder.walkthor.data.PinnedShortcuts.remove(context, rom.file)
+            })
             add(GameMenuItem(androidx.compose.material.icons.Icons.Filled.Close, "Hide this game") {
                 menuFor = null
                 GamePlays.setHidden(context, rom, true)
@@ -1561,8 +1575,9 @@ fun FrontendScreen(
             facts = com.nerfherder.walkthor.data.GameInfo.get(context, rom.id)?.let { i ->
                 listOfNotNull(i.year, i.genre, i.players?.let { p -> if (p == "1") "1 player" else "$p players" }, i.developer)
             }.orEmpty(),
-            cover = cover, hero = hero, items = items,
-            onClose = { menuFor = null },
+            cover = cover, hero = hero, items = if (onPictures) pictures else items,
+            list = if (onPictures) "pictures" else "",
+            onClose = { if (onPictures) onPictures = false else menuFor = null },
         )
     } }
     // Which folders a game is in: tap one to put it in (or take it out), or make a new one.
