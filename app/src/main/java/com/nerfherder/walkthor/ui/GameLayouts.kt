@@ -448,7 +448,7 @@ fun GameLayout(
                     LaunchedEffect(selected) { state.animateScrollToItem((selected - 3).coerceAtLeast(0)) }
                     LazyColumn(
                         state = state,
-                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = if (compact) 10.dp else 54.dp, bottom = if (compact) 12.dp else 92.dp),
+                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = if (compact) 10.dp else 54.dp, bottom = if (compact) 12.dp else 64.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -490,7 +490,8 @@ fun GameLayout(
                     val small = if (compact) 46.dp else 62.dp
                     val radius = (h * 0.40f).coerceAtMost(w * 0.40f)
                     val cx = w * 0.06f
-                    val cy = (h + 24.dp) / 2f
+                    // (Higher than the middle: the name's along the bottom left, under it.)
+                    val cy = if (compact) (h + 24.dp) / 2f else (h - 32.dp) / 2f
                     val step = if (compact) 30f else 24f // degrees between pictures round the rim
                     val extra = if (compact) 14f else 9f
                     // The dial itself: a dark disc that fades softly into the surface at its edge (no hard rim).
@@ -544,7 +545,8 @@ fun GameLayout(
                         val scale = (small + (big - small) * near) / big
                         val x = cx + radius * cos(angle).toFloat()
                         val y = cy + radius * kotlin.math.sin(angle).toFloat()
-                        val alpha = (1f - 0.14f * (abs(d) - 1f).coerceAtLeast(0f)).coerceIn(0.15f, 1f)
+                        // (Gone before they'd reach the header or the name.)
+                        val alpha = (1f - 0.14f * (abs(d) - 1f).coerceAtLeast(0f)).coerceIn(0.15f, 1f) * (if (compact) 1f else ((78f - abs(deg)) / 16f).coerceIn(0f, 1f))
                         SystemFrame(
                             facts.color(i), null, big / 2f, false, ring,
                             Modifier.offset(x - big / 2f, y - big / 2f).size(big)
@@ -817,12 +819,12 @@ fun FloorLine(title: String, system: String?, right: String?, modifier: Modifier
             Column(Modifier.weight(1f)) {
                 var roll by remember(title) { mutableStateOf(false) }
                 LaunchedEffect(title) { kotlinx.coroutines.delay(1_600); roll = true }
-                Text(
+                if (title.isNotEmpty()) Text(
                     title, color = Color.White, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
                     maxLines = 1, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
                     modifier = if (roll) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500, velocity = 36.dp) else Modifier,
                 )
-                if (detail != null) Text(detail, color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+                if (!detail.isNullOrEmpty()) Text(detail, color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
             }
             if (place != null) Text(place, color = Color.White.copy(alpha = 0.55f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 20.dp))
         }

@@ -626,6 +626,9 @@ fun AppsScreen(
                     } else if (layout == GamesLayout.BUBBLES) Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22))) {
                         // An older icon: scaled up to fill the bubble (its own corners fall outside the circle).
                         app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }) }
+                    } else if (layout == GamesLayout.SHELF) Box(Modifier.fillMaxSize()) {
+                        // (Straight onto its case, in its own shape.)
+                        app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize()) }
                     } else Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) {
                         app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
                     }
@@ -696,7 +699,7 @@ fun AppsScreen(
                 )
                 // The floor line: the app you're on, along the bottom.
                 if (whereFor == null && !CloudSwap.moving.value) list.getOrNull(selected)?.let { a ->
-                    FloorLine(a.label, "Android", "${selected + 1} / ${list.size}", Modifier.align(Alignment.BottomCenter), place = "${selected + 1} of ${list.size}")
+                    FloorLine(if (layout == GamesLayout.LIST && quietLook()) "" else a.label, "Android", "${selected + 1} / ${list.size}", Modifier.align(Alignment.BottomCenter), place = "${selected + 1} of ${list.size}")
                 }
                 // Say it, fading in over your apps.
                 androidx.compose.animation.AnimatedVisibility(

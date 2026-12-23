@@ -1399,10 +1399,10 @@ fun FrontendScreen(
                                 val played = folderOf(r)?.let { f -> GamePlays.timeText(gamesIn(f).sumOf { GamePlays.playTime(context, it) }) }
                                     ?: GamePlays.timeText(GamePlays.playTime(context, r))
                                 FloorLine(
-                                    r.title, labelOf(r),
+                                    // (In the list, its row says it all: just where you are.)
+                                    if (layout == GamesLayout.LIST && quietLook()) "" else r.title, labelOf(r),
                                     listOfNotNull(played, "${selected + 1} / ${shown.size}").joinToString(" · "),
                                     Modifier.align(Alignment.BottomCenter),
-                                    // (The list says it all in its row.)
                                     detail = if (layout == GamesLayout.LIST) null else listOfNotNull(
                                         folderOf(r)?.let { f -> gamesIn(f).size.let { n -> if (n == 1) "Folder, 1 game" else "Folder, $n games" } } ?: systemOf(r),
                                         played?.let { "$it played" },
