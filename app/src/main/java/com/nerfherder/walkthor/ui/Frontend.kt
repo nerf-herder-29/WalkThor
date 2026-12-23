@@ -128,6 +128,8 @@ data class Spotlight(
     val favorite: Boolean,
     /** What ScreenScraper says about it: year, developer, genre, players. */
     val info: com.nerfherder.walkthor.data.GameInfo.Info? = null,
+    /** Its system's page, for coming to it from another system (games arranged by system). */
+    val page: SystemPage? = null,
     /** A picture of its disc, cartridge or card, if there is one. */
     val media: Uri? = null,
     /** With no description: what WalkThor knows about it instead (system, emulator, file, added). */
@@ -643,7 +645,14 @@ fun FrontendScreen(
         }
     }
     val fxRom = shown.getOrNull(selected)
-    val fxColor = fxRom?.let { colorOf(it).toArgb() }
+    // (With Game art: its art's colour, once that's known; its system's if the art has next to none.)
+    val fxArtOn = quietLook()
+    var fxColor by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(fxRom?.id, fxArtOn, artVersion, folders) {
+        val own = fxRom?.let { colorOf(it).toArgb() }
+        val picture = fxRom?.takeIf { fxArtOn && folderOf(it) == null }?.let { art.picture(it, GameArt.Kind.HERO) ?: art.picture(it, GameArt.Kind.COVER) }
+        fxColor = picture?.let { artTint(context, it) }?.toArgb()?.takeIf { com.nerfherder.walkthor.LightFx.forLights(it) != null } ?: own
+    }
     LaunchedEffect(fxColor, fxAwake, fxResumed, active) {
         com.nerfherder.walkthor.LightFx.browsing(context, "games", fxColor.takeIf { fxAwake && fxResumed && active })
     }
@@ -744,7 +753,20 @@ fun FrontendScreen(
         favorite = GamePlays.isFavorite(context, rom),
         details = details,
     )
-    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, folders, selected, shown.size) {
+    // Each system's page (how many games, how long they've been played), worked out as you come to it.
+    val systemPages = remember(roms, plays, artVersion) { HashMap<String, SystemPage>() }
+    fun systemPage(look: String): SystemPage = systemPages.getOrPut(look) {
+        val hidden = GamePlays.hidden(context)
+        val all = roms.filter { it.look == look && it.id !in hidden }.distinctBy { it.title }
+        val played = all.associateWith { GamePlays.playTime(context, it) }
+        SystemPage(
+            look, RomLibrary.system(look)?.name ?: SystemColors.label(look), all.size, played.values.sum(),
+            all.sortedWith(compareByDescending<Rom> { played[it] ?: 0L }.thenBy { it.title.lowercase() }).take(5).map {
+                SystemPage.Piece(it.title, it.look, art.picture(it, GameArt.Kind.COVER), art.picture(it, GameArt.Kind.MEDIA))
+            },
+        )
+    }
+    LaunchedEffect(arrange, current?.id, artVersion, plays, guideFor, infoVersion, folders, selected, shown.size) {
         val rom = current ?: run { Frontend.spotlight.value = null; return@LaunchedEffect }
         // A folder: up top, its name, how many games and how long you've played them, over its
         // first game's art.
@@ -776,7 +798,7 @@ fun FrontendScreen(
         if (Frontend.spotlight.value?.rom?.id != rom.id && Frontend.spotlight.value != null) kotlinx.coroutines.delay(140)
         // Kept while it's the same game (no flicker while they're looked up again).
         Frontend.spotlight.value = spotFor(rom, Frontend.spotlight.value?.takeIf { it.rom.id == rom.id }?.details)
-            .copy(position = selected + 1, total = shown.size)
+            .copy(position = selected + 1, total = shown.size, page = if (arrange == Arrange.SYSTEM) systemPage(rom.look) else null)
         // No description: its details take the space (looked up off the main thread).
         val spot = Frontend.spotlight.value
         if (spot != null && spot.rom.id == rom.id && spot.description == null) {
@@ -800,7 +822,7 @@ fun FrontendScreen(
         holding = null
         goingUp = true
         launchDown = false
-        com.nerfherder.walkthor.LightFx.launched(context, colorOf(rom).toArgb())
+        com.nerfherder.walkthor.LightFx.launched(context, fxColor ?: colorOf(rom).toArgb())
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
         // Room for the game is made while the launch plays, not after it.
@@ -830,7 +852,7 @@ fun FrontendScreen(
         holding = null
         goingUp = false
         launchDown = true
-        com.nerfherder.walkthor.LightFx.launched(context, colorOf(rom).toArgb())
+        com.nerfherder.walkthor.LightFx.launched(context, fxColor ?: colorOf(rom).toArgb())
         if (sound) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.LAUNCH)
         if (sound && dropped != null) com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_DOWN)
         val room = scope.async { runCatching { com.nerfherder.walkthor.MemoryRoom.beforeGame(context, rom) } }
@@ -1710,7 +1732,13 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
     // Where you are, outside the fade between games, so it rolls from one number to the next.
-    if (spot != null && launching == null && !quietLook()) PlaceNumber(spot.position, spot.total)
+    val quiet = quietLook()
+    if (spot != null && launching == null && !quiet) PlaceNumber(spot.position, spot.total)
+    if (quiet) {
+        // A system you've just come to, for a moment; and the game's art lit up as it starts.
+        SystemPages(spot)
+        LightsUp(spot?.let { it.hero ?: it.cover }, top = true)
+    }
     // Your avatar beside the clock (outside the fade between games, so it can glance as you move,
     // and smiles as a game starts).
     val topContext = LocalContext.current
@@ -1725,7 +1753,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     val media = spot?.let { mediaFor(it.rom.look) }
     if (launching != null && spot != null) {
         // It lifted off the bottom screen: it lands here, then the screen goes dark for the game.
-        MediaArrive(media, spot.cover, spot.rom.title, launching!!, spot.media, spot.rom.look)
+        MediaArrive(media, spot.cover, spot.rom.title, launching!!, spot.media, spot.rom.look, lit = quiet && (spot.hero ?: spot.cover) != null)
     } else launching?.let { t ->
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { drawRect(Color.Black.copy(alpha = t)) }
     }
@@ -1755,8 +1783,10 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
     }
     // Every game, description or not: its logo (or name), details and play time at least.
     val detailed = spot != null
-    val r = if (detailed) rest.value else 0f
     val quiet = quietLook()
+    // (Game art: its disc or cartridge is simply there, coming in with the rest as you move to it.)
+    val r = if (!detailed) 0f else if (quiet) 1f else rest.value
+    var whole by remember { mutableStateOf(true) }
     Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF0C0B0E))) {
         if (spot == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1769,12 +1799,13 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             return@Box
         }
         val picture = spot.hero ?: spot.cover
-        if (picture != null) {
+        if (picture != null && quiet) ArtLayer(picture, top = true, tilt.takeIf { moving }, onWhole = { whole = it }) { 0.5f }
+        else if (picture != null) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(320).build(),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt); if (quiet) alpha = 0.5f },
+                modifier = Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt) },
             )
         } else {
             PlaceholderArt(spot.rom.title, Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt); if (quiet) alpha = 0.5f }, showTitle = false, big = true)
@@ -1784,13 +1815,16 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         Box(
             Modifier.fillMaxSize().background(
                 // (Game art: all the way to black, before the words begin.)
-                if (quiet) Brush.horizontalGradient(0.24f to Color.Transparent, 0.42f to Color.Black.copy(alpha = 0.62f), 0.56f to Color.Black)
+                // (Running on down to the bottom screen, it stays a little lighter across the middle.)
+                if (quiet && whole && picture != null) Brush.horizontalGradient(0.36f to Color.Transparent, 0.53f to Color.Black.copy(alpha = 0.66f), 0.68f to Color.Black.copy(alpha = 0.94f))
+                else if (quiet) Brush.horizontalGradient(0.24f to Color.Transparent, 0.42f to Color.Black.copy(alpha = 0.62f), 0.56f to Color.Black)
                 else Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xE608080A), 0.72f to Color(0xFA08080A), 1f to Color(0xFF08080A)),
             ),
         )
-        Box(Modifier.fillMaxSize().background(if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
+        Box(Modifier.fillMaxSize().background(if (quiet && whole && picture != null) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.4f to Color.Transparent) else if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
         // The game's logo, in the middle of its picture (giving way to its disc or cartridge).
-        if (logo != null) {
+        // (Not with Game art: there it's the game's title, on the right.)
+        if (logo != null && !quiet) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(logo).crossfade(180).build(),
                 contentDescription = spot.rom.title,
@@ -1810,7 +1844,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             val color = rememberArtColor(picture, SystemColors.color(spot.rom.look))
             val changed by GamePlays.changed.collectAsState()
             val last = remember(spot.rom.id, changed) { GamePlays.sessions(context, spot.rom.id).lastOrNull() }
-            QuietColumn(spot.system, spot.rom.title, spot.rom.id, spot.description, playedLine(spot.playTime, last), color)
+            QuietColumn(spot.system, spot.rom.title, spot.rom.id, spot.description, playedLine(spot.playTime, last), color, logo = spot.logo)
             // What the buttons do, once you've stopped here a moment.
             rememberRested(spot.rom.id)
         } else {

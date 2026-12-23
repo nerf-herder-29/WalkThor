@@ -443,13 +443,14 @@ fun LaunchPiece(media: Media, cover: Uri?, title: String, picture: Uri?, t: Floa
  * On the top screen, starting a game ([t] 0 to 1), after it lifted off the bottom screen: the
  * screen dims, the game's disc, cartridge or card (or its cover, for games without one) comes up
  * from the bottom edge to the middle (a disc spinning, slowing to a stop the right way up), gives
- * a little wiggle and stays a moment so you can see it, then the screen goes dark.
+ * a little wiggle and stays a moment so you can see it, then the screen goes dark. [lit]: over the
+ * game's art at full brightness (see LightsUp) instead of dimming.
  */
 @Composable
-fun MediaArrive(media: Media?, cover: Uri?, title: String, t: Float, picture: Uri? = null, system: String = "") {
+fun MediaArrive(media: Media?, cover: Uri?, title: String, t: Float, picture: Uri? = null, system: String = "", lit: Boolean = false) {
     fun ramp(a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
     fun out(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f * out(ramp(0f, 0.28f))))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(if (lit) Color.Transparent else Color.Black.copy(alpha = 0.8f * out(ramp(0f, 0.28f))))) {
         val h = maxHeight
         val w = maxWidth
         val q = out(ramp(0.3f, 0.5f))

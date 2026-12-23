@@ -70,10 +70,18 @@ object UserIdle {
     val idle = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val main = Handler(Looper.getMainLooper())
     private val check = Runnable { idle.value = true }
+    /** Nothing pressed for a minute (see AtRest). */
+    val long = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private const val LONG_MS = 60_000L
+    private val checkLong = Runnable { long.value = true }
 
     /** A press, a touch or a stick: not idle, for another 20 seconds. */
     fun poke() {
+        AtRest.poke()
         if (idle.value) idle.value = false
+        if (long.value) long.value = false
+        main.removeCallbacks(checkLong)
+        main.postDelayed(checkLong, LONG_MS)
         main.removeCallbacks(check)
         main.postDelayed(check, AFTER_MS)
     }

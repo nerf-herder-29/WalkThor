@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.nerfherder.walkthor.ui.AtRestTop
 import com.nerfherder.walkthor.ui.Frontend
 import com.nerfherder.walkthor.ui.TopSpotlight
 import com.nerfherder.walkthor.ui.SettingsTop
@@ -88,6 +89,8 @@ class FrontendTopActivity : ComponentActivity() {
                         }
                     }
                 }
+                // Left alone for a minute: a large clock (see AtRest).
+                AtRestTop()
                 // The achievement you're on in the avatar builder, large (see AchievementTop).
                 com.nerfherder.walkthor.ui.AchievementTop()
                 // A new achievement, sliding up over whatever's showing (see AchievementToast).
@@ -130,11 +133,13 @@ class FrontendTopActivity : ComponentActivity() {
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         com.nerfherder.walkthor.ui.UserIdle.poke()
+        if (com.nerfherder.walkthor.ui.AtRest.woke(ev.downTime)) return true
         return super.dispatchTouchEvent(ev)
     }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         com.nerfherder.walkthor.ui.UserIdle.poke()
+        if (event.keyCode !in VOLUME_KEYS && com.nerfherder.walkthor.ui.AtRest.woke(event.downTime)) return true
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)
         com.nerfherder.walkthor.ui.KeyPresses.note(event)

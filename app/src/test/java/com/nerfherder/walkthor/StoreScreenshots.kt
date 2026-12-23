@@ -2240,6 +2240,73 @@ class StoreScreenshots {
         repeat(60) { if (!d.job.isCompleted) { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(30) } }
     }
 
+    /** A made-up logo, white on nothing (or black: [dark]). */
+    private fun fakeLogo(name: String, dark: Boolean = false): android.net.Uri {
+        val b = android.graphics.Bitmap.createBitmap(800, 300, android.graphics.Bitmap.Config.ARGB_8888)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD_ITALIC)
+        p.textSize = 170f; p.color = if (dark) 0xFF101010.toInt() else 0xFFFFC36A.toInt()
+        android.graphics.Canvas(b).apply { drawText("EMBER", 10f, 140f, p); drawText("HOLLOW", 10f, 285f, p) }
+        val f = java.io.File(app.cacheDir, "$name.png")
+        f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        return android.net.Uri.fromFile(f)
+    }
+
+    private fun topShot(name: String, spot: com.nerfherder.walkthor.ui.Spotlight, launching: Float? = null) {
+        seedSessions(spot.rom.id)
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
+        listOfNotNull(spot.hero, spot.cover, spot.logo).forEach { preload(it) }
+        com.nerfherder.walkthor.ui.Frontend.launching.value = launching
+        content { com.nerfherder.walkthor.ui.TopSpotlight(spot) }
+        settle(); settle()
+        shot(name)
+        com.nerfherder.walkthor.ui.Frontend.launching.value = null
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun quietTopLogo() = topShot("check-quiet-logo", artSpot().copy(logo = fakeLogo("logo")))
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun quietTopDarkLogo() = topShot("check-quiet-logo-dark", artSpot().copy(logo = fakeLogo("logo-dark", dark = true), hero = fakeArt("wide", 1920, 620)))
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun launchLightsUp() = topShot("check-lights-up", artSpot(), launching = 0.7f)
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun systemPage() {
+        val covers = (0..4).map { fakeArt("cover", 400, 400) }
+        preload(covers[0])
+        content {
+            com.nerfherder.walkthor.ui.SystemPageBody(com.nerfherder.walkthor.ui.SystemPage(
+                "gc", "Nintendo GameCube", 15, 86L * 3_600_000L,
+                frontendRoms().take(5).mapIndexed { i, r -> com.nerfherder.walkthor.ui.SystemPage.Piece(r.title, "gc", covers[i], null) },
+            ))
+        }
+        settle(); settle()
+        shot("check-system-page")
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun atRestTop() {
+        val art = fakeArt("hero", 960, 540); preload(art)
+        content { com.nerfherder.walkthor.ui.AtRestClock(art) }
+        settle(); settle()
+        shot("check-at-rest-top")
+    }
+
+    @Test
+    fun atRestBottom() {
+        val spot = artSpot(); preload(spot.cover!!)
+        content { com.nerfherder.walkthor.ui.AtRestLower(spot) }
+        settle(); settle()
+        shot("check-at-rest-bottom")
+    }
+
     private fun artSpot() = com.nerfherder.walkthor.ui.Spotlight(
         rom = frontendRoms()[0], system = "Nintendo GameCube", hero = fakeArt("hero", 960, 540), cover = fakeArt("cover", 400, 400),
         description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out.",

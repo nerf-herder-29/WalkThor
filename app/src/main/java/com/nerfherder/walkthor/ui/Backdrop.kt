@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -77,21 +79,30 @@ object Backdrop {
 @Composable
 internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null, quiet: Boolean = false) {
     Crossfade(picture, animationSpec = tween(450), label = "backdrop") { p ->
-        if (p != null) Box(Modifier.fillMaxSize()) {
+        if (p != null && quiet) Box(Modifier.fillMaxSize()) {
+            // Game art: one picture with the top screen's (see ArtLayer), black where the name is.
+            var whole by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+            ArtLayer(p, top = false, tilt, onWhole = { whole = it }) { 0.44f }
+            Box(
+                Modifier.fillMaxSize().background(
+                    // (Running on from the top screen, it isn't dark where the two meet.)
+                    if (whole) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f), 0.5f to Color.Black.copy(alpha = 0.10f), 0.92f to Color.Black)
+                    else Brush.verticalGradient(0.10f to Color.Black, 0.5f to Color.Black.copy(alpha = 0.12f), 0.66f to Color.Black.copy(alpha = 0.12f), 0.92f to Color.Black),
+                ),
+            )
+        } else if (p != null) Box(Modifier.fillMaxSize()) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(p).build(),
                 contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    alpha = if (quiet) 0.42f else 0.5f
+                    alpha = 0.5f
                     // The far layer, moving with the top screen's picture as you tilt.
                     if (tilt != null) heroMotion(this, 0f, 1f, tilt)
                 },
             )
             Box(
                 Modifier.fillMaxSize().background(
-                    // (Game art: black where the words are, along the top and bottom.)
-                    if (quiet) Brush.verticalGradient(0.10f to Color.Black, 0.5f to Color.Black.copy(alpha = 0.12f), 0.66f to Color.Black.copy(alpha = 0.12f), 0.92f to Color.Black)
-                    else Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.35f to Color.Black.copy(alpha = 0.15f), 1f to Color.Black.copy(alpha = 0.6f)),
+                    Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.55f), 0.35f to Color.Black.copy(alpha = 0.15f), 1f to Color.Black.copy(alpha = 0.6f)),
                 ),
             )
         }

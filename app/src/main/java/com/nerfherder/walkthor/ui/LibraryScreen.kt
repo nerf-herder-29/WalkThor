@@ -528,7 +528,7 @@ private fun SettingsScreen(
                     var fxBrowse by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE)) }
                     SettingSwitch(
                         "System colours as you browse",
-                        if (hasLights) "On the games screen, the lights take the colour of the system (or folder) you’re on; on your apps, Android green" else noLights,
+                        if (hasLights) "On the games screen, the lights take the colour of the game’s art (or, with Lit or your own picture behind your games, of its system); a folder’s own colour; on your apps, Android green" else noLights,
                         checked = fxBrowse && hasLights,
                         divider = false,
                     ) { if (hasLights) { fxBrowse = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE, it) } }
@@ -1051,6 +1051,15 @@ private fun SettingsScreen(
                             "Tilting the Thor moves the game’s art on both screens one way and its logo and your games the other, like looking into the picture. Nothing moves on its own. Off keeps it all still",
                             checked = topMotion,
                         ) { com.nerfherder.walkthor.ui.Frontend.setTopMotion(context, it) }
+                    }
+                    run {
+                        LaunchedEffect(Unit) { AtRest.load(context) }
+                        val rest by AtRest.wanted.collectAsState()
+                        SettingSwitch(
+                            "Clock when left alone",
+                            "After a minute without a press or a touch on your games or apps, the top screen shows a large clock over the game’s art and the bottom one goes almost black. Any button or a touch brings everything back",
+                            checked = rest,
+                        ) { AtRest.set(context, it) }
                     }
                 }
                 SettingsNote("Pictures for your games (icons, boxes, heroes, logos) are on the Artwork tab.")

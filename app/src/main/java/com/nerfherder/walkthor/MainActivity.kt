@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.nerfherder.walkthor.data.LaunchedGame
 import com.nerfherder.walkthor.data.Book
+import com.nerfherder.walkthor.ui.AtRestBottom
+import com.nerfherder.walkthor.ui.LightsUp
 import com.nerfherder.walkthor.ui.GuideIntro
 import com.nerfherder.walkthor.ui.BookColors
 import com.nerfherder.walkthor.ui.ControlsScreen
@@ -260,6 +262,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
                 }
             }
             // Waking the Thor: light opens down from the seam with the top screen.
+            AtRestBottom()
             com.nerfherder.walkthor.ui.WakeGreeting(hingeAtBottom = false)
             // Opening an app here: WalkThor's own launch screen for it.
             com.nerfherder.walkthor.ui.AppLaunchOverlay()
@@ -477,6 +480,8 @@ class MainActivity : ComponentActivity(), WalkThorHost {
 
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         com.nerfherder.walkthor.ui.UserIdle.poke()
+        // (The touch that brings things back from the clock does only that.)
+        if (com.nerfherder.walkthor.ui.AtRest.woke(ev.downTime)) return true
         // Any touch counts as activity for auto-dim (the dim layer itself swallows a waking tap).
         AutoDim.interact()
         return super.dispatchTouchEvent(ev)
@@ -493,6 +498,8 @@ class MainActivity : ComponentActivity(), WalkThorHost {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         com.nerfherder.walkthor.ui.UserIdle.poke()
+        // (So does the press; the volume keys still work.)
+        if (event.keyCode !in VOLUME_KEYS && com.nerfherder.walkthor.ui.AtRest.woke(event.downTime)) return true
         // Joined Joy-Cons: only the joined controller counts here, not each Joy-Con as well.
         if (com.nerfherder.walkthor.controls.JoyCons.ignore(event)) return true
         com.nerfherder.walkthor.ui.TriggerKeys.noteKey(event)
@@ -628,6 +635,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
     LaunchedEffect(gameNow) {
         if (gameNow) { gameOn = true; return@LaunchedEffect }
         while (com.nerfherder.walkthor.ui.Frontend.gameJustStarted()) kotlinx.coroutines.delay(150)
+        if (gameOn) com.nerfherder.walkthor.ui.Lights.cameBack()
         gameOn = false
     }
 
@@ -1050,6 +1058,17 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
         DisposableEffect(Unit) { onDispose { com.nerfherder.walkthor.ui.Frontend.hideTopSoon() } }
         val swapScope = rememberCoroutineScope()
         val home = mainTab == com.nerfherder.walkthor.ui.MainTab.Games || mainTab == com.nerfherder.walkthor.ui.MainTab.Apps
+        // Left alone for a minute on your games or apps, with WalkThor on both screens: the clock (see AtRest).
+        val restAwake by com.nerfherder.walkthor.ui.rememberScreenAwake()
+        val leftAlone by com.nerfherder.walkthor.ui.UserIdle.long.collectAsState()
+        LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.AtRest.load(context) }
+        LaunchedEffect(restAwake, home) { com.nerfherder.walkthor.ui.UserIdle.poke() }
+        LaunchedEffect(leftAlone) {
+            if (leftAlone && home && restAwake && com.nerfherder.walkthor.ui.AtRest.wanted.value && com.nerfherder.walkthor.ui.Frontend.topVisible &&
+                !com.nerfherder.walkthor.data.Avatars.editing.value && com.nerfherder.walkthor.ui.Frontend.launching.value == null
+            ) com.nerfherder.walkthor.ui.AtRest.on.value = true
+        }
+        DisposableEffect(Unit) { onDispose { com.nerfherder.walkthor.ui.AtRest.on.value = false } }
         var lastHome by remember { mutableStateOf<com.nerfherder.walkthor.ui.MainTab>(com.nerfherder.walkthor.ui.MainTab.Games) }
         var lastSettings by remember { mutableStateOf<com.nerfherder.walkthor.ui.MainTab>(com.nerfherder.walkthor.ui.MainTab.Updates) }
         // A setting picked in Settings' Search: its section's tab opens.
@@ -1209,6 +1228,8 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     // Tilting the Thor: the art here moves with the top screen's, the games in front of it the other way.
                     val bottomTilt = com.nerfherder.walkthor.ui.rememberTilt(enabled = backdrop != null)
                     com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt, quiet = backdropMode == com.nerfherder.walkthor.ui.Backdrop.GAME)
+                    // Starting a game: its art comes up to full brightness, on both screens.
+                    if (backdropMode == com.nerfherder.walkthor.ui.Backdrop.GAME) LightsUp(backdrop, top = false)
                     val lit = backdropMode == com.nerfherder.walkthor.ui.Backdrop.LIT
                     if (lit) com.nerfherder.walkthor.ui.LitBackdrop()
                     // Otherwise (the apps side, or no picture yet): plain true black, no dots.
@@ -1382,6 +1403,9 @@ internal fun launchedRom(context: android.content.Context): com.nerfherder.walkt
 }
 
 /** Presses that move or pick with the controller. */
+/** Keys that always do their own thing. */
+internal val VOLUME_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_POWER)
+
 private val PAD_KEYS = setOf(
     KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
     KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER,
