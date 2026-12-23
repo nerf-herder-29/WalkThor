@@ -130,8 +130,6 @@ fun BubbleCloud(
     baseSize: Dp = 72.dp,
     /** The colour of the ring around each bubble (its system's), or null for none. */
     ringColor: (Int) -> Color? = { null },
-    /** The words written along the bottom of the ring ("SWITCH"), on the bigger bubbles. */
-    ringLabel: (Int) -> String? = { null },
     /** 0–1 while the chosen bubble is launching (the ripple), else null. */
     launching: Float? = null,
     /**
@@ -297,7 +295,8 @@ fun BubbleCloud(
             },
     ) {
         val cx = constraints.maxWidth / 2f
-        val cy = constraints.maxHeight / 2f
+        // (In the middle of what's between the header and the name along the bottom.)
+        val cy = constraints.maxHeight / 2f - (if (maxHeight > 400.dp) with(density) { 14.dp.toPx() } else 0f)
         val basePx = with(density) { baseSize.toPx() }
         val c = camera.value
         var liftBy = 0f
@@ -373,8 +372,6 @@ fun BubbleCloud(
             val toEdge = minOf(bxPos - half, constraints.maxWidth - bxPos - half, byPos - half, constraints.maxHeight - byPos - half)
             val edgeFade = if (launching != null) 1f else ((toEdge + edgeIn) / edgeSpan).coerceIn(0.15f, 1f)
             if (isSel) { selX = bxPos; selBottom = byPos + half }
-            val sysColor = ringColor(i)
-            val label = if (s >= 0.8f) ringLabel(i) else null
             // Its shadow, falling away from the light (on its own, with room to fade out).
             if (finish?.light == true && launching == null) Box(
                 Modifier.offset { IntOffset((x + px - basePx * 0.9f).toInt(), (y + py - basePx * 0.9f).toInt()) }.size(baseSize * 1.8f)
@@ -442,7 +439,6 @@ fun BubbleCloud(
                             ),
                         )
                     }
-                    if (label != null && sysColor != null) SystemNameInside(label, sysColor, 6.5.dp, round = true)
                 }
                 if (finish != null && swap == 0f) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { finishOver(finish, "$spotKey#$i", true, 0f, isSel) }
                 if (swap > 0f && launchPiece != null && launching != null) {

@@ -28,7 +28,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -78,7 +80,7 @@ import kotlin.math.roundToInt
 /** How your games are laid out on the games screen (Settings › Screen › Games screen). */
 enum class GamesLayout(val label: String, val detail: String) {
     BUBBLES("Bubbles", "A cloud of round bubbles, the one you’re on big in the middle"),
-    SHELF("Shelf", "A row of covers on a glossy shelf: left and right flick through"),
+    SHELF("Shelf", "Cases standing on a shelf, the one you’re on turned to face you: left and right"),
     GRID("Grid", "Rows of square covers that scroll sideways"),
     LIST("List", "A list with each game’s icon, name, system and time played: up and down"),
     WHEEL("Wheel", "A dial of round pictures, the one at the pointer named beside it: up and down");
@@ -200,9 +202,8 @@ fun Modifier.stackBehind(on: Boolean, color: Color?, corner: androidx.compose.ui
     }
 
 /**
- * A game's picture, made to [shape]'s corners, with no outline: the system's name (when
- * [labelSize] is given) inside along the bottom, in the system's colour softened, over a faint
- * shade so it reads on any art. When [selected], your accent just outside.
+ * A game's picture, made to [shape]'s corners, with no outline and nothing written on it (its
+ * system is on the floor line). When [selected], your accent just outside.
  */
 @Composable
 internal fun SystemFrame(
@@ -212,7 +213,6 @@ internal fun SystemFrame(
     selected: Boolean,
     ring: Color,
     modifier: Modifier = Modifier,
-    labelSize: androidx.compose.ui.unit.Dp? = null,
     stroke: androidx.compose.ui.unit.Dp = 2.5.dp,
     /** Raised off the surface (the one you're on): a deeper edge and a softer, wider shadow. */
     lifted: Boolean = selected,
@@ -253,46 +253,38 @@ internal fun SystemFrame(
     ) {
         Box(Modifier.fillMaxSize().quietDim(dim && look != null, look).clip(RoundedCornerShape(corner))) {
             content()
-            val text = label?.takeIf { labelSize != null && it.isNotBlank() }
-            if (text != null && color != null) SystemNameInside(text, color, labelSize!!, round = false)
         }
     }
 }
 
-/**
- * The system's name inside a game's picture, along the bottom: small spaced capitals in the
- * system's colour (softened, lifted a little so dark ones read), on a little frosted pill (a soft
- * see-through fill, lighter at the top, with a hairline edge) so it reads on any art.
- */
+/** A case's name up its spine, over a little shade so it reads on any art. [top]: room kept at the top (an app's icon). */
 @Composable
-internal fun androidx.compose.foundation.layout.BoxScope.SystemNameInside(
-    text: String, color: Color, size: androidx.compose.ui.unit.Dp, round: Boolean,
-) {
-    val fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
-    val pill = RoundedCornerShape(50)
+private fun SpineWords(title: String, high: androidx.compose.ui.unit.Dp, top: androidx.compose.ui.unit.Dp, small: Boolean, dark: Float) {
     Box(
-        Modifier.align(Alignment.BottomCenter)
-            .padding(horizontal = if (round) size * 0.9f else size * 0.5f)
-            .padding(bottom = if (round) size * 1.3f else size * 0.6f)
-            .clip(pill)
-            .background(Color(0xFF0E0C14).copy(alpha = 0.55f))
-            .background(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 1f to Color.White.copy(alpha = 0.04f)))
-            .border(0.5.dp, Color.White.copy(alpha = 0.18f), pill)
-            .padding(horizontal = size * 0.7f, vertical = size * 0.3f),
+        Modifier.fillMaxSize().drawBehind {
+            drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.10f), 1f to Color.Black.copy(alpha = 0.52f)))
+            // (Rounded a little: lit down its left side, in shade down its right.)
+            drawRect(Brush.horizontalGradient(0f to Color.White.copy(alpha = 0.30f), 0.14f to Color.White.copy(alpha = 0.03f), 0.72f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)))
+            if (dark > 0f) drawRect(Color.Black.copy(alpha = dark))
+        },
+        contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Text(
-            text.uppercase(),
-            style = SystemNameStyle.copy(
-                color = SystemColors.readable(color),
-                fontSize = fontSize,
-                letterSpacing = fontSize * 0.14f,
-            ),
-            maxLines = 1,
-            softWrap = false,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+        val pad = if (small) 8.dp else 14.dp
+        Text(
+            title, color = Color.White, fontSize = if (small) 11.sp else 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), blurRadius = 6f)),
+            // Reading up from the bottom.
+            modifier = Modifier.offset(y = top / 2).requiredWidth((high - pad * 2 - top).coerceAtLeast(10.dp)).graphicsLayer { rotationZ = -90f },
         )
     }
 }
+
+/** A plain spine or case in [color] (a folder, an app, or a game without a picture). */
+@Composable
+internal fun PlainCase(color: Color, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit = {}) = Box(
+    Modifier.fillMaxSize().background(Brush.verticalGradient(0f to androidx.compose.ui.graphics.lerp(color, Color.Black, 0.30f), 1f to androidx.compose.ui.graphics.lerp(color, Color.Black, 0.72f))),
+    content = content,
+)
 
 /**
  * The games in one of the layouts other than the bubbles. Touch picks a game (or, the one you're
@@ -317,6 +309,9 @@ fun GameLayout(
     liftDown: Boolean,
     launchPiece: (@Composable (t: Float) -> Unit)?,
     modifier: Modifier = Modifier,
+    /** On the Shelf: what a case's spine looks like, under its name (otherwise [item], cut to it), and room for something at its top. */
+    spine: (@Composable (index: Int) -> Unit)? = null,
+    spineTop: androidx.compose.ui.unit.Dp = 0.dp,
     item: @Composable (index: Int) -> Unit,
 ) {
     fun ramp(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
@@ -343,58 +338,78 @@ fun GameLayout(
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - fadeOut }) {
             when (layout) {
                 GamesLayout.SHELF -> {
-                    val pos by animateFloatAsState(selected.toFloat(), spring(0.86f, 300f), label = "shelf")
-                    val coverW = h * (if (compact) 0.4f else 0.36f)
-                    val coverH = coverW * 1.4f
-                    val floorY = (if (compact) 12.dp else 64.dp) + coverH
-                    val lo = (pos - 5).roundToInt().coerceAtLeast(0)
-                    val hi = (pos + 5).roundToInt().coerceAtMost(count - 1)
-                    // The floor's line.
+                    val pos by animateFloatAsState(selected.toFloat(), spring(0.9f, 260f), label = "shelf")
+                    val coverH = h * (if (compact) 0.62f else 0.55f)
+                    val coverW = coverH / 1.4f
+                    val spineW = if (compact) 30.dp else 44.dp
+                    val floorY = if (compact) 14.dp + coverH else h * 0.75f
+                    // Room either side of the one that's out, and between the ones that aren't.
+                    val air = if (compact) 9.dp else 14.dp
+                    val gap = 3.dp
+                    // How far round each is: 0 its spine, 1 facing you. A quarter turn, so what shows of it is part spine, part front.
+                    fun facing(i: Int) = (1f - abs(i - pos)).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+                    fun turn(i: Int) = facing(i) * (Math.PI / 2).toFloat()
+                    fun wide(i: Int) = coverW * kotlin.math.sin(turn(i)) + spineW * cos(turn(i))
+                    val at = pos.toInt().coerceIn(0, (count - 1).coerceAtLeast(0))
+                    val lo = (at - 9).coerceAtLeast(0)
+                    val hi = (at + 10).coerceAtMost(count - 1)
+                    val left = HashMap<Int, androidx.compose.ui.unit.Dp>()
+                    var x = 0.dp
+                    for (i in lo..hi) { val a = air * facing(i); left[i] = x + a; x += wide(i) + gap + a * 2 }
+                    fun middle(i: Int) = left.getValue(i) + wide(i) / 2
+                    val t = (pos - at).coerceIn(0f, 1f)
+                    // (The one you're on in the middle; between two, on its way from one to the other.)
+                    val shift = if (count == 0) 0.dp else w / 2 - (if (at < hi) middle(at) * (1f - t) + middle(at + 1) * t else middle(at))
+                    // The shelf's edge, and its front falling away below.
                     Box(
-                        Modifier.offset(y = floorY + 4.dp).fillMaxWidth().height(1.5.dp)
-                            .background(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.15f), Color.Transparent))),
+                        Modifier.offset(y = floorY).fillMaxWidth().height(if (compact) 26.dp else 58.dp).drawBehind {
+                            drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.07f), 1f to Color.Transparent))
+                            drawRect(
+                                Brush.horizontalGradient(0f to Color.White.copy(alpha = 0.10f), 0.5f to Color.White.copy(alpha = 0.42f), 1f to Color.White.copy(alpha = 0.10f)),
+                                size = androidx.compose.ui.geometry.Size(this.size.width, 2.5.dp.toPx()),
+                            )
+                        },
                     )
-                    // Back to front: the one you're on drawn last.
-                    for (i in (lo..hi).sortedByDescending { abs(it - pos) }) {
-                        val d = i - pos
-                        val near = d.coerceIn(-1f, 1f)
-                        val x = w / 2 + coverW * 0.78f * near + coverW * 0.46f * (d - near) - coverW / 2
-                        val turn = -48f * near
-                        val scale = 1f - 0.22f * abs(near)
-                        val fade = (1f - 0.12f * (abs(d) - 1f).coerceAtLeast(0f)).coerceIn(0.2f, 1f)
-                        val isSel = i == selected
-                        // Both turn about the bottom edge; the reflection flips there, so it hangs below the floor.
-                        fun Modifier.place(mirror: Boolean) = offset(x, if (mirror) floorY + 6.dp - coverH else floorY - coverH)
-                            .size(coverW, coverH)
-                            .graphicsLayer {
-                                rotationY = turn
-                                scaleX = scale; scaleY = if (mirror) -scale else scale
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
-                                cameraDistance = 12f * density
-                                alpha = if (mirror) 0.3f * fade else fade
-                                if (mirror) compositingStrategy = CompositingStrategy.Offscreen
+                    // The one that's out drawn last.
+                    for (i in (lo..hi).sortedByDescending { abs(it - pos) }) androidx.compose.runtime.key(i) {
+                        val o = facing(i)
+                        val a = turn(i)
+                        // (Not all quite the same height, as on a real shelf; always the same for each game.)
+                        val tall = 0.90f + 0.02f * (abs(facts.title(i).hashCode()) % 5)
+                        val high = coverH * (tall + (1f - tall) * o)
+                        Box(
+                            Modifier.offset(left.getValue(i) + shift, floorY - high).size(wide(i), high).tap(i)
+                                .then(if (o > 0.6f) Modifier.stackBehind(facts.stack(i), facts.color(i), 5.dp) else Modifier),
+                        ) {
+                            if (o < 0.999f) SystemFrame(
+                                facts.color(i), null, 3.dp, false, ring,
+                                Modifier.width(spineW).fillMaxHeight().graphicsLayer { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f); scaleX = cos(a) },
+                                lifted = false, spot = "$spotKey#$i", dim = away(i),
+                            ) {
+                                (spine ?: item)(i)
+                                SpineWords(facts.title(i), high, spineTop, compact, dark = 0.5f * o)
                             }
-                        // Its reflection in the floor, fading out.
-                        if (!compact) Box(
-                            Modifier.place(true)
-                                .drawWithContent {
-                                    drawContent()
-                                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black), blendMode = BlendMode.DstIn)
-                                },
-                        ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize(), dim = away(i)) { item(i) } }
-                        SystemFrame(
-                            facts.color(i), facts.system(i).takeIf { facts.named }, 10.dp, false, ring,
-                            Modifier.place(false).tap(i).stackBehind(facts.stack(i), facts.color(i), 10.dp), labelSize = 9.dp, stroke = 3.dp, lifted = isSel, spot = "$spotKey#$i", dim = away(i),
-                        ) { item(i) }
+                            if (o > 0.001f) SystemFrame(
+                                facts.color(i), null, 5.dp, false, ring,
+                                Modifier.align(Alignment.CenterEnd).wrapContentWidth(Alignment.End, unbounded = true).width(coverW).fillMaxHeight()
+                                    .graphicsLayer { transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0.5f); scaleX = kotlin.math.sin(a) },
+                                lifted = i == selected, spot = "$spotKey#$i",
+                            ) {
+                                item(i)
+                                // The case's fold down its left edge, and in shadow while it's still turning.
+                                Box(Modifier.fillMaxSize().drawBehind {
+                                    drawRect(Brush.horizontalGradient(0f to Color.White.copy(alpha = 0.30f), 0.6f to Color.White.copy(alpha = 0.04f), 1f to Color.Black.copy(alpha = 0.30f), endX = 9.dp.toPx()), size = androidx.compose.ui.geometry.Size(9.dp.toPx(), this.size.height))
+                                    if (o < 1f) drawRect(Color.Black.copy(alpha = 0.6f * (1f - o)))
+                                })
+                            }
+                        }
                     }
-                    // The one you're on: its name (and time played) along the bottom, as in the Grid.
-                    // (Its name is on the floor line along the bottom, for every layout: FloorLine.)
                 }
                 GamesLayout.GRID -> {
                     val size by GamesLayout.gridSize.collectAsState()
                     // As many rows as the setting asks, or as fit (searching leaves less room).
                     val padTop = if (compact) 14.dp else 56.dp
-                    val padBottom = if (compact) 54.dp else 82.dp
+                    val padBottom = if (compact) 54.dp else 94.dp
                     // (Squares down to 72dp, with the 14dp gaps four rows use, so Small gets its four rows on the
                     // bottom screen; searching, with the keyboard up, still drops to what fits.)
                     val fit = ((h - padTop - padBottom + 14.dp) / (72.dp + 14.dp)).toInt().coerceIn(1, 4)
@@ -418,10 +433,10 @@ fun GameLayout(
                             val lift by animateFloatAsState(if (isSel) 1.05f else 1f, label = "lift")
                             // Squares with gently rounded corners, in the bubbles' outline.
                             SystemFrame(
-                                facts.color(i), facts.system(i).takeIf { facts.named }, 8.dp, false, ring,
+                                facts.color(i), null, 8.dp, false, ring,
                                 Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = lift; scaleY = lift }
                                     .tap(i).stackBehind(facts.stack(i), facts.color(i), 8.dp),
-                                labelSize = if (rows >= 4) 6.5.dp else 7.5.dp, lifted = isSel, spot = "$spotKey#$i", dim = away(i),
+                                lifted = isSel, spot = "$spotKey#$i", dim = away(i),
                             ) { item(i) }
                         }
                     }
@@ -433,7 +448,7 @@ fun GameLayout(
                     LaunchedEffect(selected) { state.animateScrollToItem((selected - 3).coerceAtLeast(0)) }
                     LazyColumn(
                         state = state,
-                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 54.dp, bottom = 60.dp),
+                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 54.dp, bottom = 92.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -531,13 +546,13 @@ fun GameLayout(
                         val y = cy + radius * kotlin.math.sin(angle).toFloat()
                         val alpha = (1f - 0.14f * (abs(d) - 1f).coerceAtLeast(0f)).coerceIn(0.15f, 1f)
                         SystemFrame(
-                            facts.color(i), facts.system(i).takeIf { facts.named }, big / 2f, false, ring,
+                            facts.color(i), null, big / 2f, false, ring,
                             Modifier.offset(x - big / 2f, y - big / 2f).size(big)
                                 .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
                                 // (Inside its tap, so the stack's back layers lift and fade with it between games and apps.)
                                 .tap(i, light = false)
                                 .stackBehind(facts.stack(i), facts.color(i), 0.dp, StackKind.ROUND),
-                            lifted = i == selected, labelSize = 7.5.dp, spot = "$spotKey#$i", dim = away(i),
+                            lifted = i == selected, spot = "$spotKey#$i", dim = away(i),
                         ) { item(i) }
                     }
                     // The pointer, and the name of the one at it.
@@ -662,7 +677,7 @@ sealed class RingShape {
         fun of(layout: GamesLayout): RingShape? = when (layout) {
             GamesLayout.BUBBLES -> Circle
             GamesLayout.GRID -> Frame(8.dp, 2.5.dp)
-            GamesLayout.SHELF -> Frame(10.dp, 3.dp)
+            GamesLayout.SHELF -> Frame(5.dp, 3.dp)
             GamesLayout.LIST -> Frame(14.dp, 0.dp)
             GamesLayout.WHEEL -> Circle
         }
@@ -790,22 +805,26 @@ fun FocusCaption(title: String, system: String?, played: String?, modifier: Modi
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun FloorLine(title: String, system: String?, right: String?, modifier: Modifier = Modifier) {
-    // Game art's quiet look: just its name, larger, in the middle (its system's on its ring and up top).
+fun FloorLine(title: String, system: String?, right: String?, modifier: Modifier = Modifier, detail: String? = null, place: String? = null) {
     if (quietLook()) {
-        Box(
+        // ([detail] under it: its system and how long you've played it; [place] on the right: which of how many.)
+        Row(
             modifier.fillMaxWidth()
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.4f to Color(0xE0000000), 1f to Color.Black))
-                .padding(start = 40.dp, end = 40.dp, top = 22.dp, bottom = 16.dp),
-            contentAlignment = Alignment.Center,
+                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.36f to Color(0xD9000000), 0.7f to Color.Black, 1f to Color.Black))
+                .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.Bottom,
         ) {
-            var roll by remember(title) { mutableStateOf(false) }
-            LaunchedEffect(title) { kotlinx.coroutines.delay(1_600); roll = true }
-            Text(
-                title, color = Color.White, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
-                maxLines = 1, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
-                modifier = if (roll) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500, velocity = 36.dp) else Modifier,
-            )
+            Column(Modifier.weight(1f)) {
+                var roll by remember(title) { mutableStateOf(false) }
+                LaunchedEffect(title) { kotlinx.coroutines.delay(1_600); roll = true }
+                Text(
+                    title, color = Color.White, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
+                    maxLines = 1, overflow = if (roll) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = if (roll) Modifier.basicMarquee(iterations = Int.MAX_VALUE, repeatDelayMillis = 2_500, velocity = 36.dp) else Modifier,
+                )
+                if (detail != null) Text(detail, color = Color.White.copy(alpha = 0.65f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+            }
+            if (place != null) Text(place, color = Color.White.copy(alpha = 0.55f), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 20.dp))
         }
         return
     }

@@ -69,7 +69,7 @@ controller, and the button hints on screen light up as you press them.
 ## Features
 
 ### Your games
-- **Five layouts** for the games screen: a cloud of **Bubbles**, a glossy **Shelf**, a sideways **Grid**, a
+- **Five layouts** for the games screen: a cloud of **Bubbles**, a **Shelf** of cases, a sideways **Grid**, a
   **List** with play times, or a **Wheel**. Behind them, the art of the game you're on, very dim, across
   both screens. Light them from above in its colour, make them polished glass, or put the rest in one colour.
 - **The top screen** shows the game you're on like a magazine page: its disc or cartridge, its name, a

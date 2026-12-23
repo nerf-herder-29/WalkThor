@@ -2371,6 +2371,30 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.AppDrop.now.value = null
     }
 
+    /** The Shelf turning from one case to the next. */
+    @Test
+    fun shelfTurns() {
+        val ui = com.nerfherder.walkthor.ui.GamesLayout
+        ui.set(app, com.nerfherder.walkthor.ui.GamesLayout.SHELF)
+        val on = androidx.compose.runtime.mutableStateOf(6)
+        val tints = listOf(0xFFB3322F, 0xFF2F5FB3, 0xFF1F9E5A, 0xFFC98A1B, 0xFF7A3FB0)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.GameLayout(
+                    layout = com.nerfherder.walkthor.ui.GamesLayout.SHELF, count = 20, selected = on.value,
+                    facts = com.nerfherder.walkthor.ui.GameFacts(title = { "Game number $it" }, system = { "" }, played = { null }),
+                    onSelect = {}, onActivate = {}, onLongPress = {}, ring = androidx.compose.ui.graphics.Color.White, launching = null, liftDown = false, launchPiece = null,
+                ) { i -> com.nerfherder.walkthor.ui.PlainCase(androidx.compose.ui.graphics.Color(tints[i % tints.size])) }
+            }
+        }
+        settle()
+        compose.mainClock.autoAdvance = false
+        on.value = 7
+        for ((i, ms) in listOf(80, 80, 700).withIndex()) { step(ms); shot("check-shelf-turns-${i + 1}") }
+        compose.mainClock.autoAdvance = true
+        ui.set(app, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+    }
+
     /** A game chosen: its disc waiting for up or down, over the map lines. */
     @Test
     fun gameChoice() {

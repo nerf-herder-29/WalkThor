@@ -629,6 +629,9 @@ fun FrontendScreen(
     fun colorOf(r: Rom): Color = folderOf(r)?.let { Color(it.color) } ?: SystemColors.color(r.look)
     /** Under its name: FOLDER · 6 GAMES for a folder, the system's name for a game. */
     fun labelOf(r: Rom): String = folderOf(r)?.let { "FOLDER · " + it.games.count { g -> byId.containsKey(g) } } ?: SystemColors.label(r.look)
+    /** Its system in full, for the floor line. */
+    fun systemOf(r: Rom): String = RomLibrary.system(r.look)?.name
+        ?: if (r.look == com.nerfherder.walkthor.data.PinnedShortcuts.SYSTEM) com.nerfherder.walkthor.data.PinnedShortcuts.find(context, r)?.appLabel ?: "Shortcut" else SystemColors.label(r.look)
     /** A folder's games (the ones still in your library). */
     fun gamesIn(f: com.nerfherder.walkthor.data.GameFolder) = f.games.mapNotNull { byId[it] }
     // The game you were on, kept for next time WalkThor opens (it opens right where you left it).
@@ -1302,6 +1305,16 @@ fun FrontendScreen(
                             launching = launchAnim.value.takeIf { it > 0f && dropped == null },
                             liftDown = launchDown,
                             launchPiece = launchPiece,
+                            // A case's spine: a slice of its box or cover, or plain in its colour.
+                            spine = { i ->
+                                shown.getOrNull(i)?.let { rom ->
+                                    val picture = remember(rom.id, artVersion) { if (folderOf(rom) != null) null else art.picture(rom, GameArt.Kind.BOX) ?: art.picture(rom, GameArt.Kind.COVER) }
+                                    if (picture != null) AsyncImage(
+                                        model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).allowRgb565(false).crossfade(180).build(),
+                                        contentDescription = rom.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().background(BookColors.SurfaceHigh),
+                                    ) else PlainCase(colorOf(rom))
+                                }
+                            },
                         ) { i ->
                             val rom = shown[i]
                             // On the Shelf: its box (tall, like the shelf's covers), or its icon.
@@ -1336,7 +1349,6 @@ fun FrontendScreen(
                             launchPiece = launchPiece,
                             // Each game's system, as a coloured ring with its name.
                             ringColor = { i -> shown.getOrNull(i)?.let { colorOf(it) } },
-                            ringLabel = { i -> shown.getOrNull(i)?.let { labelOf(it) } },
                         ) { i ->
                             val rom = shown[i]
                             folderOf(rom)?.let { f -> FolderFace(gamesIn(f), Color(f.color), round = true, art = art, artVersion = artVersion); return@BubbleCloud }
@@ -1390,6 +1402,12 @@ fun FrontendScreen(
                                     r.title, labelOf(r),
                                     listOfNotNull(played, "${selected + 1} / ${shown.size}").joinToString(" · "),
                                     Modifier.align(Alignment.BottomCenter),
+                                    // (The list says it all in its row.)
+                                    detail = if (layout == GamesLayout.LIST) null else listOfNotNull(
+                                        folderOf(r)?.let { f -> gamesIn(f).size.let { n -> if (n == 1) "Folder, 1 game" else "Folder, $n games" } } ?: systemOf(r),
+                                        played?.let { "$it played" },
+                                    ).joinToString(", "),
+                                    place = "${selected + 1} of ${shown.size}",
                                 )
                             }
                         }

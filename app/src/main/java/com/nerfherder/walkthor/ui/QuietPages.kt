@@ -93,7 +93,7 @@ private fun LayoutSketch(layout: GamesLayout, accent: Color) = Canvas(Modifier.s
             listOf(76f to 105f, 224f to 105f, 113f to 38f, 187f to 38f, 113f to 172f, 187f to 172f).forEach { (x, y) -> dot(x, y, 24f) }
             listOf(26f to 62f, 26f to 148f, 274f to 62f, 274f to 148f).forEach { (x, y) -> dot(x, y, 14f) }
         }
-        GamesLayout.SHELF -> { box(0f, 60f, 62f, 90f, 6f); box(238f, 60f, 62f, 90f, 6f); box(74f, 48f, 42f, 114f, 6f); box(184f, 48f, 42f, 114f, 6f); box(102f, 26f, 96f, 148f, 8f, true) }
+        GamesLayout.SHELF -> { listOf(4f to 132f, 32f to 124f, 60f to 136f, 214f to 128f, 242f to 136f, 270f to 122f).forEach { (x, h) -> box(x, 176f - h, 24f, h, 3f) }; box(94f, 32f, 110f, 144f, 5f, true); box(0f, 182f, 300f, 3f, 1f) }
         GamesLayout.GRID -> for (c in 0..3) for (r in 0..2) box(12f + c * 72f, r * 72f, 62f, 62f, 8f, c == 1 && r == 1)
         GamesLayout.LIST -> for (r in 0..3) { val on = r == 1; box(10f, r * 54f, 44f, 44f, 12f, on); box(68f, r * 54f + 14f, if (on) 200f else 160f - r * 14f, 16f, 8f, on) }
         GamesLayout.WHEEL -> {

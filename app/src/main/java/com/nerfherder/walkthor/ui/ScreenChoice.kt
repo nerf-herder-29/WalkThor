@@ -280,7 +280,7 @@ fun ScreenChoice(
                         // (No outline, as the games and apps have now: the picture fills the circle.)
                         Modifier.size(122.dp).marked(0.dp, round = true).padding(5.dp).clip(CircleShape),
                     ) { inside() }
-                    GamesLayout.SHELF -> SystemFrame(ringColor, null, 10.dp, false, accent, Modifier.width(100.dp).aspectRatio(0.71f).marked(10.dp)) { inside() }
+                    GamesLayout.SHELF -> SystemFrame(ringColor, null, 5.dp, false, accent, Modifier.width(100.dp).aspectRatio(0.71f).marked(5.dp)) { inside() }
                     GamesLayout.LIST -> SystemFrame(ringColor, null, 18.dp, false, accent, Modifier.size(112.dp).marked(18.dp)) { inside() }
                     GamesLayout.GRID -> SystemFrame(ringColor, null, 8.dp, false, accent, Modifier.size(112.dp).marked(8.dp)) { inside() }
                 }

@@ -659,7 +659,10 @@ fun AppsScreen(
                     liftDown = false,
                     launchPiece = null,
                     modifier = Modifier.fillMaxSize(),
-                    item = appPiece,
+                    // On the Shelf, an app's case is in its icon's colour, with the icon on it.
+                    spine = { i -> list.getOrNull(i)?.let { a -> PlainCase(remember(a.packageName) { iconTint(a.icon) }) { Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp).size(28.dp).clip(RoundedCornerShape(7.dp))) { appPiece(i) } } } },
+                    spineTop = 36.dp,
+                    item = if (layout != GamesLayout.SHELF) appPiece else { i -> list.getOrNull(i)?.let { a -> PlainCase(remember(a.packageName) { iconTint(a.icon) }) { Box(Modifier.align(Alignment.Center).size(116.dp).clip(RoundedCornerShape(30.dp))) { appPiece(i) } } } },
                 ) else BubbleCloud(
                     spotKey = "apps",
                     step = 84.dp * bubbleScale,
@@ -677,7 +680,6 @@ fun AppsScreen(
                     ring = frontAccent(),
                     // Apps: Android's green ring.
                     ringColor = { SystemColors.ANDROID },
-                    ringLabel = { "Android" },
                     item = appPiece,
                 )
                 }
@@ -690,7 +692,7 @@ fun AppsScreen(
                 )
                 // The floor line: the app you're on, along the bottom.
                 if (whereFor == null && !CloudSwap.moving.value) list.getOrNull(selected)?.let { a ->
-                    FloorLine(a.label, "Android", "${selected + 1} / ${list.size}", Modifier.align(Alignment.BottomCenter))
+                    FloorLine(a.label, "Android", "${selected + 1} / ${list.size}", Modifier.align(Alignment.BottomCenter), place = "${selected + 1} of ${list.size}")
                 }
                 // Say it, fading in over your apps.
                 androidx.compose.animation.AnimatedVisibility(
