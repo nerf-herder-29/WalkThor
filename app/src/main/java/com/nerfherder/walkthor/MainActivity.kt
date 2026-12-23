@@ -1112,8 +1112,10 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
             glideTo(if (mainTab == com.nerfherder.walkthor.ui.MainTab.Apps) 0f else 1f)
         }
         // (Dragging past a cloud's edge no longer carries you to the other island: the buttons do.)
-        // Into and out of Settings: a quick fade through black rather than a cut.
+        // Into and out of Settings: a quick fade through black rather than a cut (with Game art's look,
+        // through the art to Settings' map: see SettingsBehind).
         val dip = remember { androidx.compose.animation.core.Animatable(0f) }
+        val artLook = com.nerfherder.walkthor.ui.quietLook()
         var dipping by remember { mutableStateOf(false) }
         fun throughBlack(change: () -> Unit) {
             if (dipping) return
@@ -1182,9 +1184,12 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
             Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).drawWithContent {
                 drawContent()
                 val d = dip.value
-                if (d > 0f) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = d))
+                // (With Game art's look, what's in front fades instead, and the art behind it gives way to Settings' map.)
+                if (d > 0f && !artLook) drawRect(androidx.compose.ui.graphics.Color.Black.copy(alpha = d))
             },
         ) {
+            if (artLook) com.nerfherder.walkthor.ui.SettingsBehind(open = !home, fromGames = lastHome == com.nerfherder.walkthor.ui.MainTab.Games) { dip.value }
+            Box(Modifier.fillMaxSize().graphicsLayer { if (artLook) alpha = 1f - dip.value }) {
             when (val tab = mainTab) {
                 com.nerfherder.walkthor.ui.MainTab.Games, com.nerfherder.walkthor.ui.MainTab.Apps -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     // Games and Apps: two islands of bubbles in one dotted space. Moving between them
@@ -1314,6 +1319,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         else -> {}
                     }
                 }
+            }
             }
         }
     } else {

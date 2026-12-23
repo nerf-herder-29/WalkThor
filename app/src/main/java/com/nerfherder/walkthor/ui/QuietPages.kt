@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
@@ -43,34 +42,11 @@ val LocalAccent = compositionLocalOf<Color?> { null }
 @Composable
 private fun cameFrom(): Spotlight? { val s by Frontend.spotlight.collectAsState(); return s }
 
-/** With Game art's look, [content]'s highlights take the colour of the game you came from. */
+/** The top screen behind Settings and Updates: the map (see TrailArt), with your avatar, the clock and the battery. */
 @Composable
-internal fun GameAccent(content: @Composable () -> Unit) {
-    val from = cameFrom()
-    if (!quietLook() || from == null) return content()
-    val color = rememberArtColor(from.hero ?: from.cover, from.folder?.let { Color(it.color) } ?: SystemColors.color(from.rom.look))
-    CompositionLocalProvider(LocalAccent provides color) { content() }
-}
-
-/** The game you came from, very dim down the left of Settings on the bottom screen. */
-@Composable
-internal fun BoxScope.SettingsArt() {
-    val picture = cameFrom()?.let { it.hero ?: it.cover } ?: return
-    AsyncImage(
-        model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).build(), contentDescription = null, contentScale = ContentScale.Crop,
-        modifier = Modifier.matchParentSize().graphicsLayer { alpha = 0.34f },
-    )
-    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.12f), 0.24f to Color.Black.copy(alpha = 0.45f), 0.5f to Color.Black.copy(alpha = 0.95f), 0.62f to Color.Black)))
-}
-
-/** The top screen behind Settings and Updates: the art of the game you came from, with your avatar, the clock and the battery. */
-@Composable
-internal fun BoxScope.SettingsTopArt() {
+internal fun BoxScope.SettingsTopBack() {
     val context = LocalContext.current
-    val from = cameFrom()
-    (from?.hero ?: from?.cover)?.let { ArtLayer(it, top = true, null) { 0.42f } }
-    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0.22f to Color.Transparent, 0.5f to Color.Black.copy(alpha = 0.8f), 0.62f to Color.Black)))
-    Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.4f to Color.Transparent)))
+    TrailMap(top = true)
     LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(context) }
     val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
     val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()

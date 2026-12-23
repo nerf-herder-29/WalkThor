@@ -201,12 +201,7 @@ val SettingsTabs: List<MainTab> by lazy {
  * or tap one), the chosen one beside it. B, or Start again, goes back to your games.
  */
 @Composable
-fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> Unit, content: @Composable () -> Unit) = GameAccent {
-    SettingsRailBody(selected, onSelect, onClose, content)
-}
-
-@Composable
-private fun SettingsRailBody(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun SettingsRail(selected: MainTab, onSelect: (MainTab) -> Unit, onClose: () -> Unit, content: @Composable () -> Unit) {
     val quiet = quietLook()
     val accent = frontAccent()
     val here = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
@@ -214,9 +209,8 @@ private fun SettingsRailBody(selected: MainTab, onSelect: (MainTab) -> Unit, onC
         RailFocus.request = { runCatching { here.requestFocus() }.isSuccess }
         onDispose { RailFocus.request = null; RailFocus.focused = false }
     }
-    Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF08080A))) {
-    // (Game art's look: the art of the game you came from, very dim, behind the sections.)
-    if (quiet) SettingsArt()
+    // (Game art's look: Settings' own map shows through from behind; see SettingsBehind.)
+    Box(Modifier.fillMaxSize().background(if (quiet) Color.Transparent else Color(0xFF08080A))) {
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier.width(150.dp).fillMaxHeight().padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),

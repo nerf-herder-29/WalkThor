@@ -1868,8 +1868,9 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         if (quiet) {
             val color = rememberArtColor(picture, SystemColors.color(spot.rom.look))
             val changed by GamePlays.changed.collectAsState()
-            val last = remember(spot.rom.id, changed) { GamePlays.sessions(context, spot.rom.id).lastOrNull() }
-            QuietColumn(spot.system, spot.rom.title, spot.rom.id, spot.description, playedLine(spot.playTime, last), color, logo = spot.logo)
+            val sessions = remember(spot.rom.id, changed) { GamePlays.sessions(context, spot.rom.id) }
+            QuietColumn(spot.system, spot.rom.title, spot.rom.id, spot.description, playedLine(spot.playTime, sessions.lastOrNull()), color, logo = spot.logo,
+                facts = if (spot.description == null && spot.folder == null) factsFor(spot, sessions, named = spot.logo == null) else null)
         } else {
             ColumnRule()
             GameColumn(spot, r, Modifier.align(Alignment.TopEnd))

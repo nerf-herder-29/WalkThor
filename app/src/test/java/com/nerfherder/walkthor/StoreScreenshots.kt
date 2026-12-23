@@ -2183,6 +2183,7 @@ class StoreScreenshots {
     private fun settingsTab(section: com.nerfherder.walkthor.ui.SettingsSection, name: String) {
         com.nerfherder.walkthor.SwipeLauncher.prefs(app).edit().putBoolean("aynButton", true).apply()
         content {
+            com.nerfherder.walkthor.ui.TrailMap(top = false)
             com.nerfherder.walkthor.ui.SettingsRail(com.nerfherder.walkthor.ui.MainTab.Settings(section), {}, {}) {
                 LibraryScreen(
                     startInSettings = section, settingsOnly = true, settingsInTabs = true,
@@ -2252,8 +2253,8 @@ class StoreScreenshots {
         return android.net.Uri.fromFile(f)
     }
 
-    private fun topShot(name: String, spot: com.nerfherder.walkthor.ui.Spotlight, launching: Float? = null) {
-        seedSessions(spot.rom.id)
+    private fun topShot(name: String, spot: com.nerfherder.walkthor.ui.Spotlight, launching: Float? = null, seeded: Boolean = true) {
+        if (seeded) seedSessions(spot.rom.id)
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
         listOfNotNull(spot.hero, spot.cover, spot.logo).forEach { preload(it) }
         com.nerfherder.walkthor.ui.Frontend.launching.value = launching
@@ -2270,6 +2271,20 @@ class StoreScreenshots {
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun quietTopDarkLogo() = topShot("check-quiet-logo-dark", artSpot().copy(logo = fakeLogo("logo-dark", dark = true), hero = fakeArt("wide", 1920, 620)))
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun quietNoDescriptionLogo() = topShot("check-quiet-details-logo", artSpot().copy(
+        logo = fakeLogo("logo"), description = null, guide = "Lanterns of Emberfall",
+        details = listOf("System" to "Nintendo GameCube", "Opens in" to "Dolphin", "File" to "Ember Hollow.iso · 1.4 GB", "Added" to "2 October"),
+    ))
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun quietNoDescriptionNew() = topShot("check-quiet-details-new", artSpot().let { a -> a.copy(
+        rom = a.rom.copy(file = "never.iso", title = "The Legend of Copper Tide: Echoes"), description = null, lastPlayed = null, playTime = null,
+        details = listOf("System" to "Nintendo GameCube", "Opens in" to "Dolphin", "File" to "Copper Tide.iso · 1.4 GB", "Added" to "2 October"),
+    ) }, seeded = false)
 
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")

@@ -444,15 +444,13 @@ fun SectionIcon(section: SettingsSection, tint: Color, modifier: Modifier = Modi
 @Composable
 fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>) {
     val entry = SettingsSection.entries.firstOrNull { it.label == section }
-    // Game art's look: over the art of the game you came from, in its colour.
+    // Game art's look: over Settings' own map (see TrailArt).
     if (quietLook()) {
-        GameAccent {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
-                SettingsTopArt()
-                Box(Modifier.fillMaxHeight().fillMaxWidth(0.52f).padding(top = 60.dp), contentAlignment = Alignment.Center) { SettingPreview(entry, info) }
-                SettingsWords(section, info, titles)
-                TopHintLine(listOf(HintKey("B", "Back"), HintKey("A", "Change")))
-            }
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            SettingsTopBack()
+            Box(Modifier.fillMaxHeight().fillMaxWidth(0.52f).padding(top = 60.dp), contentAlignment = Alignment.Center) { SettingPreview(entry, info) }
+            SettingsWords(section, info, titles)
+            TopHintLine(listOf(HintKey("B", "Back"), HintKey("A", "Change")))
         }
         return
     }

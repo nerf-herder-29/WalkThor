@@ -3,6 +3,7 @@ package com.nerfherder.walkthor.ui
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -147,7 +148,7 @@ internal fun playedLine(playTime: String?, last: GamePlays.Session?): String? {
  * large), its description and how long you've played.
  */
 @Composable
-internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?, description: String?, below: String?, color: Color, modifier: Modifier = Modifier, logo: Uri? = null) {
+internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?, description: String?, below: String?, color: Color, modifier: Modifier = Modifier, logo: Uri? = null, facts: List<Pair<String, String>>? = null) {
     val ink = rememberLogoInk(logo)
     Column(
         modifier.align(Alignment.CenterEnd).padding(end = 44.dp, top = 76.dp, bottom = 76.dp).fillMaxHeight().fillMaxWidth(0.435f),
@@ -171,8 +172,51 @@ internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?,
             )
         }
         if (description != null) ScrollingDescription(description, Modifier.weight(1f, fill = false).padding(top = 18.dp).fillMaxWidth(0.94f), start = true, maxHeight = 92.dp)
-        if (below != null) Text(below, color = color, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, modifier = Modifier.padding(top = 18.dp))
+        // No description: what WalkThor knows about it, in a short list.
+        if (facts != null) FactList(facts, color, Modifier.padding(top = 18.dp))
+        if (below != null && facts == null) Text(below, color = color, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, modifier = Modifier.padding(top = 18.dp))
         // (Its system last, under a logo.)
-        if (logo != null && ink != LogoInk.NAME) Text(system, color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+        if (logo != null && ink != LogoInk.NAME && facts == null) Text(system, color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
     }
+}
+
+/** What's known about a game without a description: how much you've played it first, in its [color]. */
+@Composable
+private fun FactList(facts: List<Pair<String, String>>, color: Color, modifier: Modifier) {
+    Column(modifier.fillMaxWidth(0.96f)) {
+        facts.forEachIndexed { i, (name, value) ->
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 7.5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, color = Color.White.copy(alpha = 0.6f), fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false)
+                Text(
+                    value, color = if (i == 0) color else Color.White, fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f).padding(start = 20.dp),
+                )
+            }
+            if (i < facts.lastIndex) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.11f)))
+        }
+    }
+}
+
+/**
+ * The list for a game with no description: how much you've played it, its longest session, then
+ * what's known of its system, year, kind, emulator, guide and when you added it. At most five.
+ */
+internal fun factsFor(spot: Spotlight, sessions: List<GamePlays.Session>, named: Boolean): List<Pair<String, String>> {
+    val known = spot.details.orEmpty().toMap()
+    val last = sessions.lastOrNull()?.let { GamePlays.whenText(it.startedAt + it.ms) } ?: spot.lastPlayed
+    val longest = sessions.maxByOrNull { it.ms }?.takeIf { sessions.size > 1 }
+    return listOfNotNull(
+        "Played" to (spot.playTime?.let { t -> listOfNotNull(t, last?.let { "last $it" }).joinToString(", ") } ?: last?.let { "Last $it" } ?: "Not yet"),
+        // (The last ten sessions are kept.)
+        longest?.let { s -> GamePlays.timeText(s.ms)?.let { (if (sessions.size >= 10) "Longest lately" else "Longest") to listOfNotNull(it, GamePlays.whenText(s.startedAt)).joinToString(", ") } },
+        // (Its system is above its name already, when there's no logo.)
+        if (named) null else "System" to spot.system,
+        spot.info?.year?.let { "Released" to it },
+        spot.info?.genre?.let { "Genre" to it },
+        known["Opens in"]?.let { "Opens in" to it },
+        spot.guide?.let { "Guide" to it },
+        known["Added"]?.let { "Added" to it },
+        known["File"]?.let { "File" to it },
+        known["App"]?.let { "App" to it },
+    ).take(5)
 }

@@ -445,10 +445,7 @@ object UpdatesTop {
 
 /** The top screen while the Updates tab is open: what's waiting, then every emulator at a glance. */
 @Composable
-fun UpdatesExplainer() = GameAccent { UpdatesTopBody() }
-
-@Composable
-private fun UpdatesTopBody() {
+fun UpdatesExplainer() {
     val quiet = quietLook()
     val entries by Updates.entries.collectAsState()
     val checking by Updates.checking.collectAsState()
@@ -458,7 +455,7 @@ private fun UpdatesTopBody() {
     val accent = accentColor()
     // Split, as in Settings: a soft glow in your accent on the left, the list on the right.
     Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF08080A))) {
-        if (quiet) SettingsTopArt()
+        if (quiet) SettingsTopBack()
         else Box(
             Modifier.fillMaxSize().drawBehind {
                 // (Not before it has a size: a gradient can't have no radius.)
