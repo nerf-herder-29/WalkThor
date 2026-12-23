@@ -122,9 +122,9 @@ private object TurnSpots {
     var app: Offset? = null
 }
 
-private class Spot { var box by mutableStateOf(Rect.Zero); var root by mutableStateOf(Size.Zero) }
+private class TopPlace { var box by mutableStateOf(Rect.Zero); var root by mutableStateOf(Size.Zero) }
 
-private fun Modifier.found(s: Spot) = onGloballyPositioned { c ->
+private fun Modifier.found(s: TopPlace) = onGloballyPositioned { c ->
     s.box = Rect(c.positionInRoot(), c.size.toSize())
     s.root = c.findRootCoordinates().size.toSize()
 }
@@ -134,7 +134,7 @@ private fun Modifier.found(s: Spot) = onGloballyPositioned { c ->
 internal fun Modifier.topPiece(app: Boolean, rolls: Boolean = false): Modifier {
     val e = LocalEntrance.current
     val turn = LocalTurn.current
-    val s = remember { Spot() }
+    val s = remember { TopPlace() }
     return this.found(s).graphicsLayer {
         if (s.box.isEmpty) return@graphicsLayer
         val at = s.box.center
@@ -192,7 +192,7 @@ private fun GraphicsLayerScope.tip(turn: Turn, i: Int) {
 internal fun Modifier.topTitle(wide: () -> Float): Modifier {
     val e = LocalEntrance.current
     val turn = LocalTurn.current
-    val s = remember { Spot() }
+    val s = remember { TopPlace() }
     return this.found(s).graphicsLayer {
         if (turn != null) { tip(turn, 1); return@graphicsLayer }
         if (e == null || e.t.floatValue >= Entrance.END || s.box.isEmpty) return@graphicsLayer
