@@ -320,7 +320,7 @@ private fun ShotButtons(
                     }
                 }
             }
-            Box(Modifier.padding(vertical = 22.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
+            Box(Modifier.padding(vertical = 15.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
             // ---- clips ----
             Column(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -334,7 +334,7 @@ private fun ShotButtons(
                 ClipControls(game, enabled = ready || com.nerfherder.walkthor.data.Clips.demoReady, narrow = narrow, onSaved = onSaved)
             }
             // ---- where they go ----
-            Box(Modifier.padding(vertical = 16.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
+            Box(Modifier.padding(vertical = 10.dp).fillMaxWidth().height(1.dp).background(Color(0xFF1E1C21)))
             SaveFolderRows()
             Text(
                 "Show the live view (to frame an area)", color = BookColors.TextMuted, fontSize = 12.sp,
