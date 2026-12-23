@@ -377,7 +377,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         if (!quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (app != null && quiet) androidx.compose.runtime.CompositionLocalProvider(LocalAccent provides readable(iconTint(app.icon))) {
             TopHintLine(listOf(
-                HintKey(listOf("R1", "L1"), "Games"), HintKey("SELECT", "Hold to talk"), HintKey("START", "Settings"),
+                HintKey(listOf("L1", "R1"), "Games"), HintKey("SELECT", "Hold to talk"), HintKey("START", "Settings"),
                 HintKey("Y", "Avatar"), HintKey("X", "Options"), HintKey("A", "Open"),
             ), Modifier.graphicsLayer { alpha = ghost(app.packageName) })
         }
