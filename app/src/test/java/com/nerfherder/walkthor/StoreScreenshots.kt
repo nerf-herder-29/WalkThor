@@ -2233,6 +2233,13 @@ class StoreScreenshots {
         return android.net.Uri.fromFile(f)
     }
 
+    /** Loads [u] ahead of time: from memory it shows at once (its fade-in never moves on in a test). */
+    private fun preload(u: android.net.Uri) {
+        val loader = coil.Coil.imageLoader(app)
+        val d = loader.enqueue(coil.request.ImageRequest.Builder(app).data(u).size(coil.size.Size.ORIGINAL).build())
+        repeat(60) { if (!d.job.isCompleted) { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(30) } }
+    }
+
     private fun artSpot() = com.nerfherder.walkthor.ui.Spotlight(
         rom = frontendRoms()[0], system = "Nintendo GameCube", hero = fakeArt("hero", 960, 540), cover = fakeArt("cover", 400, 400),
         description = "A lantern-keeper wakes beneath a burning forest and has one night to find the way out.",
@@ -2244,8 +2251,9 @@ class StoreScreenshots {
     fun quietTopWithArt() {
         seedSessions(frontendRoms()[0].id)
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
-        content { com.nerfherder.walkthor.ui.TopSpotlight(artSpot()) }
-        repeat(8) { settle(); Thread.sleep(250); org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS) }; settle()
+        val spot = artSpot(); preload(spot.hero!!); preload(spot.cover!!)
+        content { com.nerfherder.walkthor.ui.TopSpotlight(spot) }
+        settle(); settle()
         shot("check-quiet-top")
     }
 
@@ -2262,7 +2270,7 @@ class StoreScreenshots {
                 )
             }
         }
-        repeat(8) { settle(); Thread.sleep(250); org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS) }; settle()
+        settle(); settle()
         shot("check-quiet-bottom")
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
     }
@@ -2274,8 +2282,9 @@ class StoreScreenshots {
         seedSessions(frontendRoms()[0].id)
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
         com.nerfherder.walkthor.ui.Backdrop.setMode(app, com.nerfherder.walkthor.ui.Backdrop.LIT)
-        content { com.nerfherder.walkthor.ui.TopSpotlight(artSpot()) }
-        repeat(8) { settle(); Thread.sleep(250); org.robolectric.shadows.ShadowLooper.idleMainLooper(400, java.util.concurrent.TimeUnit.MILLISECONDS) }; settle()
+        val spot = artSpot(); preload(spot.hero!!); preload(spot.cover!!)
+        content { com.nerfherder.walkthor.ui.TopSpotlight(spot) }
+        settle(); settle()
         shot("check-lit-top")
         com.nerfherder.walkthor.ui.Backdrop.setMode(app, com.nerfherder.walkthor.ui.Backdrop.GAME)
     }
