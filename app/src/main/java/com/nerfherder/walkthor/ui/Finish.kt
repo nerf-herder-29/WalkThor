@@ -299,15 +299,15 @@ internal fun Modifier.topFinish(disc: Boolean, shape: androidx.compose.ui.graphi
         }
 }
 
-/** A soft glow in the game's colour, behind its piece on the top screen. Drawn past its edges. */
+/** A soft glow in the game's colour, behind its piece on the top screen. Drawn past its edges. [there]: less of it, as its piece leaves. */
 @Composable
-internal fun Modifier.topGlow(): Modifier {
+internal fun Modifier.topGlow(there: () -> Float = { 1f }): Modifier {
     val f = LocalFinish.current?.takeIf { it.light } ?: return this
     // (It comes up as the piece lands.)
     val e = LocalEntrance.current
     val turn = LocalTurn.current
     return drawBehind {
-        val a = turn?.art() ?: e?.piecePlace() ?: 1f
+        val a = (turn?.art() ?: e?.piecePlace() ?: 1f) * there()
         if (a <= 0f) return@drawBehind
         val r = maxOf(size.maxDimension * 0.96f, 1f)
         drawCircle(Brush.radialGradient(0f to f.color().copy(alpha = 0.42f * a), 0.5f to f.color().copy(alpha = 0.22f * a), 1f to Color.Transparent, center = center, radius = r), r, center)

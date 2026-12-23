@@ -1421,7 +1421,7 @@ fun FrontendScreen(
                         SizeNote(Modifier.align(Alignment.TopCenter).padding(top = 14.dp))
                         // A game held as its disc or cartridge: where each way goes (tap one too).
                         if (holding != null) {
-                            val accent = frontAccent()
+                            val accent = if (quietLook()) gameColor() else frontAccent()
                             Text(
                                 "▲  Top screen", color = accent, fontSize = 18.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.align(Alignment.TopCenter).padding(top = 18.dp).clip(RoundedCornerShape(50))
@@ -2272,6 +2272,8 @@ private fun DroppedPiece(
         val pieceH = mediaHeight(media, size)
         // Your games dim as it comes down.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.6f * dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }.background(Color.Black))
+        // (The map lines stay, over the dark.)
+        if (quietLook()) MapLines(top = false, gameColor(), Modifier.graphicsLayer { alpha = dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }, strength = 0.8f)
         MediaPiece(
             media, cover, rom.title, picture, size, rom.look,
             Modifier.align(Alignment.Center)

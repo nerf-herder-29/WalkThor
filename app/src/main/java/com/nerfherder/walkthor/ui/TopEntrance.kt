@@ -54,15 +54,18 @@ private fun mix(a: Float, b: Float, k: Float) = a + (b - a) * k
  * Landing on a game or an app: its logo (or name) alone, large, in the middle over its art, for
  * as long as you're still moving. Once you've settled on it (see [SETTLE_MS]), its disc, cartridge or icon comes out from behind it to the left as the logo goes to its place
  * on the right; then the words under it, a line at a time. [t] is the seconds since it began.
+ *
+ * With [iconFirst] (an app), the other way about: its icon alone in the middle, never its name on its
+ * own; once you've settled it moves over to the left, and its name comes out from behind it.
  */
-internal class Entrance(run: Boolean) {
+internal class Entrance(run: Boolean, val iconFirst: Boolean = false) {
     val t = mutableFloatStateOf(if (run) 0f else END)
     /** Its logo is there to be shown (the entrance waits for it, a moment at most). */
     var ready by mutableStateOf(false)
 
-    fun logoAlpha() = soft(part(t.floatValue, 0f, 0.18f))
-    fun logoPlace() = inOut(part(t.floatValue, 0.20f, 0.76f))
-    fun pieceAlpha() = soft(part(t.floatValue, 0.22f, 0.34f))
+    fun logoAlpha() = if (iconFirst) soft(part(t.floatValue, 0.34f, 0.60f)) else soft(part(t.floatValue, 0f, 0.18f))
+    fun logoPlace() = inOut(part(t.floatValue, 0.20f, if (iconFirst) 0.80f else 0.76f))
+    fun pieceAlpha() = if (iconFirst) soft(part(t.floatValue, 0f, 0.16f)) else soft(part(t.floatValue, 0.22f, 0.34f))
     fun piecePlace() = inOut(part(t.floatValue, 0.20f, 0.80f))
     /** The dark behind the words: none while the art has the screen. */
     fun shade() = soft(part(t.floatValue, 0.22f, 0.78f))
@@ -89,8 +92,8 @@ internal fun topMoves(): Boolean {
 
 /** This page's entrance, if [run] when it first shows. Starting what's on it, or [skip], ends it at once. */
 @Composable
-internal fun rememberEntrance(run: Boolean, skip: Boolean): Entrance {
-    val e = remember { Entrance(run) }
+internal fun rememberEntrance(run: Boolean, skip: Boolean, iconFirst: Boolean = false): Entrance {
+    val e = remember { Entrance(run, iconFirst) }
     LaunchedEffect(skip) {
         if (skip) { e.t.floatValue = Entrance.END; return@LaunchedEffect }
         if (e.t.floatValue >= Entrance.END) return@LaunchedEffect
@@ -164,8 +167,9 @@ internal fun Modifier.topPiece(app: Boolean, rolls: Boolean = false): Modifier {
         } else if (e != null && e.t.floatValue < Entrance.END) {
             val k = e.piecePlace()
             translationX = (s.root.width / 2f - at.x) * (1f - k)
-            translationY = (s.root.height * 0.51f - at.y) * (1f - k)
-            scaleX = mix(0.74f, 1f, k); scaleY = scaleX
+            translationY = (s.root.height * (if (e.iconFirst) 0.48f else 0.51f) - at.y) * (1f - k)
+            // (An icon waits in the middle at its own size.)
+            scaleX = mix(if (e.iconFirst) 0.94f + 0.06f * e.pieceAlpha() else 0.74f, 1f, k); scaleY = scaleX
             if (rolls) rotationZ = 160f * (1f - k)
             alpha = e.pieceAlpha()
         }
@@ -209,8 +213,9 @@ internal fun Modifier.topTitle(wide: () -> Float): Modifier {
         // Grows from the middle of what's written, which goes to the middle of the screen.
         transformOrigin = TransformOrigin(w / 2f / s.box.width, 0.5f)
         translationX = (s.root.width / 2f - (s.box.left + w / 2f)) * (1f - k)
-        translationY = (s.root.height * 0.51f - s.box.center.y) * (1f - k)
-        scaleX = mix(1.28f, 1f, k); scaleY = scaleX
+        translationY = (s.root.height * (if (e.iconFirst) 0.48f else 0.51f) - s.box.center.y) * (1f - k)
+        // (From behind the icon: small, growing as it comes out.)
+        scaleX = mix(if (e.iconFirst) 0.5f else 1.28f, 1f, k); scaleY = scaleX
         alpha = e.logoAlpha()
     }
 }

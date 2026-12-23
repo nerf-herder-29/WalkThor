@@ -125,7 +125,7 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
         }
     }
     ScreenChoice(
-        app.label, SystemColors.ANDROID, state, pick, cancel, dropIn = dropIn,
+        app.label, SystemColors.ANDROID, state, pick, cancel, dropIn = dropIn, color = if (quietLook()) remember(app.packageName) { readable(iconTint(app.icon)) } else null,
         here = { r, round -> displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, r, round) } },
     ) {
         AppFill(app)
@@ -166,12 +166,14 @@ fun ScreenChoice(
     dropIn: Boolean = false,
     /** Where its picture is, just before it opens here. */
     here: ((androidx.compose.ui.geometry.Rect, Boolean) -> Unit)? = null,
+    /** Its own colour, for the map lines behind it and the words (otherwise yours). */
+    color: Color? = null,
     picture: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.runtime.LaunchedEffect(Unit) { com.nerfherder.walkthor.data.UiSounds.warm(context) }
-    val accent = frontAccent()
+    val accent = color ?: frontAccent()
     androidx.activity.compose.BackHandler { if (!state.done) cancel() }
     val off = state.offset.value
     // Landing: in from the top edge as it leaves the top screen, with a little settle.
@@ -196,6 +198,8 @@ fun ScreenChoice(
     Box(
         Modifier.fillMaxSize().background(Color.Black),
     ) {
+        // (The same map lines as on the apps behind it, so they stay put as it lands.)
+        MapLines(top = false, accent)
         // The two halves: tap one (hold it: for every app).
         Column(Modifier.fillMaxSize()) {
             listOf(-1, 1).forEach { dir ->

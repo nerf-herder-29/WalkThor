@@ -154,6 +154,8 @@ internal fun BoxScope.LightsUp(picture: Any?, top: Boolean) {
             else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
         ),
     )
+    // The map lines over it, paler so they show on the bright art (and all of them: there are no words here).
+    MapLines(top, androidx.compose.ui.graphics.lerp(gameColor(), Color.White, 0.4f), Modifier.graphicsLayer { alpha = amount() }, words = false)
 }
 
 /**

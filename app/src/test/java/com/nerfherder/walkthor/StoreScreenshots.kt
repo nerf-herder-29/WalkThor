@@ -35,6 +35,8 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.runtime.getValue
@@ -2332,6 +2334,39 @@ class StoreScreenshots {
         now.value = apps[0]
         for ((i, ms) in listOf(120, 580, 60, 60, 60, 900).withIndex()) { step(ms); shot("check-enter-app-${i + 1}") }
         compose.mainClock.autoAdvance = true
+    }
+
+    /** An app opened: its icon falls off the top screen, and nothing of it stays behind. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun topAppFalls() {
+        val one = fakeApps().first()
+        content { com.nerfherder.walkthor.ui.AppsExplainer(one, 24) }
+        settle(); settle()
+        compose.mainClock.autoAdvance = false
+        com.nerfherder.walkthor.ui.AppDrop.set(one.packageName, com.nerfherder.walkthor.ui.AppDrop.Stage.FALL)
+        for ((i, ms) in listOf(300, 200, 500).withIndex()) { step(ms); shot("check-app-falls-${i + 1}") }
+        compose.mainClock.autoAdvance = true
+        com.nerfherder.walkthor.ui.AppDrop.now.value = null
+    }
+
+    /** A game chosen: its disc waiting for up or down, over the map lines. */
+    @Test
+    fun gameChoice() {
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        com.nerfherder.walkthor.ui.GamesWhere.set(app, com.nerfherder.walkthor.ui.GamesWhere.ASK)
+        val hero = fakeArt("hero", 960, 540); preload(hero)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.BackdropPicture(hero); com.nerfherder.walkthor.ui.BottomMapLines(apps = false)
+                com.nerfherder.walkthor.ui.FrontendScreen(roms = frontendRoms(), books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
+            }
+        }
+        settle(); settle()
+        compose.onAllNodes(androidx.compose.ui.test.isRoot()).onFirst().performTouchInput { click(center) }
+        settle(); settle(); settle()
+        shot("check-game-choice")
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
     }
 
     /** Games turning over into apps, and back. */

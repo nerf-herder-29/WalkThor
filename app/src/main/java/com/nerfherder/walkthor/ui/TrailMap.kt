@@ -132,13 +132,13 @@ internal object TrailArt {
     // ---- the lines alone, for everywhere else ----
 
     /** Just how strong the lines are at each spot (a quarter of a picture's memory): the colour goes on as they're drawn. */
-    private val plain = java.util.concurrent.ConcurrentHashMap<Triple<Boolean, Int, Int>, Bitmap>()
+    private val plain = java.util.concurrent.ConcurrentHashMap<List<Any>, Bitmap>()
 
-    fun linesReady(top: Boolean, w: Int, h: Int): Bitmap? = plain[Triple(top, w, h)]
+    fun linesReady(top: Boolean, w: Int, h: Int, words: Boolean = true): Bitmap? = plain[listOf(top, w, h, words)]
 
-    /** This screen's part of the lines, [w] by [h] pixels, fainter where the words are. Not on the main thread. */
-    fun lines(top: Boolean, w: Int, h: Int): Bitmap? {
-        val key = Triple(top, w, h)
+    /** This screen's part of the lines, [w] by [h] pixels, fainter where the [words] are, if there are any. Not on the main thread. */
+    fun lines(top: Boolean, w: Int, h: Int, words: Boolean = true): Bitmap? {
+        val key = listOf(top, w, h, words)
         plain[key]?.let { return it }
         if (w < 2 || h < 2) return null
         val b = runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8) }.getOrNull() ?: return null
@@ -153,6 +153,7 @@ internal object TrailArt {
         c.restore()
         val keep = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
         fun a(v: Float) = (v * 255).toInt() shl 24
+        if (!words) { plain[key] = b; return b }
         if (top) {
             // (Nearly gone behind the game's name and description.)
             keep.shader = android.graphics.RadialGradient(0f, 0f, 1f, intArrayOf(a(0.18f), a(0.18f), a(1f)), floatArrayOf(0f, 0.62f, 1f), android.graphics.Shader.TileMode.CLAMP).apply {
@@ -192,13 +193,13 @@ internal fun TrailMap(top: Boolean, modifier: Modifier = Modifier, alpha: () -> 
  * game's or app's own). The same ones in the same place on every page, so they stay put as the rest changes.
  */
 @Composable
-internal fun MapLines(top: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, strength: Float = 1f) {
+internal fun MapLines(top: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, strength: Float = 1f, words: Boolean = true) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
-        var picture by remember(w, h) { mutableStateOf(TrailArt.linesReady(top, w, h)) }
+        var picture by remember(w, h) { mutableStateOf(TrailArt.linesReady(top, w, h, words)) }
         val up = remember(w, h) { Animatable(if (picture != null) 1f else 0f) }
         LaunchedEffect(w, h) {
-            if (picture == null) picture = withContext(Dispatchers.Default) { TrailArt.lines(top, w, h) }
+            if (picture == null) picture = withContext(Dispatchers.Default) { TrailArt.lines(top, w, h, words) }
             up.animateTo(1f, tween(300))
         }
         picture?.let {

@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.nerfherder.walkthor.data.Book
@@ -213,13 +214,23 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             null -> dropAnim.snapTo(0f)
         }
     }
-    /** How much of the name and the rest shows (faint while its icon is away). */
+    /** How much of the name and the rest shows (none while its icon is away). */
     fun ghost(pkg: String?): Float {
         val d = drop?.takeIf { it.pkg == pkg } ?: return 1f
         val p = dropAnim.value
         return when (d.stage) {
-            AppDrop.Stage.FALL -> 1f - 0.7f * AppDrop.ramp(p, 0.42f, 0.75f)
-            else -> 0.3f + 0.7f * p.coerceIn(0f, 1f)
+            AppDrop.Stage.FALL -> 1f - AppDrop.ramp(p, 0.42f, 0.75f)
+            else -> p.coerceIn(0f, 1f)
+        }
+    }
+    /** What lies round the icon where it stands (its glow and reflection): gone before it falls, back as it lands. */
+    fun under(pkg: String?): Float {
+        val d = drop?.takeIf { it.pkg == pkg } ?: return 1f
+        val p = dropAnim.value
+        return when (d.stage) {
+            AppDrop.Stage.FALL -> 1f - AppDrop.ramp(p, 0.05f, 0.45f)
+            AppDrop.Stage.RISE -> AppDrop.ramp(p, 0.7f, 1f)
+            AppDrop.Stage.BACK -> p.coerceIn(0f, 1f)
         }
     }
     val moves = quiet && topMoves()
@@ -229,7 +240,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
     ) {
         // Moving to another app: as between games, the new one fades in over the old (which stays
         // until it's covered), so the screen never dips to black between them. (With Game art's
-        // look its name comes on first, then its icon from behind it: see Entrance.)
+        // look its icon comes on first, then its name from behind it: see Entrance.)
         val change = androidx.compose.animation.core.updateTransition(app, label = "app")
         change.AnimatedContent(
             contentKey = { it?.packageName },
@@ -246,7 +257,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         ) { app ->
         val from = change.segment.initialState
         val comesOn = remember { moves && from != null && app != null && from.packageName != app.packageName }
-        val entrance = rememberEntrance(comesOn, skip = drop != null)
+        val entrance = rememberEntrance(comesOn, skip = drop != null, iconFirst = true)
         val finish = rememberFinish(app?.let { readable(iconTint(it.icon)) } ?: Color.White)
         androidx.compose.runtime.CompositionLocalProvider(LocalEntrance provides entrance.takeIf { moves }, LocalFinish provides finish) {
         // What's known about it: its kind, version, last update and size.
@@ -283,8 +294,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 val glow = with(androidx.compose.ui.platform.LocalDensity.current) { 620.dp.toPx() }
                 if (comesOn) Box(Modifier.fillMaxSize().topShade(gone = true).background(Brush.radialGradient(0f to tint.copy(alpha = 0.42f), 1f to tint.copy(alpha = 0f), radius = glow)))
                 Box(Modifier.fillMaxSize().topShade().drawBehind {
+                    val on = ghost(app.packageName)
                     drawRect(Brush.linearGradient(
-                        0f to tint.copy(alpha = 0.42f), 0.45f to tint.copy(alpha = 0.13f), 0.85f to tint.copy(alpha = 0f),
+                        0f to tint.copy(alpha = 0.42f * on), 0.45f to tint.copy(alpha = 0.13f * on), 0.85f to tint.copy(alpha = 0f),
                         start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(size.width * 0.62f, size.height * 0.9f),
                     ))
                 })
@@ -292,9 +304,10 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).
-                Box(Modifier.fillMaxHeight().fillMaxWidth(0.54f), contentAlignment = Alignment.Center) {
+                // (Over the name, which comes out from behind it.)
+                Box(Modifier.zIndex(1f).fillMaxHeight().fillMaxWidth(0.54f), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 40.dp)) {
-                        val iconModifier = Modifier.topGlow().size(170.dp)
+                        val iconModifier = Modifier.topGlow { under(app.packageName) }.size(TOP_ICON)
                         Box(
                             iconModifier
                                 // Where it is, so its launch screen opens out of it.
@@ -324,18 +337,18 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                                     }
                                 }
                                 // Its shadow goes with it (it used to stay behind when the icon fell to the bottom screen).
-                                .topFinish(disc = false, shape = RoundedCornerShape(44.dp))
-                                .shadow(30.dp, RoundedCornerShape(44.dp)),
+                                .topFinish(disc = false, shape = RoundedCornerShape(49.dp))
+                                .shadow(30.dp, RoundedCornerShape(49.dp)),
                         ) { AppPicture(app) }
                         // Its reflection: upside down just under it, fading out (gone while it's away).
                         Box(
-                            Modifier.padding(top = 10.dp).topReflection().size(170.dp, 60.dp).clipToBounds()
-                                .graphicsLayer { alpha = 0.16f * ghost(app.packageName); scaleY = -1f }
+                            Modifier.padding(top = 10.dp).topReflection().size(TOP_ICON, 60.dp).clipToBounds()
+                                .graphicsLayer { alpha = 0.16f * under(app.packageName); scaleY = -1f }
                                 .drawWithContent {
                                     drawContent()
                                     drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                                 },
-                        ) { Box(Modifier.requiredSize(170.dp).align(Alignment.BottomCenter)) { AppPicture(app) } }
+                        ) { Box(Modifier.requiredSize(TOP_ICON).align(Alignment.BottomCenter)) { AppPicture(app) } }
                     }
                 }
                 // On the right, as for a game: kind, name, version, then a few numbers.
@@ -412,6 +425,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
     }
 }
 
+/** How large an app's icon stands on the top screen. */
+private val TOP_ICON = 190.dp
+
 /** What's known about an app for its top screen. */
 private data class AppFacts(val kind: String?, val version: String?, val updated: String?, val size: String?)
 
@@ -422,8 +438,8 @@ private fun AppPicture(app: InstalledApp) {
     val icon = app.icon
     if (full != null) androidx.compose.foundation.Image(
         full, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(44.dp)),
+        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(49.dp)),
     )
     else if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = Modifier.fillMaxSize())
-    else Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(44.dp)))
+    else Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(49.dp)))
 }
