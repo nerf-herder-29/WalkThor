@@ -150,6 +150,12 @@ internal fun playedLine(playTime: String?, last: GamePlays.Session?): String? {
 @Composable
 internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?, description: String?, below: String?, color: Color, modifier: Modifier = Modifier, logo: Uri? = null, facts: List<Pair<String, String>>? = null) {
     val ink = rememberLogoInk(logo)
+    // Its logo or name comes on first, then the rest (see Entrance); between games and apps, they tip over (see Turn).
+    val entrance = LocalEntrance.current
+    val turning = LocalTurn.current != null
+    val logoH = with(androidx.compose.ui.platform.LocalDensity.current) { 148.dp.toPx() }
+    var wide by remember(logo, title) { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    LaunchedEffect(ink, wide) { if (ink == LogoInk.NAME || (ink != null && wide > 0f)) entrance?.ready = true }
     Column(
         modifier.align(Alignment.CenterEnd).padding(end = 44.dp, top = 76.dp, bottom = 76.dp).fillMaxHeight().fillMaxWidth(0.435f),
         verticalArrangement = Arrangement.Center,
@@ -159,24 +165,27 @@ internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?,
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(logo).build(),
                 contentDescription = title, contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.CenterStart,
                 colorFilter = if (ink == LogoInk.WHITE) androidx.compose.ui.graphics.ColorFilter.tint(Color.White) else null,
+                onSuccess = { s -> s.painter.intrinsicSize.let { if (it.height > 0f) wide = it.width / it.height } },
                 // (Held back the moment it takes to know how it should be shown.)
-                modifier = Modifier.fillMaxWidth(0.94f).height(148.dp).graphicsLayer { alpha = if (ink == null) 0f else 1f },
+                modifier = Modifier.fillMaxWidth(0.94f).height(148.dp).topTitle { wide * logoH }.graphicsLayer { alpha = if (ink == null) 0f else 1f },
             )
         } else {
-            Text(system, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(system, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.topLine(0))
             val size = when { title.length > 34 -> 34.sp; title.length > 20 -> 42.sp; else -> 58.sp }
             Text(
-                thinBold(title, rememberBoldLanding(titleKey)),
+                thinBold(title, if (entrance != null || turning) 1f else rememberBoldLanding(titleKey)),
                 color = Color.White, fontSize = size, lineHeight = size * 1.02f, letterSpacing = (-0.025).em,
-                maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp),
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { l -> wide = (0 until l.lineCount).maxOfOrNull { l.getLineRight(it) } ?: 0f },
+                modifier = Modifier.padding(top = 10.dp).topTitle { wide },
             )
         }
-        if (description != null) ScrollingDescription(description, Modifier.weight(1f, fill = false).padding(top = 18.dp).fillMaxWidth(0.94f), start = true, maxHeight = 92.dp)
+        if (description != null) ScrollingDescription(description, Modifier.weight(1f, fill = false).topLine(1).padding(top = 18.dp).fillMaxWidth(0.94f), start = true, maxHeight = 92.dp)
         // No description: what WalkThor knows about it, in a short list.
         if (facts != null) FactList(facts, color, Modifier.padding(top = 18.dp))
-        if (below != null && facts == null) Text(below, color = color, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, modifier = Modifier.padding(top = 18.dp))
+        if (below != null && facts == null) Text(below, color = color, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, modifier = Modifier.topLine(2).padding(top = 18.dp))
         // (Its system last, under a logo.)
-        if (logo != null && ink != LogoInk.NAME && facts == null) Text(system, color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+        if (logo != null && ink != LogoInk.NAME && facts == null) Text(system, color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.topLine(3).padding(top = 12.dp))
     }
 }
 
@@ -185,14 +194,14 @@ internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?,
 private fun FactList(facts: List<Pair<String, String>>, color: Color, modifier: Modifier) {
     Column(modifier.fillMaxWidth(0.96f)) {
         facts.forEachIndexed { i, (name, value) ->
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(vertical = 7.5.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Row(Modifier.topLine(i).fillMaxWidth().padding(vertical = 7.5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(name, color = Color.White.copy(alpha = 0.6f), fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false)
                 Text(
                     value, color = if (i == 0) color else Color.White, fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.weight(1f).padding(start = 20.dp),
                 )
             }
-            if (i < facts.lastIndex) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.11f)))
+            if (i < facts.lastIndex) androidx.compose.foundation.layout.Box(Modifier.topLine(i).fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.11f)))
         }
     }
 }

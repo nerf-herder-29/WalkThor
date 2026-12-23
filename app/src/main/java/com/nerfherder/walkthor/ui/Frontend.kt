@@ -1,6 +1,7 @@
 package com.nerfherder.walkthor.ui
 
 import com.nerfherder.walkthor.data.look
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
@@ -761,7 +762,8 @@ fun FrontendScreen(
         details = details,
     )
     LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, folders, selected, shown.size) {
-        val rom = current ?: run { Frontend.spotlight.value = null; return@LaunchedEffect }
+        // (Coming back from your apps, the game you left stays up while the list is read again.)
+        val rom = current ?: run { if (!CloudSwap.moving.value) Frontend.spotlight.value = null; return@LaunchedEffect }
         // A folder: up top, its name, how many games and how long you've played them, over its
         // first game's art.
         folderOf(rom)?.let { f ->
@@ -1728,25 +1730,37 @@ private fun Pill(text: String, onClick: () -> Unit) {
 @Composable
 fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     val tilt = rememberTilt()
-    // Moving from game to game fades the top screen across, quickly.
-    androidx.compose.animation.AnimatedContent(
-        targetState = spot,
+    val quiet = quietLook()
+    val moves = quiet && topMoves()
+    val busy = Frontend.launching.collectAsState().value != null || Frontend.dropping.collectAsState().value != null
+    // Moving from game to game: with Game art's look the new one comes on over the old (its logo
+    // first: see Entrance), otherwise the top screen fades across, quickly.
+    val change = androidx.compose.animation.core.updateTransition(spot, label = "spotlight")
+    change.AnimatedContent(
         // The new game fades in over the old one (which stays until it's covered), so the
         // screen never dips to black between them.
         transitionSpec = {
+            val ms = nextFade(moves && initialState != null && targetState != null && targetState?.folder == null)
             (
                 androidx.compose.animation.fadeIn(
-                    androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                ) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(1, delayMillis = 380))
+                    androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                ) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(1, delayMillis = ms))
             ).apply { targetContentZIndex = 1f }
         },
         contentKey = { it?.rom?.id },
-        label = "spotlight",
-    ) { s -> if (s?.folder != null) FolderSlides(s, tilt) else TopSpotlightBody(s, tilt) }
+    ) { s ->
+        if (s?.folder != null) FolderSlides(s, tilt)
+        else {
+            // (Not for the first one there, nor coming back from somewhere else.)
+            val from = change.segment.initialState
+            val comesOn = remember { moves && from != null && s != null && from.rom.id != s.rom.id }
+            val entrance = rememberEntrance(comesOn, skip = busy)
+            androidx.compose.runtime.CompositionLocalProvider(LocalEntrance provides entrance.takeIf { moves }) { TopSpotlightBody(s, tilt) }
+        }
+    }
     // Launching: a band of light sweeps across, then the screen fades to black for the game.
     val launching by Frontend.launching.collectAsState()
     // Where you are, outside the fade between games, so it rolls from one number to the next.
-    val quiet = quietLook()
     if (spot != null && launching == null && !quiet) PlaceNumber(spot.position, spot.total)
     if (quiet) {
         // The game's art lit up as it starts.
@@ -1760,7 +1774,7 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
                 TopHintLine(listOf(
                     HintKey(listOf("L1", "R1"), "Apps"), HintKey("SELECT", "Search", "hold to talk"), HintKey("L3", arrange.label),
                     HintKey("START", "Settings"), HintKey("Y", "Avatar"), HintKey("X", "Options"), HintKey("A", if (spot.folder != null) "Open" else "Play"),
-                ))
+                ), Modifier.topHints())
             }
         }
     }
@@ -1812,7 +1826,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
     // (Game art: its disc or cartridge is simply there, coming in with the rest as you move to it.)
     val r = if (!detailed) 0f else if (quiet) 1f else rest.value
     var whole by remember { mutableStateOf(true) }
-    Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF0C0B0E))) {
+    val turning = LocalTurn.current != null
+    Box(Modifier.fillMaxSize().background(if (turning) Color.Transparent else if (quiet) Color.Black else Color(0xFF0C0B0E))) {
         if (spot == null) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("WalkThor", color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.ExtraLight, fontSize = 52.sp, letterSpacing = (-1).sp)
@@ -1824,6 +1839,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             return@Box
         }
         val picture = spot.hero ?: spot.cover
+        Box(Modifier.fillMaxSize().topArt()) {
         if (picture != null && quiet) ArtLayer(picture, top = true, tilt.takeIf { moving }, onWhole = { whole = it }) { 0.5f }
         else if (picture != null) {
             AsyncImage(
@@ -1835,10 +1851,9 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         } else {
             PlaceholderArt(spot.rom.title, Modifier.fillMaxSize().graphicsLayer { heroMotion(this, clock.floatValue, drift, tilt); if (quiet) alpha = 0.5f }, showTitle = false, big = true)
         }
-        val logo = spot.logo
         // The picture on the left, falling away to black on the right, where the game is written.
         Box(
-            Modifier.fillMaxSize().background(
+            Modifier.fillMaxSize().topShade().background(
                 // (Game art: all the way to black, before the words begin.)
                 // (Running on down to the bottom screen, it stays a little lighter across the middle.)
                 if (quiet && whole && picture != null) Brush.horizontalGradient(0.36f to Color.Transparent, 0.53f to Color.Black.copy(alpha = 0.66f), 0.68f to Color.Black.copy(alpha = 0.94f))
@@ -1847,6 +1862,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
             ),
         )
         Box(Modifier.fillMaxSize().background(if (quiet && whole && picture != null) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.4f to Color.Transparent) else if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
+        }
+        val logo = spot.logo
         // The game's logo, in the middle of its picture (giving way to its disc or cartridge).
         // (Not with Game art: there it's the game's title, on the right.)
         if (logo != null && !quiet) {
@@ -2324,7 +2341,7 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
         // Its reflection in the glossy floor: upside down just under it, fading out.
         if (dropping == null) MediaPiece(
             media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.look,
-            place
+            place.topReflection()
                 .graphicsLayer {
                     alpha = a * 0.28f
                     translationX = (1f - a) * -40.dp.toPx()
@@ -2342,7 +2359,7 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
         )
         MediaPiece(
             media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.look,
-            place.graphicsLayer {
+            place.topPiece(app = false, rolls = media == Media.DISC).graphicsLayer {
                 val s = (dropping ?: 0f) * DROP_MS / 1000f
                 val lift = dropRamp(s, 0f, DROP_SLIDE)
                 val fall = dropRamp(s, DROP_SLIDE, DROP_OFF_TOP)
@@ -2459,7 +2476,7 @@ private fun FolderSlides(spot: Spotlight, tilt: Tilt) {
         while (true) { kotlinx.coroutines.delay(4_200); at = (at + 1) % slides.size }
     }
     val now = slides.getOrNull(at.coerceIn(0, (slides.size - 1).coerceAtLeast(0)))
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(if (LocalTurn.current != null) Color.Transparent else Color.Black)) {
         if (now == null) TopSpotlightBody(spot, tilt)
         else androidx.compose.animation.Crossfade(
             now, animationSpec = androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "slides",
@@ -2471,7 +2488,7 @@ private fun FolderSlides(spot: Spotlight, tilt: Tilt) {
             fill.snapTo(0f)
             if (slides.size > 1 && awake && motionOn) fill.animateTo(1f, androidx.compose.animation.core.tween(4_200, easing = androidx.compose.animation.core.LinearEasing))
         }
-        Column(Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 30.dp).width(300.dp)) {
+        Column(Modifier.align(Alignment.TopStart).topArt().padding(start = 55.dp, top = 30.dp).width(300.dp)) {
             Text("FOLDER", style = SystemNameStyle.copy(color = color, fontSize = 11.sp))
             Text(
                 f.name, color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 32.sp,

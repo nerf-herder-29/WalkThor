@@ -1089,12 +1089,17 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
         fun glideTo(target: Float, velocity: Float = 0f) {
             com.nerfherder.walkthor.ui.CloudSwap.busy = true
             com.nerfherder.walkthor.ui.CloudSwap.moving.value = true
+            // (The top screen sets off with it.)
+            com.nerfherder.walkthor.ui.AppsTop.heading.value = target >= 0.5f
             swapScope.launch {
+                var there = false
                 try {
                     world.animateTo(target, androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing), velocity)
                     mainTab = if (target >= 0.5f) com.nerfherder.walkthor.ui.MainTab.Apps else com.nerfherder.walkthor.ui.MainTab.Games
                     lastHome = mainTab
+                    there = true
                 } finally {
+                    if (!there) com.nerfherder.walkthor.ui.AppsTop.heading.value = null
                     com.nerfherder.walkthor.ui.CloudSwap.busy = false
                     com.nerfherder.walkthor.ui.CloudSwap.moving.value = false
                 }
@@ -1270,9 +1275,11 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         DisposableEffect(activeIsland) {
                             if (activeIsland != com.nerfherder.walkthor.ui.MainTab.Apps) return@DisposableEffect onDispose { }
                             com.nerfherder.walkthor.ui.AppsTop.active.value = true
+                            com.nerfherder.walkthor.ui.AppsTop.heading.value = null
                             appsActivity?.let { com.nerfherder.walkthor.ui.Frontend.showTop(it, moveDown = false) }
                             onDispose {
                                 com.nerfherder.walkthor.ui.AppsTop.active.value = false
+                                com.nerfherder.walkthor.ui.AppsTop.heading.value = null
                                 com.nerfherder.walkthor.ui.Frontend.hideTopSoon()
                             }
                         }

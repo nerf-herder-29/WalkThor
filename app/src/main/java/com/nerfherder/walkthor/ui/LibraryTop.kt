@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -182,6 +183,8 @@ private fun TopHint(key: String, label: String) {
 object AppsTop {
     /** Whether the Apps screen is up (from your games, with no game running). */
     val active = MutableStateFlow(false)
+    /** Moving between games and apps: which it's going to (true for apps), until it's there. */
+    val heading = MutableStateFlow<Boolean?>(null)
     val current = MutableStateFlow<InstalledApp?>(null)
     /** Where it is in your apps (1 up; 0: unknown), for the big number at the bottom left. */
     val position = MutableStateFlow(0)
@@ -218,24 +221,32 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             else -> 0.3f + 0.7f * p.coerceIn(0f, 1f)
         }
     }
+    val moves = quiet && topMoves()
+    val turning = LocalTurn.current != null
     Box(
-        Modifier.fillMaxSize().background(Color.Black),
+        Modifier.fillMaxSize().background(if (turning) Color.Transparent else Color.Black),
     ) {
         // Moving to another app: as between games, the new one fades in over the old (which stays
-        // until it's covered), so the screen never dips to black between them.
-        androidx.compose.animation.AnimatedContent(
-            targetState = app,
+        // until it's covered), so the screen never dips to black between them. (With Game art's
+        // look its name comes on first, then its icon from behind it: see Entrance.)
+        val change = androidx.compose.animation.core.updateTransition(app, label = "app")
+        change.AnimatedContent(
             contentKey = { it?.packageName },
             transitionSpec = {
+                // (The first one there is simply there.)
+                val ms = if (initialState == null) 1 else nextFade(moves && targetState != null)
                 (
                     androidx.compose.animation.fadeIn(
-                        androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                    ) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(1, delayMillis = 380))
+                        androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    ) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(1, delayMillis = ms))
                 ).apply { targetContentZIndex = 1f }
             },
             modifier = Modifier.fillMaxSize(),
-            label = "app",
         ) { app ->
+        val from = change.segment.initialState
+        val comesOn = remember { moves && from != null && app != null && from.packageName != app.packageName }
+        val entrance = rememberEntrance(comesOn, skip = drop != null)
+        androidx.compose.runtime.CompositionLocalProvider(LocalEntrance provides entrance.takeIf { moves }) {
         // What's known about it: its kind, version, last update and size.
         val facts = remember(app?.packageName) {
             app ?: return@remember null
@@ -257,19 +268,23 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             }
             AppFacts(kind, version, updated, size)
         }
-        Box(Modifier.fillMaxSize().background(if (quiet) Color.Black else Color(0xFF08080A))) {
+        Box(Modifier.fillMaxSize().background(if (turning) Color.Transparent else if (quiet) Color.Black else Color(0xFF08080A))) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
             if (app != null) {
                 val icon = app.icon
                 val tint = remember(app.packageName) { iconTint(icon) }
                 // On the left, a field in the icon's own colour (as a game's art), falling away to
                 // black on the right where the app is written.
+                Box(Modifier.fillMaxSize().topArt()) {
+                // (Coming on, its colour has the whole screen, then draws back behind the icon.)
+                if (comesOn) Box(Modifier.fillMaxSize().topShade(gone = true).background(Brush.radialGradient(0f to tint.copy(alpha = 0.42f), 1f to Color.Transparent, radius = with(androidx.compose.ui.platform.LocalDensity.current) { 620.dp.toPx() })))
                 Box(
-                    Modifier.fillMaxHeight().fillMaxWidth(0.66f).background(
+                    Modifier.fillMaxHeight().topShade().fillMaxWidth(0.66f).background(
                         Brush.linearGradient(listOf(tint.copy(alpha = if (quiet) 0.42f else 0.75f), androidx.compose.ui.graphics.lerp(tint, Color.Black, if (quiet) 0.86f else 0.72f), if (quiet) Color.Black else Color(0xFF08080A)), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset.Infinite),
                     ),
                 )
-                Box(Modifier.fillMaxSize().background(if (quiet) Brush.horizontalGradient(0.24f to Color.Transparent, 0.56f to Color.Black) else Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xEB08080A), 0.72f to Color(0xFF08080A))))
+                Box(Modifier.fillMaxSize().topShade().background(if (quiet) Brush.horizontalGradient(0.24f to Color.Transparent, 0.56f to Color.Black) else Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xEB08080A), 0.72f to Color(0xFF08080A))))
+                }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).
                 Box(Modifier.fillMaxHeight().fillMaxWidth(0.54f), contentAlignment = Alignment.Center) {
@@ -281,6 +296,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                                 .onGloballyPositioned { at ->
                                     displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, at.boundsInWindow(), round = false) }
                                 }
+                                .topPiece(app = true)
                                 .graphicsLayer {
                                     val d = drop?.takeIf { it.pkg == app.packageName } ?: return@graphicsLayer
                                     val p = dropAnim.value
@@ -307,7 +323,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         ) { AppPicture(app) }
                         // Its reflection: upside down just under it, fading out (gone while it's away).
                         Box(
-                            Modifier.padding(top = 10.dp).size(170.dp, 60.dp).clipToBounds()
+                            Modifier.padding(top = 10.dp).topReflection().size(170.dp, 60.dp).clipToBounds()
                                 .graphicsLayer { alpha = 0.16f * ghost(app.packageName); scaleY = -1f }
                                 .drawWithContent {
                                     drawContent()
@@ -364,6 +380,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             }
         }
         }
+        }
         // Outside the fade between apps, so it rolls from one number to the next.
         if (app != null && !quiet) PlaceNumber(appPosition, count, Modifier.graphicsLayer { alpha = ghost(app.packageName) })
         // Your avatar beside the clock (glancing as you move through your apps).
@@ -379,7 +396,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             TopHintLine(listOf(
                 HintKey(listOf("L1", "R1"), "Games"), HintKey("SELECT", "Hold to talk"), HintKey("START", "Settings"),
                 HintKey("Y", "Avatar"), HintKey("X", "Options"), HintKey("A", "Open"),
-            ), Modifier.graphicsLayer { alpha = ghost(app.packageName) })
+            ), Modifier.topHints().graphicsLayer { alpha = ghost(app.packageName) })
         }
         if (app != null && !quiet) Row(
             Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp).graphicsLayer { alpha = ghost(app.packageName) },

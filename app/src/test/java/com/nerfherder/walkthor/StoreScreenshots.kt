@@ -2264,6 +2264,69 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.Frontend.launching.value = null
     }
 
+    /** Steps the clock by [ms] while something's moving, letting pictures load. */
+    private fun step(ms: Int) {
+        repeat(ms / 20) {
+            compose.mainClock.advanceTimeBy(20)
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(8)
+        }
+    }
+
+    /** Going from one game to the next, and one app to the next: partway through, and landed. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun topComesOn() {
+        val a = artSpot().copy(rom = frontendRoms()[1]); val b = artSpot().copy(logo = fakeLogo("logo"))
+        seedSessions(b.rom.id)
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, true)
+        listOfNotNull(b.hero, b.cover, b.logo).forEach { preload(it) }
+        val spot = androidx.compose.runtime.mutableStateOf(a)
+        content { com.nerfherder.walkthor.ui.TopSpotlight(spot.value) }
+        settle(); settle()
+        compose.mainClock.autoAdvance = false
+        spot.value = b
+        for ((i, ms) in listOf(200, 200, 140, 160, 260, 900).withIndex()) { step(ms); shot("check-enter-${i + 1}") }
+        compose.mainClock.autoAdvance = true
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun topAppComesOn() {
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, true)
+        val apps = fakeApps()
+        val now = androidx.compose.runtime.mutableStateOf(apps[1])
+        content { com.nerfherder.walkthor.ui.AppsExplainer(now.value, 24) }
+        settle(); settle()
+        compose.mainClock.autoAdvance = false
+        now.value = apps[0]
+        for ((i, ms) in listOf(200, 340, 160, 1200).withIndex()) { step(ms); shot("check-enter-app-${i + 1}") }
+        compose.mainClock.autoAdvance = true
+    }
+
+    /** Games turning over into apps, and back. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun topTurnsOver() {
+        val b = artSpot().copy(logo = fakeLogo("logo"))
+        seedSessions(b.rom.id)
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, true)
+        listOfNotNull(b.hero, b.cover, b.logo).forEach { preload(it) }
+        val mode = androidx.compose.runtime.mutableStateOf("games")
+        val one = fakeApps().first()
+        content {
+            com.nerfherder.walkthor.ui.TopPages(mode.value) { m ->
+                if (m == "apps") com.nerfherder.walkthor.ui.AppsExplainer(one, 24) else com.nerfherder.walkthor.ui.TopSpotlight(b)
+            }
+        }
+        settle(); settle()
+        compose.mainClock.autoAdvance = false
+        mode.value = "apps"
+        for ((i, ms) in listOf(240, 200, 160, 1000).withIndex()) { step(ms); shot("check-turn-${i + 1}") }
+        mode.value = "games"
+        for ((i, ms) in listOf(300, 300, 1000).withIndex()) { step(ms); shot("check-turn-back-${i + 1}") }
+        compose.mainClock.autoAdvance = true
+    }
+
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun quietTopLogo() = topShot("check-quiet-logo", artSpot().copy(logo = fakeLogo("logo")))
