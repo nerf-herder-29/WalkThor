@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -74,16 +73,13 @@ internal class Entrance(run: Boolean) {
 
 internal val LocalEntrance = compositionLocalOf<Entrance?> { null }
 
-/** Whether the top screen moves at all: its own setting, and Android's "Remove animations". */
+/** Whether games and apps come on and turn over: always, unless Android's "Remove animations" is on. */
 @Composable
 internal fun topMoves(): Boolean {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { Frontend.loadTopMotion(context) }
-    val on by Frontend.topMotion.collectAsState()
-    val system = remember {
+    return remember {
         android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
-    return on && system
 }
 
 /** This page's entrance, if [run] when it first shows. Starting what's on it, or [skip], ends it at once. */
@@ -115,6 +111,8 @@ internal class Turn(val arriving: Boolean, val forward: Boolean, val p: () -> Fl
 
 internal val LocalTurn = compositionLocalOf<Turn?> { null }
 internal const val TURN_MS = 900
+/** How far off a turning piece is seen from (about 1,100 dp, whatever the screen): nearer, it bulges. */
+private const val FAR = 15.3f
 
 /** Where the games' piece and the apps' icon stand, so one can turn into the other in the same spot. */
 private object TurnSpots {
@@ -144,7 +142,7 @@ internal fun Modifier.topPiece(app: Boolean, rolls: Boolean = false): Modifier {
             val way = if (turn.forward) 1f else -1f
             rotationY = way * (if (turn.arriving) a - 180f else a)
             alpha = if ((a >= 90f) == turn.arriving) 1f else 0f
-            cameraDistance = 7f
+            cameraDistance = FAR * density
             val big = 1f + 0.1f * kotlin.math.sin(Math.PI.toFloat() * (a / 180f).coerceIn(0f, 1f))
             scaleX = big; scaleY = big
             // Each moves on to where the other stands.
@@ -177,7 +175,7 @@ internal fun Modifier.topReflection(): Modifier {
 
 private fun GraphicsLayerScope.tip(turn: Turn, i: Int) {
     val p = turn.p()
-    cameraDistance = 7f
+    cameraDistance = FAR * density
     if (turn.arriving) {
         val f = landing(part(p, 0.48f + i * 0.05f, 0.80f + i * 0.045f))
         rotationX = -70f * (1f - f); translationY = 16.dp.toPx() * (1f - f); alpha = f
