@@ -225,7 +225,7 @@ internal fun AtRestClock(picture: Any?) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val size = with(androidx.compose.ui.platform.LocalDensity.current) { 296.dp.toSp() }
     val written = remember(digits, size, AppFont.family) {
-        measurer.measure(digits, androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontWeight = FontWeight.ExtraBold, fontSize = size, letterSpacing = (-0.045).em), softWrap = false, maxLines = 1)
+        measurer.measure(digits, androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontWeight = FontWeight.ExtraBold, fontSize = size, letterSpacing = (-0.015).em), softWrap = false, maxLines = 1)
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         MapLines(top = true, MapSilver, Modifier.graphicsLayer { translationX = dx.dp.toPx(); translationY = dy.dp.toPx(); scaleX = 1.05f; scaleY = 1.06f }, strength = 0.42f, words = false)
