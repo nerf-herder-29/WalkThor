@@ -238,9 +238,12 @@ fun GameMenuPage(
         }
         // What the buttons do, small, along the bottom right.
         val xOn = items.getOrNull(focusedAt)?.takeIf { it.onX != null }
-        QuietHints(
+        // (With Game art's look, on the top screen.)
+        if (quiet) TopHintsWhile(listOfNotNull(
+            HintKey("B", if (list.isEmpty()) "Close" else "Back"), xOn?.let { HintKey("X", it.xLabel ?: "Usual one") }, HintKey("A", "Choose"),
+        )) else QuietHints(
             Modifier.align(Alignment.BottomEnd).padding(end = 30.dp, bottom = 14.dp),
-            a = if (xOn != null || quiet) "Choose" else null, x = xOn?.let { it.xLabel ?: "Usual one" }, b = if (list.isEmpty()) "Close" else "Back",
+            a = if (xOn != null) "Choose" else null, x = xOn?.let { it.xLabel ?: "Usual one" }, b = if (list.isEmpty()) "Close" else "Back",
         )
     }
 }

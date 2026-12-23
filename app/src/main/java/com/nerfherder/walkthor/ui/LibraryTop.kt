@@ -375,9 +375,14 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (meShown) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (meShown) TOP_CLOCK else 40.dp))
         // Each screen's brightness, top right, as on the games screen.
         if (!quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
-        val rested = rememberRested(app?.packageName)
-        if (app != null) Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = if (quiet) 34.dp else 46.dp).graphicsLayer { alpha = ghost(app.packageName) * (if (quiet) rested.value else 1f) },
+        if (app != null && quiet) androidx.compose.runtime.CompositionLocalProvider(LocalAccent provides readable(iconTint(app.icon))) {
+            TopHintLine(listOf(
+                HintKey(listOf("R1", "L1"), "Games"), HintKey("SELECT", "Hold to talk"), HintKey("START", "Settings"),
+                HintKey("Y", "Avatar"), HintKey("X", "Options"), HintKey("A", "Open"),
+            ), Modifier.graphicsLayer { alpha = ghost(app.packageName) })
+        }
+        if (app != null && !quiet) Row(
+            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp).graphicsLayer { alpha = ghost(app.packageName) },
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { Hint("A", "Open"); Hint("X", "Options") }

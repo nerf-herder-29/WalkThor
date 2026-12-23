@@ -111,12 +111,9 @@ fun QuietLine(
     onArrange: (() -> Unit)? = null,
     /** Say it (holding Select): on the games screen. */
     onSayIt: (() -> Unit)? = null,
-    /** What you're on: with Game art's quiet look, the hints fade in once this has stayed the same a moment. */
-    restKey: Any? = null,
 ) {
     val quiet = quietLook()
-    val rested = rememberRested(restKey)
-    val hints = Modifier.graphicsLayer { alpha = if (quiet) rested.value else 1f }
+    // (With Game art's look, what the buttons do is on the top screen: see TopHints.)
     val placeSize = if (quiet) 15.sp else 12.sp
     /** What you can do, with the button that does it in front (tap it too). */
     @Composable
@@ -136,8 +133,8 @@ fun QuietLine(
         ) {
             Text("Games", color = Color.White.copy(alpha = if (onApps) 0.3f else 0.85f), fontSize = placeSize, fontWeight = if (onApps) FontWeight.Light else if (quiet) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false)
             Text("Apps", color = Color.White.copy(alpha = if (onApps) 0.85f else 0.3f), fontSize = placeSize, fontWeight = if (onApps) (if (quiet) FontWeight.SemiBold else FontWeight.Normal) else FontWeight.Light, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp))
-            PressGlyph("L1", modifier = hints.padding(start = 8.dp))
-            PressGlyph("R1", modifier = hints.padding(start = 4.dp))
+            if (!quiet) PressGlyph("L1", modifier = Modifier.padding(start = 8.dp))
+            if (!quiet) PressGlyph("R1", modifier = Modifier.padding(start = 4.dp))
         }
         // Search (Select; held, Say it), how they're arranged (L3) and Settings (Start),
         // each with its button in front. They take the room that's left: if it's short, the least
@@ -158,10 +155,10 @@ fun QuietLine(
             if (arrange != null && onArrange != null) add(2 to { Link(arrange, "L3", onClick = onArrange) })
             add(0 to { Link("Settings", "START", onClick = onSettings) })
         }
-        FitRow(
+        if (quiet) Box(Modifier.weight(1f)) else FitRow(
             count = links.size,
             keep = links.indices.sortedBy { links[it].first },
-            modifier = Modifier.weight(1f).then(hints).padding(start = 8.dp),
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
         ) { links.forEach { it.second() } }
         // Then the time, the battery and your avatar: always in their place.
         val (time, battery) = rememberClock()
@@ -178,8 +175,8 @@ fun QuietLine(
                 interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null,
             ) { com.nerfherder.walkthor.data.Avatars.editing.value = true },
         ) {
-            LiveAvatar(me, 28.dp, ring = true)
-            Box(Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp)) { RoundGlyph("Y") }
+            LiveAvatar(me, if (quiet) 32.dp else 28.dp, ring = true)
+            if (!quiet) Box(Modifier.align(Alignment.BottomEnd).offset(x = 3.dp, y = 3.dp)) { RoundGlyph("Y") }
         }
     }
 }
@@ -263,7 +260,8 @@ private fun SettingsRailBody(selected: MainTab, onSelect: (MainTab) -> Unit, onC
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                KeyChip("B"); Text("Back to games", color = Quiet, fontSize = 10.sp)
+                if (quiet) Text("‹  Back to games", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp, fontWeight = FontWeight.Light)
+                else { KeyChip("B"); Text("Back to games", color = Quiet, fontSize = 10.sp) }
             }
         }
         if (!quiet) Box(Modifier.width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = 0.05f)))

@@ -2,7 +2,6 @@ package com.nerfherder.walkthor.ui
 
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,8 +34,8 @@ import com.nerfherder.walkthor.data.GamePlays
 
 /**
  * The look that goes with "Behind your games: Game art": the game's art very dim behind both
- * screens, its colour for the highlights, and little else. The button hints come in once you've
- * stopped on something for a moment.
+ * screens, its colour for the highlights, and little else. What the buttons do is one line along the
+ * bottom of the top screen (see TopHints).
  */
 @Composable
 internal fun quietLook(): Boolean {
@@ -45,14 +43,6 @@ internal fun quietLook(): Boolean {
     LaunchedEffect(Unit) { Backdrop.load(context) }
     val mode by Backdrop.mode.collectAsState()
     return mode == Backdrop.GAME && !LocalLit.current
-}
-
-/** 0 while you're moving, fading to 1 once you've been on the same thing ([key]) for a couple of seconds. */
-@Composable
-internal fun rememberRested(key: Any?): State<Float> {
-    var rested by remember(key) { mutableStateOf(false) }
-    LaunchedEffect(key) { kotlinx.coroutines.delay(2_200); rested = true }
-    return animateFloatAsState(if (rested) 1f else 0f, tween(if (rested) 500 else 160), label = "rested")
 }
 
 /** The colours worked out from pictures so far (by address), so going back to a game is instant. */

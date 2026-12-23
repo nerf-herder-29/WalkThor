@@ -451,14 +451,7 @@ fun SettingsExplainer(section: String, info: SettingInfo?, titles: List<String>)
                 SettingsTopArt()
                 Box(Modifier.fillMaxHeight().fillMaxWidth(0.52f).padding(top = 60.dp), contentAlignment = Alignment.Center) { SettingPreview(entry, info) }
                 SettingsWords(section, info, titles)
-                val rested by rememberRested(info?.title)
-                Row(
-                    Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 34.dp).graphicsLayer { alpha = rested },
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                ) {
-                    KeyHint("A", "Change")
-                    KeyHint("B", "Back")
-                }
+                TopHintLine(listOf(HintKey("B", "Back"), HintKey("A", "Change")))
             }
         }
         return

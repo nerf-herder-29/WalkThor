@@ -1360,8 +1360,9 @@ fun FrontendScreen(
                             Spacer(Modifier.width(10.dp))
                             Text(inFolder.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Spacer(Modifier.weight(1f))
+                            // (With Game art, the top screen says so.)
                             Text(
-                                "B closes", color = Color(0xFF8A847A), fontSize = 13.sp,
+                                if (quietLook()) "Close" else "B closes", color = Color(0xFF8A847A), fontSize = 13.sp,
                                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable { closeFolder() }.padding(horizontal = 10.dp, vertical = 6.dp),
                             )
                         }
@@ -1373,7 +1374,6 @@ fun FrontendScreen(
                             onSayIt = { startVoice() },
                             arrange = arrange.label,
                             onArrange = { nextArrange() },
-                            restKey = selected,
                             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                         )
                         // The floor line: the one you're on, along the bottom (every layout).
@@ -1455,6 +1455,13 @@ fun FrontendScreen(
         }
     }
 
+    // What the buttons do here, for the top screen, when it isn't the usual.
+    if (active) TopHintsWhile(when {
+        voiceOpen -> listOf(HintKey("B", "Close"))
+        searching -> listOf(HintKey("B", "Close"), HintKey("A", "Choose"))
+        inFolder != null -> listOf(HintKey("B", "Close folder"), HintKey("Y", "Avatar"), HintKey("X", "Options"), HintKey("A", "Play"))
+        else -> null
+    })
     // The game's own page: what you can do with it (fading in and out, not popping).
     var menuShown by remember { mutableStateOf<Rom?>(null) }
     if (menuFor != null) menuShown = menuFor
@@ -1744,6 +1751,18 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
     if (quiet) {
         // The game's art lit up as it starts.
         LightsUp(spot?.let { it.hero ?: it.cover }, top = true)
+        // What the buttons do, along the bottom (not while a game's on its way in, or down to the other screen).
+        val dropping by Frontend.dropping.collectAsState()
+        if (spot != null && launching == null && dropping == null) {
+            val arrange by Frontend.arrange.collectAsState()
+            val color = rememberArtColor(spot.hero ?: spot.cover, spot.folder?.let { Color(it.color) } ?: SystemColors.color(spot.rom.look))
+            androidx.compose.runtime.CompositionLocalProvider(LocalAccent provides color) {
+                TopHintLine(listOf(
+                    HintKey(listOf("L1", "R1"), "Apps"), HintKey("SELECT", "Search", "hold to talk"), HintKey("L3", arrange.label),
+                    HintKey("START", "Settings"), HintKey("Y", "Avatar"), HintKey("X", "Options"), HintKey("A", if (spot.folder != null) "Open" else "Play"),
+                ))
+            }
+        }
     }
     // Your avatar beside the clock (outside the fade between games, so it can glance as you move,
     // and smiles as a game starts).
@@ -1846,20 +1865,18 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         // Each screen's brightness, top right (as the time and battery are top left).
         if (!inFolder && !quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (r > 0f) RestedDetails(spot, media, r, dim = !quiet) { clock.floatValue }
-        val hints = if (quiet) {
+        if (quiet) {
             val color = rememberArtColor(picture, SystemColors.color(spot.rom.look))
             val changed by GamePlays.changed.collectAsState()
             val last = remember(spot.rom.id, changed) { GamePlays.sessions(context, spot.rom.id).lastOrNull() }
             QuietColumn(spot.system, spot.rom.title, spot.rom.id, spot.description, playedLine(spot.playTime, last), color, logo = spot.logo)
-            // What the buttons do, once you've stopped here a moment.
-            rememberRested(spot.rom.id)
         } else {
             ColumnRule()
             GameColumn(spot, r, Modifier.align(Alignment.TopEnd))
-            null
         }
-        Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = if (quiet) 34.dp else 46.dp).graphicsLayer { alpha = hints?.value ?: 1f },
+        // (With Game art, they're on the line along the bottom: see TopHints.)
+        if (!quiet) Row(
+            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

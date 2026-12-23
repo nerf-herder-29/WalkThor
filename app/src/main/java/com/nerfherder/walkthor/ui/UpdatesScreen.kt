@@ -515,7 +515,8 @@ private fun UpdatesTopBody() {
                     }
                 }
             }
-            Text("Tap one on the bottom screen for its release notes and to install it.", color = Color.White.copy(alpha = 0.4f), fontSize = 13.sp, fontWeight = FontWeight.Light)
+            if (!quiet) Text("Tap one on the bottom screen for its release notes and to install it.", color = Color.White.copy(alpha = 0.4f), fontSize = 13.sp, fontWeight = FontWeight.Light)
         }
+        if (quiet) TopHintLine(listOf(HintKey("B", "Back"), HintKey("A", "Release notes")))
     }
 }
