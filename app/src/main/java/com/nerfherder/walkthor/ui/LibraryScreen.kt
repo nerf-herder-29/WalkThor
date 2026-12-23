@@ -528,7 +528,7 @@ private fun SettingsScreen(
                     var fxBrowse by remember { mutableStateOf(com.nerfherder.walkthor.LightFx.isOn(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE)) }
                     SettingSwitch(
                         "System colours as you browse",
-                        if (hasLights) "On the games screen, the lights take the colour of the game’s art (or, with Lit or your own picture behind your games, of its system); a folder’s own colour; on your apps, Android green" else noLights,
+                        if (hasLights) "On the games screen, the lights take the colour of the game’s art; a folder’s own colour; on your apps, Android green" else noLights,
                         checked = fxBrowse && hasLights,
                         divider = false,
                     ) { if (hasLights) { fxBrowse = it; com.nerfherder.walkthor.LightFx.set(context, com.nerfherder.walkthor.LightFx.Effect.BROWSE, it) } }
@@ -997,40 +997,8 @@ private fun SettingsScreen(
                         "Its picture, title and play time, big, while you choose",
                         checked = topOn,
                     ) { com.nerfherder.walkthor.ui.Frontend.setTopOn(context, it); topOn = it }
+                    // How your games are finished (see Finish).
                     run {
-                        LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Backdrop.load(context) }
-                        val backdrop by com.nerfherder.walkthor.ui.Backdrop.mode.collectAsState()
-                        val pickScope = androidx.compose.runtime.rememberCoroutineScope()
-                        val pickPicture = androidx.activity.compose.rememberLauncherForActivityResult(
-                            androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
-                        ) { uri ->
-                            if (uri != null) pickScope.launch {
-                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.ui.Backdrop.setPicture(context, uri) }
-                            }
-                        }
-                        SettingRow(
-                            "Behind your games",
-                            "Game art: the art of the game you’re on, very dim behind both screens, with its colour for the highlights and less on screen. Your picture: one that stays the same, on the bottom screen. Lit: true black, with a halo round the one you’re on in its system’s colour",
-                            value = com.nerfherder.walkthor.ui.Backdrop.LABELS[backdrop],
-                            buttons = {
-                                com.nerfherder.walkthor.ui.Backdrop.LABELS.forEachIndexed { i, label ->
-                                    // (The dots are no longer offered.)
-                                    if (i == com.nerfherder.walkthor.ui.Backdrop.DOTS) return@forEachIndexed
-                                    PillButton(label, quiet = backdrop != i) {
-                                        if (i == com.nerfherder.walkthor.ui.Backdrop.PICTURE && !com.nerfherder.walkthor.ui.Backdrop.hasPicture(context)) {
-                                            runCatching { pickPicture.launch(arrayOf("image/*")) }
-                                        } else com.nerfherder.walkthor.ui.Backdrop.setMode(context, i)
-                                    }
-                                }
-                            },
-                        )
-                        if (backdrop == com.nerfherder.walkthor.ui.Backdrop.PICTURE) SettingLink(
-                            "Your picture",
-                            "Choose a different one from your files",
-                        ) { runCatching { pickPicture.launch(arrayOf("image/*")) } }
-                    }
-                    // How your games are finished, with Game art behind them (see Finish).
-                    if (com.nerfherder.walkthor.ui.quietLook()) {
                         LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Finish.load(context) }
                         val light by com.nerfherder.walkthor.ui.Finish.light.collectAsState()
                         SettingSwitch(

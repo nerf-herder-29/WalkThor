@@ -51,8 +51,8 @@ private fun landing(x: Float) = 1f - (1f - x).let { it * it * it }
 private fun mix(a: Float, b: Float, k: Float) = a + (b - a) * k
 
 /**
- * Landing on a game or an app: its logo (or name) alone, large, in the middle over its art; then
- * its disc, cartridge or icon comes out from behind it to the left as the logo goes to its place
+ * Landing on a game or an app: its logo (or name) alone, large, in the middle over its art, for
+ * as long as you're still moving. Once you've settled on it (see [SETTLE_MS]), its disc, cartridge or icon comes out from behind it to the left as the logo goes to its place
  * on the right; then the words under it, a line at a time. [t] is the seconds since it began.
  */
 internal class Entrance(run: Boolean) {
@@ -68,7 +68,12 @@ internal class Entrance(run: Boolean) {
     fun shade() = soft(part(t.floatValue, 0.22f, 0.78f))
     fun line(i: Int) = landing(part(t.floatValue, 0.70f + i * 0.07f, 1.0f + i * 0.07f))
 
-    companion object { const val END = 1.4f }
+    companion object {
+        const val END = 1.4f
+        /** Where it waits, its logo up and nothing else moving yet, and for how long. */
+        const val HOLD = 0.19f
+        const val SETTLE_MS = 750L
+    }
 }
 
 internal val LocalEntrance = compositionLocalOf<Entrance?> { null }
@@ -90,6 +95,11 @@ internal fun rememberEntrance(run: Boolean, skip: Boolean): Entrance {
         if (skip) { e.t.floatValue = Entrance.END; return@LaunchedEffect }
         if (e.t.floatValue >= Entrance.END) return@LaunchedEffect
         withTimeoutOrNull(350) { snapshotFlow { e.ready }.first { it } }
+        // Its logo comes up, and waits there: moving on to another game in that time starts that one's instead.
+        if (e.t.floatValue < Entrance.HOLD) {
+            animate(e.t.floatValue, Entrance.HOLD, animationSpec = tween(((Entrance.HOLD - e.t.floatValue) * 1000).toInt(), easing = LinearEasing)) { v, _ -> e.t.floatValue = v }
+            kotlinx.coroutines.delay(Entrance.SETTLE_MS)
+        }
         val from = e.t.floatValue
         animate(from, Entrance.END, animationSpec = tween(((Entrance.END - from) * 1000).toInt(), easing = LinearEasing)) { v, _ -> e.t.floatValue = v }
     }

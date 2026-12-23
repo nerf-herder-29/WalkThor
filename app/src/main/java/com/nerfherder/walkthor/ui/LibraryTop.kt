@@ -277,14 +277,16 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 // On the left, a field in the icon's own colour (as a game's art), falling away to
                 // black on the right where the app is written.
                 Box(Modifier.fillMaxSize().topArt()) {
-                // (Coming on, its colour has the whole screen, then draws back behind the icon.)
-                if (comesOn) Box(Modifier.fillMaxSize().topShade(gone = true).background(Brush.radialGradient(0f to tint.copy(alpha = 0.42f), 1f to Color.Transparent, radius = with(androidx.compose.ui.platform.LocalDensity.current) { 620.dp.toPx() })))
-                Box(
-                    Modifier.fillMaxHeight().topShade().fillMaxWidth(0.66f).background(
-                        Brush.linearGradient(listOf(tint.copy(alpha = if (quiet) 0.42f else 0.75f), androidx.compose.ui.graphics.lerp(tint, Color.Black, if (quiet) 0.86f else 0.72f), if (quiet) Color.Black else Color(0xFF08080A)), start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset.Infinite),
-                    ),
-                )
-                Box(Modifier.fillMaxSize().topShade().background(if (quiet) Brush.horizontalGradient(0.24f to Color.Transparent, 0.56f to Color.Black) else Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xEB08080A), 0.72f to Color(0xFF08080A))))
+                // Coming on, its colour glows from the middle; then that gives way to the field behind
+                // the icon. Both are light on black right across the screen, so neither has an edge.
+                val glow = with(androidx.compose.ui.platform.LocalDensity.current) { 620.dp.toPx() }
+                if (comesOn) Box(Modifier.fillMaxSize().topShade(gone = true).background(Brush.radialGradient(0f to tint.copy(alpha = 0.42f), 1f to tint.copy(alpha = 0f), radius = glow)))
+                Box(Modifier.fillMaxSize().topShade().drawBehind {
+                    drawRect(Brush.linearGradient(
+                        0f to tint.copy(alpha = 0.42f), 0.45f to tint.copy(alpha = 0.13f), 0.85f to tint.copy(alpha = 0f),
+                        start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(size.width * 0.62f, size.height * 0.9f),
+                    ))
+                })
                 }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).

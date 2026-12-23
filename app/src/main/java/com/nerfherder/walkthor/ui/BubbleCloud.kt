@@ -200,7 +200,6 @@ fun BubbleCloud(
         )
     }
     LitChosen(spotKey, selected, if (count > 0) ringColor(selected.coerceIn(0, count - 1)) else null)
-    val lit = LocalLit.current
     val finish = LocalFinish.current
     val cascade = LocalCascade.current
     val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
@@ -397,7 +396,6 @@ fun BubbleCloud(
                         // The others drained of most of their colour, so the one you're on stands out.
                         if (!isSel && launching == null && finish == null) QuietLook.drained?.let { renderEffect = it }
                     }
-                    .litShadow(lifted = isSel)
                     .litSpot(spotKey, i)
                     .cascadePiece(cascade, spotKey, i, liftPx)
                     // Its thickness: a darker edge just below, so it reads as a disc, not a sticker.
@@ -424,13 +422,12 @@ fun BubbleCloud(
                         .graphicsLayer { alpha = 1f - swap }
                         // (With a finish, the picture dims inside it.)
                         .quietDim(finish != null && !isSel && launching == null, finish)
-                        .clip(CircleShape)
-                        .litGloss(lit, spotKey, i, round = true),
+                        .clip(CircleShape),
                 ) {
                     item(i)
                     // Depth: a soft light at the top, shade underneath, so it reads as an object
                     // (with Lit, the gloss turns toward the light instead).
-                    if (!lit && finish?.light != true && finish?.polished != true) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    if (finish?.light != true && finish?.polished != true) androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         val r = size.minDimension / 2f
                         drawCircle(
                             androidx.compose.ui.graphics.Brush.radialGradient(

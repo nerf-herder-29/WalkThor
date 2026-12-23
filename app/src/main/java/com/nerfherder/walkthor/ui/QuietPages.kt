@@ -71,21 +71,6 @@ internal fun SettingPreview(section: SettingsSection?, info: SettingInfo?) {
             val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
             LiveAvatar(me, 230.dp, ring = true)
         }
-        "Behind your games" -> {
-            val mode by Backdrop.mode.collectAsState()
-            val from = cameFrom()
-            val picture: Any? = when (mode) {
-                Backdrop.GAME -> from?.hero ?: from?.cover
-                Backdrop.PICTURE -> Backdrop.file(context).takeIf { it.exists() }
-                else -> null
-            }
-            Box(Modifier.size(300.dp, 190.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black), contentAlignment = Alignment.Center) {
-                if (picture != null) AsyncImage(
-                    model = coil.request.ImageRequest.Builder(context).data(picture).build(), contentDescription = null,
-                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
-                ) else Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(accent.copy(alpha = 0.5f), Color.Transparent))))
-            }
-        }
         "Layout" -> {
             val layout by GamesLayout.current.collectAsState()
             LayoutSketch(layout, accent)

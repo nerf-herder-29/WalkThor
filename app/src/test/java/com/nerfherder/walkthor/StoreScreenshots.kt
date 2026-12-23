@@ -1324,8 +1324,7 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                com.nerfherder.walkthor.ui.LitBackdrop()
-                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
+                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
                     com.nerfherder.walkthor.ui.FrontendScreen(
                         roms = roms, books = shelf, coverFile = { null },
                         onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
@@ -1344,121 +1343,6 @@ class StoreScreenshots {
         }
         com.nerfherder.walkthor.data.GameFolders.delete(c, a.id)
         com.nerfherder.walkthor.data.GameFolders.delete(c, b.id)
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
-    }
-
-    @Test
-    fun litBubbles() {
-        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
-        com.nerfherder.walkthor.ui.Lit.clear()
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
-        content {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                com.nerfherder.walkthor.ui.LitBackdrop()
-                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
-                    com.nerfherder.walkthor.ui.FrontendScreen(
-                        roms = frontendRoms(), books = shelf, coverFile = { null },
-                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
-                    )
-                }
-            }
-        }
-        settle()
-        shot("check-lit-bubbles")
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
-    }
-
-    @Test
-    fun litGrid() {
-        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
-        com.nerfherder.walkthor.ui.Lit.clear()
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.GRID)
-        content {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                com.nerfherder.walkthor.ui.LitBackdrop()
-                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
-                    com.nerfherder.walkthor.ui.FrontendScreen(
-                        roms = frontendRoms(), books = shelf, coverFile = { null },
-                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
-                    )
-                }
-            }
-        }
-        settle()
-        shot("check-lit-grid")
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
-    }
-
-    @Test
-    fun litShelf() {
-        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
-        com.nerfherder.walkthor.ui.Lit.clear()
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.SHELF)
-        content {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                com.nerfherder.walkthor.ui.LitBackdrop()
-                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
-                    com.nerfherder.walkthor.ui.FrontendScreen(
-                        roms = frontendRoms(), books = shelf, coverFile = { null },
-                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
-                    )
-                }
-            }
-        }
-        settle()
-        shot("check-lit-shelf")
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
-    }
-
-    @Test
-    fun litWheel() {
-        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
-        com.nerfherder.walkthor.ui.Lit.clear()
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.WHEEL)
-        content {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                com.nerfherder.walkthor.ui.LitBackdrop()
-                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
-                    com.nerfherder.walkthor.ui.FrontendScreen(
-                        roms = frontendRoms(), books = shelf, coverFile = { null },
-                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
-                    )
-                }
-            }
-        }
-        settle()
-        shot("check-lit-wheel")
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
-    }
-
-    @Test
-    fun litList() {
-        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
-        com.nerfherder.walkthor.ui.Lit.clear()
-        com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.LIST)
-        content {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                com.nerfherder.walkthor.ui.LitBackdrop()
-                androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides true, com.nerfherder.walkthor.ui.LocalBackdrop provides true) {
-                    com.nerfherder.walkthor.ui.FrontendScreen(
-                        roms = frontendRoms(), books = shelf, coverFile = { null },
-                        onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
-                    )
-                }
-            }
-        }
-        settle()
-        shot("check-lit-list")
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
         com.nerfherder.walkthor.ui.GamesLayout.set(c, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
     }
@@ -2318,7 +2202,7 @@ class StoreScreenshots {
         }
         finishes("") {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                com.nerfherder.walkthor.ui.BackdropPicture(hero, quiet = true)
+                com.nerfherder.walkthor.ui.BackdropPicture(hero)
                 com.nerfherder.walkthor.ui.FrontendScreen(roms = roms, books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
             }
         }
@@ -2365,7 +2249,7 @@ class StoreScreenshots {
         fun item(l: String, d: String? = null) = com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, l, d) {}
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(spot.hero, quiet = true) }
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(spot.hero) }
                 com.nerfherder.walkthor.ui.FrontendScreen(roms = frontendRoms(), books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
                 com.nerfherder.walkthor.ui.GameMenuPage(
                     title = "The Legend of Ember Hollow: Echoes of the Lantern Keep", systemName = "Nintendo GameCube", systemColor = com.nerfherder.walkthor.ui.SystemColors.color("gc"),
@@ -2431,7 +2315,7 @@ class StoreScreenshots {
         settle(); settle()
         compose.mainClock.autoAdvance = false
         spot.value = b
-        for ((i, ms) in listOf(200, 200, 140, 160, 260, 900).withIndex()) { step(ms); shot("check-enter-${i + 1}") }
+        for ((i, ms) in listOf(200, 540, 340, 140, 160, 1200).withIndex()) { step(ms); shot("check-enter-${i + 1}") }
         compose.mainClock.autoAdvance = true
     }
 
@@ -2445,7 +2329,7 @@ class StoreScreenshots {
         settle(); settle()
         compose.mainClock.autoAdvance = false
         now.value = apps[0]
-        for ((i, ms) in listOf(200, 340, 160, 1200).withIndex()) { step(ms); shot("check-enter-app-${i + 1}") }
+        for ((i, ms) in listOf(200, 800, 100, 100, 100, 1300).withIndex()) { step(ms); shot("check-enter-app-${i + 1}") }
         compose.mainClock.autoAdvance = true
     }
 
@@ -2598,7 +2482,7 @@ class StoreScreenshots {
         val hero = fakeArt("hero", 960, 540)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                com.nerfherder.walkthor.ui.BackdropPicture(hero, quiet = true)
+                com.nerfherder.walkthor.ui.BackdropPicture(hero)
                 com.nerfherder.walkthor.ui.FrontendScreen(
                     roms = frontendRoms(), books = shelf, coverFile = { null },
                     onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
@@ -2608,20 +2492,6 @@ class StoreScreenshots {
         settle(); settle()
         shot("check-quiet-bottom")
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
-    }
-
-    /** The look before Game art's, for anyone on Lit. */
-    @Test
-    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
-    fun litTop() {
-        seedSessions(frontendRoms()[0].id)
-        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
-        com.nerfherder.walkthor.ui.Backdrop.setMode(app, com.nerfherder.walkthor.ui.Backdrop.LIT)
-        val spot = artSpot(); preload(spot.hero!!); preload(spot.cover!!)
-        content { com.nerfherder.walkthor.ui.TopSpotlight(spot) }
-        settle(); settle()
-        shot("check-lit-top")
-        com.nerfherder.walkthor.ui.Backdrop.setMode(app, com.nerfherder.walkthor.ui.Backdrop.GAME)
     }
 
     @Test

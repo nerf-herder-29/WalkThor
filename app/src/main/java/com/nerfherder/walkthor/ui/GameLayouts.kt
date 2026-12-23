@@ -225,7 +225,7 @@ internal fun SystemFrame(
     val look = LocalFinish.current
     val finish = look?.takeIf { spot != null }
     Box(
-        modifier.litShadow(lifted).drawWithContent {
+        modifier.drawWithContent {
             if (finish != null) { if (finish.light) finishShadow(size.width, size.height); finishUnder(finish, false, corner.toPx(), lifted) }
             else {
             // Its thickness: a darker edge showing just below, like a tile seen from a little above.
@@ -322,16 +322,14 @@ fun GameLayout(
     fun ramp(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
     val fadeOut = launching?.let { ramp(it, 0f, 0.176f) } ?: 0f
     LitChosen(spotKey, selected, if (count > 0) facts.color(selected.coerceIn(0, count - 1)) else null)
-    val lit = LocalLit.current
     val finish = LocalFinish.current
     fun away(i: Int) = i != selected && launching == null
     val cascade = LocalCascade.current
     val liftPx = with(androidx.compose.ui.platform.LocalDensity.current) { 70.dp.toPx() }
-    fun Modifier.tap(i: Int, light: Boolean = true, gloss: Boolean = light, round: Boolean = false) = (if (light) litSpot(spotKey, i) else this)
+    fun Modifier.tap(i: Int, light: Boolean = true) = (if (light) litSpot(spotKey, i) else this)
         // (With a finish, the picture dims inside it: see SystemFrame.)
         .quietDim(away(i) && finish == null)
         .cascadePiece(cascade, spotKey, i, liftPx)
-        .litGloss(lit && gloss, spotKey, i, round)
         .combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
         onLongClick = { onLongPress(i) },
@@ -443,12 +441,10 @@ fun GameLayout(
                             val isSel = i == selected
                             Row(
                                 Modifier.fillMaxWidth().height(62.dp)
-                                    .then(if (isSel) Modifier.litShadow(lifted = true) else Modifier)
                                     .clip(RoundedCornerShape(14.dp))
-                                    // With Lit, a band of light falls across the row instead.
-                                    .background(if (isSel && !lit) Color(0xFF1C1A20).copy(alpha = if (finish != null) 0.72f else 1f) else Color.Transparent)
+                                    .background(if (isSel) Color(0xFF1C1A20).copy(alpha = if (finish != null) 0.72f else 1f) else Color.Transparent)
                                     .then(if (isSel) Modifier.finishRow(finish, "$spotKey#$i", 14.dp) else Modifier)
-                                    .tap(i, gloss = false).padding(horizontal = 14.dp),
+                                    .tap(i).padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp).stackBehind(facts.stack(i), facts.color(i), 9.dp, StackKind.SIDE), stroke = 2.dp, lifted = false, spot = "$spotKey#$i", dim = away(i)) { item(i) }
@@ -539,7 +535,7 @@ fun GameLayout(
                             Modifier.offset(x - big / 2f, y - big / 2f).size(big)
                                 .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
                                 // (Inside its tap, so the stack's back layers lift and fade with it between games and apps.)
-                                .tap(i, light = false, gloss = true, round = true)
+                                .tap(i, light = false)
                                 .stackBehind(facts.stack(i), facts.color(i), 0.dp, StackKind.ROUND),
                             lifted = i == selected, labelSize = 7.5.dp, spot = "$spotKey#$i", dim = away(i),
                         ) { item(i) }

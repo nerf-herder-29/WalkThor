@@ -1395,8 +1395,6 @@ fun FrontendScreen(
                                 )
                             }
                         }
-                        // Lit: the rest sit in gentle shadow around the one you're on.
-                        if (LocalLit.current) LitShade()
                         // The ring round the one you're on, gliding from game to game.
                         SelectionRing(
                             "games", layout,

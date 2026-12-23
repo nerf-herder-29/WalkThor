@@ -652,7 +652,6 @@ fun AppsScreen(
                 )
                 }
                 }
-                if (LocalLit.current) LitShade()
                 SelectionRing("apps", layout, ring = frontAccent(), visible = whereFor == null && !CloudSwap.moving.value)
                 // Everything else, in one quiet line along the top (not while moving between islands).
                 if (onSwitch != null && onSettings != null && !CloudSwap.moving.value && !voiceOpen) QuietLine(

@@ -1228,31 +1228,23 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
                         onDispose { com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false }
                     }
-                    // Behind the bubbles: the chosen game's art, your picture, or the Lit glow.
-                    LaunchedEffect(Unit) { com.nerfherder.walkthor.ui.Backdrop.load(context) }
-                    val backdropMode by com.nerfherder.walkthor.ui.Backdrop.mode.collectAsState()
-                    val backdropVersion by com.nerfherder.walkthor.ui.Backdrop.version.collectAsState()
+                    // Behind the bubbles: the chosen game's art.
+                    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.ui.Backdrop.forgetOld(context) } }
                     val spotForBackdrop by com.nerfherder.walkthor.ui.Frontend.spotlight.collectAsState()
                     val folderSlide by com.nerfherder.walkthor.ui.Frontend.folderSlide.collectAsState()
-                    val backdrop: Any? = when (backdropMode) {
-                        com.nerfherder.walkthor.ui.Backdrop.GAME -> if (!onGamesHalf) null else spotForBackdrop?.let { sp ->
-                            // A folder: the art of whichever game its slideshow on the top screen is showing.
-                            val f = sp.folder
-                            if (f != null && folderSlide?.first == f.id) sp.folderSpots.getOrNull(folderSlide!!.second)?.let { it.hero ?: it.cover } ?: sp.hero ?: sp.cover
-                            else sp.hero ?: sp.cover
-                        }
-                        com.nerfherder.walkthor.ui.Backdrop.PICTURE -> remember(backdropVersion) { com.nerfherder.walkthor.ui.Backdrop.file(context) }.takeIf { it.exists() }
-                        else -> null
+                    val backdrop: Any? = if (!onGamesHalf) null else spotForBackdrop?.let { sp ->
+                        // A folder: the art of whichever game its slideshow on the top screen is showing.
+                        val f = sp.folder
+                        if (f != null && folderSlide?.first == f.id) sp.folderSpots.getOrNull(folderSlide!!.second)?.let { it.hero ?: it.cover } ?: sp.hero ?: sp.cover
+                        else sp.hero ?: sp.cover
                     }
                     // Tilting the Thor: the art here moves with the top screen's, the games in front of it the other way.
                     val bottomTilt = com.nerfherder.walkthor.ui.rememberTilt(enabled = backdrop != null)
-                    Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt, quiet = backdropMode == com.nerfherder.walkthor.ui.Backdrop.GAME) }
+                    Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt) }
                     // Starting a game: its art comes up to full brightness, on both screens.
-                    if (backdropMode == com.nerfherder.walkthor.ui.Backdrop.GAME) LightsUp(backdrop, top = false)
-                    val lit = backdropMode == com.nerfherder.walkthor.ui.Backdrop.LIT
-                    if (lit) com.nerfherder.walkthor.ui.LitBackdrop()
+                    LightsUp(backdrop, top = false)
                     // Otherwise (the apps side, or no picture yet): plain true black, no dots.
-                    androidx.compose.runtime.CompositionLocalProvider(com.nerfherder.walkthor.ui.LocalLit provides lit) {
+                    run {
                     Box(Modifier.fillMaxSize()) {
                         if (showGames) Box(Modifier.fillMaxSize().graphicsLayer {
                             alpha = fadeFor(gamesAway.island())

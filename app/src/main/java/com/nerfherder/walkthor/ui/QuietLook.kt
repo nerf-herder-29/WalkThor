@@ -34,17 +34,11 @@ import coil.imageLoader
 import com.nerfherder.walkthor.data.GamePlays
 
 /**
- * The look that goes with "Behind your games: Game art": the game's art very dim behind both
- * screens, its colour for the highlights, and little else. What the buttons do is one line along the
- * bottom of the top screen (see TopHints).
+ * WalkThor's look: the game's art very dim behind both screens, its colour for the highlights, and
+ * little else. What the buttons do is one line along the bottom of the top screen (see TopHints).
+ * (It was one of a few to choose from; it's the only one now, so this is always true.)
  */
-@Composable
-internal fun quietLook(): Boolean {
-    val context = LocalContext.current
-    LaunchedEffect(Unit) { Backdrop.load(context) }
-    val mode by Backdrop.mode.collectAsState()
-    return mode == Backdrop.GAME && !LocalLit.current
-}
+internal fun quietLook(): Boolean = true
 
 /** The colours worked out from pictures so far (by address), so going back to a game is instant. */
 private val artTints = java.util.concurrent.ConcurrentHashMap<String, Color>()
