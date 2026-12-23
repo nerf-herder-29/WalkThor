@@ -145,7 +145,12 @@ internal fun BoxScope.LightsUp(picture: Any?, top: Boolean) {
     }
     if (launching == null && after.value == 0f) return
     val amount = { launching?.let { Lights.during(it, top) } ?: after.value }
-    ArtLayer(picture, top, null, Modifier.matchParentSize(), alpha = amount)
+    // (All of the picture on each screen, rather than its part of the one that runs across both.)
+    AsyncImage(
+        model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).build(),
+        contentDescription = null, contentScale = ContentScale.Crop,
+        modifier = Modifier.matchParentSize().graphicsLayer { alpha = amount() },
+    )
     // Softly darker round the outside (not where the screens meet).
     Box(
         Modifier.matchParentSize().graphicsLayer { alpha = amount() }.background(

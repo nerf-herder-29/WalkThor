@@ -165,7 +165,7 @@ internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?,
     ) {
         if (logo != null && ink != LogoInk.NAME) {
             coil.compose.AsyncImage(
-                model = coil.request.ImageRequest.Builder(LocalContext.current).data(logo).crossfade(160).build(),
+                model = coil.request.ImageRequest.Builder(LocalContext.current).data(logo).build(),
                 contentDescription = title, contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.CenterStart,
                 colorFilter = if (ink == LogoInk.WHITE) androidx.compose.ui.graphics.ColorFilter.tint(Color.White) else null,
                 // (Held back the moment it takes to know how it should be shown.)
