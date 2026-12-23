@@ -2315,7 +2315,7 @@ class StoreScreenshots {
         settle(); settle()
         compose.mainClock.autoAdvance = false
         spot.value = b
-        for ((i, ms) in listOf(200, 540, 340, 140, 160, 1200).withIndex()) { step(ms); shot("check-enter-${i + 1}") }
+        for ((i, ms) in listOf(120, 520, 120, 60, 160, 1200).withIndex()) { step(ms); shot("check-enter-${i + 1}") }
         compose.mainClock.autoAdvance = true
     }
 
@@ -2329,7 +2329,7 @@ class StoreScreenshots {
         settle(); settle()
         compose.mainClock.autoAdvance = false
         now.value = apps[0]
-        for ((i, ms) in listOf(200, 800, 100, 100, 100, 1300).withIndex()) { step(ms); shot("check-enter-app-${i + 1}") }
+        for ((i, ms) in listOf(120, 580, 60, 60, 60, 900).withIndex()) { step(ms); shot("check-enter-app-${i + 1}") }
         compose.mainClock.autoAdvance = true
     }
 

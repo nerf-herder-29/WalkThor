@@ -72,7 +72,7 @@ internal class Entrance(run: Boolean) {
         const val END = 1.4f
         /** Where it waits, its logo up and nothing else moving yet, and for how long. */
         const val HOLD = 0.19f
-        const val SETTLE_MS = 750L
+        const val SETTLE_MS = 900L
     }
 }
 
