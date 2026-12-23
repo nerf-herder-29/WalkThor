@@ -68,7 +68,7 @@ private val Rule = Color(0xFF1A191D)
 @Composable
 internal fun DrawerHeading(text: String, modifier: Modifier = Modifier, color: Color = frontAccent()) {
     // (Game art's look: in plain words, a little larger.)
-    if (quietLook()) Text(text, color = color, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
+    if (quietLook()) Text(text.replaceFirstChar { it.uppercase() }, color = color, fontSize = if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480) 11.5.sp else 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier)
     else Text(text.uppercase(), style = SystemNameStyle.copy(color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp), maxLines = 1, modifier = modifier)
 }
 
@@ -512,7 +512,8 @@ internal fun DrawerTab(
             LevelSliders(Modifier.weight(0.45f).fillMaxHeight().padding(top = 8.dp), spacing = 44.dp)
             Box(Modifier.padding(horizontal = 24.dp).width(1.dp).fillMaxHeight().background(Rule))
             Column(Modifier.weight(0.55f).fillMaxHeight()) {
-                val tint = systemColor ?: frontAccent()
+                // (Game art's look: the art's colour, as everywhere else on the page.)
+                val tint = systemColor?.takeIf { !quietLook() } ?: frontAccent()
                 Column(
                     Modifier.drawBehind {
                         // A soft round glow (drawn past the edges, so it has none of its own).

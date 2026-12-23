@@ -218,13 +218,14 @@ internal fun DrawScope.finishOver(f: FinishLook, id: String?, round: Boolean, co
         rim(Brush.verticalGradient(0f to lerp(c, Color.White, 0.65f).copy(alpha = 0.95f * k), 0.45f to Color.Transparent), 1.6.dp.toPx())
     }
     if (f.polished) {
-        val g = if (on) 1f else 0.6f
+        // (Lit from above as well, the light does some of the work.)
+        val g = (if (on) 1f else 0.6f) * (if (f.light) 0.78f else 1f)
         // The curve of the glass: a bright cap that stops at a soft line.
         val shape = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), cr)) }
         clipPath(shape) {
             val w = size.width * 1.24f; val h = size.height * (if (round) 0.98f else 0.80f)
             drawOval(
-                Brush.verticalGradient(0f to Color.White.copy(alpha = 0.42f * g), 1f to Color.White.copy(alpha = 0.07f * g), startY = 0f, endY = h * 0.5f),
+                Brush.verticalGradient(0f to Color.White.copy(alpha = 0.36f * g), 1f to Color.White.copy(alpha = 0.05f * g), startY = 0f, endY = h * 0.5f),
                 topLeft = Offset((size.width - w) / 2f, -h * 0.52f), size = Size(w, h),
             )
         }
@@ -253,7 +254,7 @@ internal fun Modifier.finishRow(f: FinishLook?, id: String, corner: Dp): Modifie
  * (Only where there's picture: a cartridge's own shape is kept.)
  */
 @Composable
-internal fun Modifier.topFinish(disc: Boolean): Modifier {
+internal fun Modifier.topFinish(disc: Boolean, shape: androidx.compose.ui.graphics.Shape? = if (disc) androidx.compose.foundation.shape.CircleShape else null): Modifier {
     val f = LocalFinish.current ?: return this
     if (!f.light && !f.polished) return this
     val tilt = LocalTilt.current
@@ -266,7 +267,8 @@ internal fun Modifier.topFinish(disc: Boolean): Modifier {
                 drawCircle(Brush.linearGradient(0f to Color(0xFFE9EDF5), 0.4f to Color(0xFF565B66), 0.62f to Color(0xFFC9CED8), 1f to Color(0xFF3A3E48)), r, center + Offset(3.dp.toPx(), 5.dp.toPx()))
             }
         }
-        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        // (Kept to its own shape, so what falls round it doesn't show as a square.)
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; if (shape != null) { this.shape = shape; clip = true } }
         .drawWithContent {
             drawContent()
             val r = size.minDimension / 2f
@@ -340,10 +342,10 @@ internal fun Modifier.behindGlass(): Modifier {
 }
 
 /** A sheet of frosted glass in [tint], with light along its top edge. */
-internal fun Modifier.glass(corner: Dp, tint: Color): Modifier {
+internal fun Modifier.glass(corner: Dp, tint: Color, dark: Float = 0.30f): Modifier {
     val shape = RoundedCornerShape(corner)
     return clip(shape)
-        .background(Color.Black.copy(alpha = 0.30f))
+        .background(Color.Black.copy(alpha = dark))
         .background(Brush.linearGradient(listOf(lerp(tint, Color.White, 0.6f).copy(alpha = 0.20f), tint.copy(alpha = 0.09f), lerp(tint, Color.White, 0.4f).copy(alpha = 0.13f))))
         .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.13f))), shape)
 }

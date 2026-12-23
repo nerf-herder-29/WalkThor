@@ -284,7 +284,7 @@ internal fun ShelfPullUp(
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(panelH)
                     .graphicsLayer { translationY = panelPx * (1f - shown.value) }
-                    .then(if (glassy) Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).glass(24.dp, frontAccent()) else Modifier.background(Color.Black))
+                    .then(if (glassy) Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp).glass(24.dp, frontAccent(), dark = 0.62f) else Modifier.background(Color.Black))
                     .then(drag)
                     .clickable(
                         interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },

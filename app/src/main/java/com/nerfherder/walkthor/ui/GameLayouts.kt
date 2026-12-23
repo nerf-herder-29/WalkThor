@@ -222,7 +222,8 @@ internal fun SystemFrame(
     dim: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val finish = LocalFinish.current?.takeIf { spot != null }
+    val look = LocalFinish.current
+    val finish = look?.takeIf { spot != null }
     Box(
         modifier.litShadow(lifted).drawWithContent {
             if (finish != null) { if (finish.light) finishShadow(size.width, size.height); finishUnder(finish, false, corner.toPx(), lifted) }
@@ -250,7 +251,7 @@ internal fun SystemFrame(
             }
         },
     ) {
-        Box(Modifier.fillMaxSize().quietDim(dim && finish != null, finish).clip(RoundedCornerShape(corner))) {
+        Box(Modifier.fillMaxSize().quietDim(dim && look != null, look).clip(RoundedCornerShape(corner))) {
             content()
             val text = label?.takeIf { labelSize != null && it.isNotBlank() }
             if (text != null && color != null) SystemNameInside(text, color, labelSize!!, round = false)
@@ -382,7 +383,7 @@ fun GameLayout(
                                     drawContent()
                                     drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black), blendMode = BlendMode.DstIn)
                                 },
-                        ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize()) { item(i) } }
+                        ) { SystemFrame(facts.color(i), null, 10.dp, false, ring, Modifier.fillMaxSize(), dim = away(i)) { item(i) } }
                         SystemFrame(
                             facts.color(i), facts.system(i).takeIf { facts.named }, 10.dp, false, ring,
                             Modifier.place(false).tap(i).stackBehind(facts.stack(i), facts.color(i), 10.dp), labelSize = 9.dp, stroke = 3.dp, lifted = isSel, spot = "$spotKey#$i", dim = away(i),
@@ -452,7 +453,7 @@ fun GameLayout(
                             ) {
                                 SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp).stackBehind(facts.stack(i), facts.color(i), 9.dp, StackKind.SIDE), stroke = 2.dp, lifted = false, spot = "$spotKey#$i", dim = away(i)) { item(i) }
                                 Spacer(Modifier.width(16.dp))
-                                Column(Modifier.weight(1f).quietDim(away(i) && finish != null, finish)) {
+                                Column(Modifier.weight(1f).quietDim(away(i) && finish != null)) {
                                     Text(
                                         facts.title(i), color = if (isSel) Color.White else Color(0xFFCFC8BD),
                                         fontSize = 17.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
@@ -509,7 +510,7 @@ fun GameLayout(
                                 if (finish?.light == true) {
                                     val from = center + androidx.compose.ui.geometry.Offset(rim * 0.55f, -rim * 0.95f)
                                     drawCircle(
-                                        Brush.radialGradient(0f to finish.color().copy(alpha = 0.30f), 1f to Color.Transparent, center = from, radius = rim),
+                                        Brush.radialGradient(0f to finish.color().copy(alpha = 0.20f), 1f to Color.Transparent, center = from, radius = rim),
                                         radius = rim,
                                     )
                                 }

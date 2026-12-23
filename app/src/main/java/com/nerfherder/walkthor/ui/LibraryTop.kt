@@ -320,7 +320,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                                     }
                                 }
                                 // Its shadow goes with it (it used to stay behind when the icon fell to the bottom screen).
-                                .topFinish(disc = false)
+                                .topFinish(disc = false, shape = RoundedCornerShape(44.dp))
                                 .shadow(30.dp, RoundedCornerShape(44.dp)),
                         ) { AppPicture(app) }
                         // Its reflection: upside down just under it, fading out (gone while it's away).
