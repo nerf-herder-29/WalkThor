@@ -2368,7 +2368,7 @@ class StoreScreenshots {
             }
         }
         settle(); settle()
-        for (l in ui.entries) {
+        for (l in com.nerfherder.walkthor.ui.GamesLayout.entries) {
             ui.set(app, l)
             val each = if (l == com.nerfherder.walkthor.ui.GamesLayout.GRID || l == com.nerfherder.walkthor.ui.GamesLayout.BUBBLES) sizes else listOf(com.nerfherder.walkthor.ui.LayoutSize.MEDIUM)
             for (z in each) {
