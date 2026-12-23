@@ -506,7 +506,7 @@ fun GameLayout(
                                 if (finish?.light == true) {
                                     val from = center + androidx.compose.ui.geometry.Offset(rim * 0.55f, -rim * 0.95f)
                                     drawCircle(
-                                        Brush.radialGradient(0f to finish.color().copy(alpha = 0.20f), 1f to Color.Transparent, center = from, radius = rim),
+                                        Brush.radialGradient(0f to Color.White.copy(alpha = 0.06f), 1f to Color.Transparent, center = from, radius = rim),
                                         radius = rim,
                                     )
                                 }
@@ -543,7 +543,7 @@ fun GameLayout(
                     // The pointer, and the name of the one at it.
                     if (selected in 0 until count) {
                         val tip = cx + radius + big / 2f + 14.dp
-                        Box(Modifier.offset(tip, cy - 1.5.dp).size(26.dp, 3.dp).background(ring, RoundedCornerShape(2.dp)))
+                        Box(Modifier.offset(tip, cy - 1.5.dp).size(26.dp, 3.dp).background(Color.White, RoundedCornerShape(2.dp)))
                         // (Its name is on the floor line along the bottom now, as in the other layouts.)
                         if (false) Column(
                             // The first line's middle level with the pointer, whether or not there's a line below.

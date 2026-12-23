@@ -208,7 +208,7 @@ fun BubbleCloud(
     /** How far from the middle a bubble shows, how big and how bright, from its real distance. */
     fun shown(d: Float): Float = d + 0.45f * exp(-d / 1.4f) * if (d > 0.01f) 1f else 0f
     fun scaleAt(shownD: Float): Float = 0.42f + 1.28f * exp(-shownD / 1.08f)
-    fun alphaAt(shownD: Float): Float = (1.15f - shownD / 3.9f).coerceIn(0.1f, 1f)
+    fun alphaAt(shownD: Float): Float = (1.2f - shownD / 7f).coerceIn(0.35f, 1f)
 
     BoxWithConstraints(
         modifier
@@ -455,7 +455,7 @@ fun BubbleCloud(
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             drawRect(
                 androidx.compose.ui.graphics.Brush.radialGradient(
-                    0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.75f),
+                    0.7f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f),
                     center = center, radius = size.maxDimension * 0.72f,
                 ),
             )

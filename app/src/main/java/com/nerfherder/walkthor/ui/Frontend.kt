@@ -1853,7 +1853,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         Box(Modifier.fillMaxSize().topArt()) {
         // (Dimmer while its logo's in the middle on its own, up to full as you settle on it.)
         val entrance = LocalEntrance.current
-        if (picture != null && quiet) SharpArt(picture, tilt.takeIf { moving }, tint = backdropTint(rememberArtColor(picture, SystemColors.color(spot.rom.look)))) { 0.5f + 0.5f * (entrance?.shade() ?: 1f) }
+        if (picture != null && quiet) SharpArt(picture, tilt.takeIf { moving }, tint = backdropTint(rememberArtColor(picture, SystemColors.color(spot.rom.look)))) { 0.4f + 0.6f * (entrance?.shade() ?: 1f) }
         else if (picture != null) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(320).build(),
