@@ -79,7 +79,7 @@ internal fun PlayingLook(rom: Rom?, previewArt: Uri? = null, previewLogo: Uri? =
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.66f), 1f to Color.Black.copy(alpha = 0.34f))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.3f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))))
         // (Fainter here: there are words all over these pages.)
-        MapLines(top = false, color, strength = 0.55f)
+        MapLines(top = false, MapSilver, strength = 0.4f)
         CompositionLocalProvider(LocalBackdrop provides true, LocalAccent provides color, LocalPlaying provides Playing(logo), content = content)
     }
 }

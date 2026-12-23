@@ -449,7 +449,7 @@ fun GameLayout(
                             ) {
                                 SystemFrame(facts.color(i), null, 9.dp, false, ring, Modifier.size(50.dp).stackBehind(facts.stack(i), facts.color(i), 9.dp, StackKind.SIDE), stroke = 2.dp, lifted = false, spot = "$spotKey#$i", dim = away(i)) { item(i) }
                                 Spacer(Modifier.width(16.dp))
-                                Column(Modifier.weight(1f).quietDim(away(i) && finish != null)) {
+                                Column(Modifier.weight(1f).quietWords(away(i) && finish != null)) {
                                     Text(
                                         facts.title(i), color = if (isSel) Color.White else Color(0xFFCFC8BD),
                                         fontSize = 17.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium,
@@ -724,9 +724,17 @@ fun SelectionRing(key: String, layout: GamesLayout, visible: Boolean, ring: Colo
             .drawBehind {
                 val r = target ?: return@drawBehind
                 if (shown <= 0f) return@drawBehind
-                // A soft pool of white light under it, as if lit from above (the list's row is lit itself).
+                // A thin white ring just outside it, and a soft pool of white light under it (the list's row is lit itself).
                 if (layout == GamesLayout.LIST) return@drawBehind
                 val p = pinch.value.coerceIn(0f, 1f)
+                val line = 2.2.dp.toPx()
+                val out = (4.dp.toPx() + line / 2f) * (1f - 0.8f * p)
+                val ink = Color.White.copy(alpha = 0.95f * shown)
+                if (shape is RingShape.Frame) drawRoundRect(
+                    ink, topLeft = androidx.compose.ui.geometry.Offset(r.left - out, r.top - out),
+                    size = androidx.compose.ui.geometry.Size(r.width + 2 * out, r.height + 2 * out),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(shape.corner.toPx() + out), style = androidx.compose.ui.graphics.drawscope.Stroke(line),
+                ) else drawCircle(ink, r.width / 2f + out, r.center, style = androidx.compose.ui.graphics.drawscope.Stroke(line))
                 val w = r.width * (0.82f - 0.12f * p)
                 // (Nothing to light while it has no size yet: a gradient can't have no radius.)
                 if (w < 2f || shown <= 0f) return@drawBehind
@@ -844,21 +852,25 @@ fun QuietHints(modifier: Modifier = Modifier, a: String? = "Play", x: String? = 
 }
 
 /**
- * The games and apps you're not on: dimmed and their colour drained, so the one you're on stands
- * out on its own (no outline round it).
+ * The games and apps you're not on: a touch dimmer, in their own full colours (the one you're on
+ * has a white ring: see SelectionRing). In One colour, dimmer, and all in it.
  */
 internal fun Modifier.quietDim(on: Boolean, finish: FinishLook? = null): Modifier = if (!on) this else graphicsLayer {
-    alpha = QuietLook.ALPHA
-    (if (finish != null) finish.others() else QuietLook.drained)?.let { renderEffect = it }
+    alpha = if (finish?.one == true) QuietLook.DIM else QuietLook.ALPHA
+    (if (finish != null) finish.others() else QuietLook.vivid)?.let { renderEffect = it }
 }
+
+/** The words of the ones you're not on, in the list. */
+internal fun Modifier.quietWords(on: Boolean): Modifier = if (!on) this else graphicsLayer { alpha = QuietLook.DIM }
 
 object QuietLook {
     /** How much of them shows: enough to read and see their art, with the one you're on clearly ahead. */
-    const val ALPHA = 0.68f
-    /** Some of the colour taken out (Android 12 and up: the Thor's 13). */
-    val drained: androidx.compose.ui.graphics.RenderEffect? by lazy {
+    const val ALPHA = 0.92f
+    const val DIM = 0.68f
+    /** Their colour a touch richer, as they're small on black (Android 12 and up: the Thor's 13). */
+    val vivid: androidx.compose.ui.graphics.RenderEffect? by lazy {
         if (android.os.Build.VERSION.SDK_INT < 31) null else runCatching {
-            val m = android.graphics.ColorMatrix().apply { setSaturation(0.6f) }
+            val m = android.graphics.ColorMatrix().apply { setSaturation(1.12f) }
             android.graphics.RenderEffect.createColorFilterEffect(android.graphics.ColorMatrixColorFilter(m)).asComposeRenderEffect()
         }.getOrNull()
     }

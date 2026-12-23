@@ -89,7 +89,7 @@ fun LibrarySpotlight(spot: LibrarySpot?) {
         }
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0xF008080A), 0.55f to Color(0x9908080A), 1f to Color(0x6608080A))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xE608080A))))
-        MapLines(top = true, accent, strength = 0.6f)
+        MapLines(top = true, MapSilver, strength = 0.45f)
         Text(
             "Library", color = BookColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp),
@@ -223,7 +223,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             else -> p.coerceIn(0f, 1f)
         }
     }
-    /** What lies round the icon where it stands (its glow and reflection): gone before it falls, back as it lands. */
+    /** What lies round the icon where it stands (its reflection): gone before it falls, back as it lands. */
     fun under(pkg: String?): Float {
         val d = drop?.takeIf { it.pkg == pkg } ?: return 1f
         val p = dropAnim.value
@@ -292,22 +292,22 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 // Coming on, its colour glows from the middle; then that gives way to the field behind
                 // the icon. Both are light on black right across the screen, so neither has an edge.
                 val glow = with(androidx.compose.ui.platform.LocalDensity.current) { 620.dp.toPx() }
-                if (comesOn) Box(Modifier.fillMaxSize().topShade(gone = true).background(Brush.radialGradient(0f to tint.copy(alpha = 0.42f), 1f to tint.copy(alpha = 0f), radius = glow)))
+                if (comesOn) Box(Modifier.fillMaxSize().topShade(gone = true).background(Brush.radialGradient(0f to tint.copy(alpha = 0.16f), 1f to tint.copy(alpha = 0f), radius = glow)))
                 Box(Modifier.fillMaxSize().topShade().drawBehind {
                     val on = ghost(app.packageName)
                     drawRect(Brush.linearGradient(
-                        0f to tint.copy(alpha = 0.42f * on), 0.45f to tint.copy(alpha = 0.13f * on), 0.85f to tint.copy(alpha = 0f),
+                        0f to tint.copy(alpha = 0.16f * on), 0.45f to tint.copy(alpha = 0.05f * on), 0.85f to tint.copy(alpha = 0f),
                         start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(size.width * 0.62f, size.height * 0.9f),
                     ))
                 })
-                MapLines(top = true, readable(tint))
+                MapLines(top = true, MapSilver, strength = MAP_LINES)
                 }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).
                 // (Over the name, which comes out from behind it.)
                 Box(Modifier.zIndex(1f).fillMaxHeight().fillMaxWidth(0.54f), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 40.dp)) {
-                        val iconModifier = Modifier.topGlow { under(app.packageName) }.size(TOP_ICON)
+                        val iconModifier = Modifier.size(TOP_ICON)
                         Box(
                             iconModifier
                                 // Where it is, so its launch screen opens out of it.
@@ -359,7 +359,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                     kind ?: "Android", app.label, app.packageName, null,
                     when (where) { AppsWhere.TOP -> "Opens on the top screen"; AppsWhere.BOTTOM -> "Opens on the bottom screen"; else -> "Asks which screen to open on" } +
                         if (app.packageName in pinnedIds) ", pinned to the dock" else "",
-                    readable(tint), Modifier.graphicsLayer { alpha = ghost(app.packageName) },
+                    Color.White, Modifier.graphicsLayer { alpha = ghost(app.packageName) },
                 ) else Column(
                     Modifier.align(Alignment.TopEnd).padding(top = 96.dp, end = 55.dp, bottom = 88.dp).fillMaxWidth(0.36f)
                         .graphicsLayer { alpha = ghost(app.packageName) },
@@ -434,8 +434,9 @@ private data class AppFacts(val kind: String?, val version: String?, val updated
 /** An app's icon filling its rounded square (an older icon as it is), for its top screen. */
 @Composable
 private fun AppPicture(app: InstalledApp) {
-    val full = app.full
-    val icon = app.icon
+    val sharp = rememberSharpIcon(app.packageName, TOP_ICON)
+    val full = sharp?.takeIf { it.fills }?.picture ?: app.full
+    val icon = sharp?.takeIf { !it.fills }?.picture ?: app.icon
     if (full != null) androidx.compose.foundation.Image(
         full, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(49.dp)),

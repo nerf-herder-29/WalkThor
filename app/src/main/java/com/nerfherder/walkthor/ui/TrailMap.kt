@@ -189,8 +189,7 @@ internal fun TrailMap(top: Boolean, modifier: Modifier = Modifier, alpha: () -> 
 }
 
 /**
- * Settings' map lines, throughout WalkThor: over the art and under everything else, in [color] (the
- * game's or app's own). The same ones in the same place on every page, so they stay put as the rest changes.
+ * Settings' map lines, throughout WalkThor: over the art and under everything else, in [color]. The same ones in the same place on every page, so they stay put as the rest changes.
  */
 @Composable
 internal fun MapLines(top: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, strength: Float = 1f, words: Boolean = true) {
@@ -212,14 +211,14 @@ internal fun MapLines(top: Boolean, color: androidx.compose.ui.graphics.Color, m
     }
 }
 
-/** The lines on the bottom screen: in the colour of the game you're on, or of the app on the Apps side. */
+/** The map lines' silver, everywhere but Settings: the colour on screen is your games' own. */
+internal val MapSilver = androidx.compose.ui.graphics.Color(0xFFCFD3DA)
+internal const val MAP_LINES = 0.6f
+
+/** The lines on the bottom screen. */
 @Composable
-internal fun BottomMapLines(apps: Boolean) {
-    val app by AppsTop.current.collectAsState()
-    val games = gameColor()
-    val target = if (apps) app?.let { a -> remember(a.packageName) { readable(iconTint(a.icon)) } } ?: games else games
-    val color by androidx.compose.animation.animateColorAsState(target, tween(320), label = "lines")
-    MapLines(top = false, color)
+internal fun BottomMapLines() {
+    MapLines(top = false, MapSilver, strength = MAP_LINES)
 }
 
 /**
@@ -236,9 +235,9 @@ internal fun SettingsBehind(open: Boolean, fromGames: Boolean, away: () -> Float
     val spot by Frontend.spotlight.collectAsState()
     val art = if (fromGames) spot?.let { it.hero ?: it.cover } else null
     if (art != null) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (open) 1f - map.value else away() * (1f - map.value) }) {
-        ArtLayer(art, top = false, null) { 0.44f }
+        ArtLayer(art, top = false, null) { BACKDROP_ART }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f), 0.5f to Color.Black.copy(alpha = 0.10f), 0.92f to Color.Black)))
-        MapLines(top = false, gameColor())
+        MapLines(top = false, MapSilver, strength = MAP_LINES)
     }
     if (open || map.value > 0f) TrailMap(top = false) { map.value }
 }

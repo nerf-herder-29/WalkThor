@@ -199,7 +199,7 @@ fun ScreenChoice(
         Modifier.fillMaxSize().background(Color.Black),
     ) {
         // (The same map lines as on the apps behind it, so they stay put as it lands.)
-        MapLines(top = false, accent)
+        MapLines(top = false, MapSilver, strength = MAP_LINES)
         // The two halves: tap one (hold it: for every app).
         Column(Modifier.fillMaxSize()) {
             listOf(-1, 1).forEach { dir ->

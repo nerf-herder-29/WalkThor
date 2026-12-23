@@ -112,6 +112,27 @@ internal fun ArtLayer(picture: Any, top: Boolean, tilt: Tilt?, modifier: Modifie
 }
 
 /**
+ * The art behind the disc on the top screen: sharp and in full colour, filling this screen on its
+ * own (made to fill both, it was twice the size and soft). What's in the middle of it sits a
+ * little to the left, clear of the words. [strength] is read as it's drawn.
+ */
+@Composable
+internal fun SharpArt(picture: Any, tilt: Tilt?, tint: androidx.compose.ui.graphics.ColorFilter? = null, strength: () -> Float) {
+    AsyncImage(
+        model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).allowRgb565(false).build(),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        alignment = androidx.compose.ui.BiasAlignment(0.2f, -0.1f),
+        colorFilter = tint,
+        modifier = Modifier.fillMaxSize().graphicsLayer {
+            alpha = strength()
+            clip = true
+            if (tilt != null) heroMotion(this, 0f, 1f, tilt)
+        },
+    )
+}
+
+/**
  * Starting a game, its art comes up from dim to full brightness on both screens; coming back from
  * one, it dims back down behind your games.
  */
@@ -154,8 +175,8 @@ internal fun BoxScope.LightsUp(picture: Any?, top: Boolean) {
             else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
         ),
     )
-    // The map lines over it, paler so they show on the bright art (and all of them: there are no words here).
-    MapLines(top, androidx.compose.ui.graphics.lerp(gameColor(), Color.White, 0.4f), Modifier.graphicsLayer { alpha = amount() }, words = false)
+    // The map lines over it, white so they show on the bright art (and all of them: there are no words here).
+    MapLines(top, Color.White, Modifier.graphicsLayer { alpha = amount() }, words = false)
 }
 
 /**

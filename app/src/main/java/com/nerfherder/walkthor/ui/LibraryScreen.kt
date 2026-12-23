@@ -1003,7 +1003,7 @@ private fun SettingsScreen(
                         val light by com.nerfherder.walkthor.ui.Finish.light.collectAsState()
                         SettingSwitch(
                             "Light from above",
-                            "The top screen lights up the bottom one in the game’s colour: your games catch it along the top and cast soft shadows, less and less towards the bottom",
+                            "White light catches the top edge of your games and they cast soft shadows, less and less towards the bottom",
                             checked = light,
                         ) { com.nerfherder.walkthor.ui.Finish.set(context, com.nerfherder.walkthor.ui.Finish.light, it) }
                         val polished by com.nerfherder.walkthor.ui.Finish.polished.collectAsState()

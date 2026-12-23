@@ -52,11 +52,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * How your games and apps are finished, with Game art's look; each can be on or off, in any
- * layout: lit from above by the top screen, in the colour of the one you're on, or as polished
+ * layout: lit from above in white (so their own colours stay true), in the colour of the one you're on, or as polished
  * glass and metal. Everything's drawn over the pieces as they are and stays still.
  */
 object Finish {
-    /** The top screen's light falls on the bottom one, in the game's colour. */
+    /** White light from above along their top edges, and soft shadows. */
     val light = MutableStateFlow(true)
     /** Everything but the one you're on takes its colour. */
     val oneColor = MutableStateFlow(false)
@@ -82,9 +82,9 @@ object Finish {
 internal class FinishLook(val light: Boolean, val one: Boolean, val polished: Boolean, val height: Float, val color: () -> Color) {
     private var made: Pair<Int, RenderEffect?>? = null
 
-    /** What the ones you're not on are drawn through: their colour drained, or all in the one colour. */
+    /** What the ones you're not on are drawn through: their colour a touch richer, or all in the one colour. */
     fun others(): RenderEffect? {
-        if (!one) return QuietLook.drained
+        if (!one) return QuietLook.vivid
         if (android.os.Build.VERSION.SDK_INT < 31) return null
         val c = color()
         val key = c.toArgb()
@@ -130,37 +130,6 @@ internal fun gameColor(): Color {
     val spot by Frontend.spotlight.collectAsState()
     val s = spot ?: return frontAccent()
     return rememberArtColor(s.hero ?: s.cover, s.folder?.let { Color(it.color) } ?: SystemColors.color(s.rom.look))
-}
-
-/** The light from the top screen, spilling over the bottom one's top edge. */
-@Composable
-internal fun LightPool() {
-    val f = LocalFinish.current?.takeIf { it.light } ?: return
-    Box(Modifier.fillMaxSize().drawBehind {
-        val c = f.color()
-        val at = Offset(size.width * 0.42f, -size.height * 0.02f)
-        val r = size.width * 0.72f
-        scale(1f, 0.62f, pivot = at) {
-            drawCircle(
-                Brush.radialGradient(0f to c.copy(alpha = 0.46f), 0.35f to c.copy(alpha = 0.21f), 1f to Color.Transparent, center = at, radius = r),
-                radius = r, center = at,
-            )
-        }
-    })
-}
-
-/** The same light along the bottom edge of the top screen, where the two meet, and behind the game's piece ([at], [size] across). */
-@Composable
-internal fun LightSeam() {
-    val f = LocalFinish.current?.takeIf { it.light } ?: return
-    Box(Modifier.fillMaxSize().drawBehind {
-        val c = f.color()
-        val at = Offset(size.width * 0.448f, size.height * 1.01f)
-        val r = size.width * 0.42f
-        scale(1f, 0.36f, pivot = at) {
-            drawCircle(Brush.radialGradient(0f to c.copy(alpha = 0.42f), 0.4f to c.copy(alpha = 0.15f), 1f to Color.Transparent, center = at, radius = r), radius = r, center = at)
-        }
-    })
 }
 
 /** The one colour over a picture that's behind everything (null: as it is). */
@@ -209,13 +178,12 @@ internal fun DrawScope.finishOver(f: FinishLook, id: String?, round: Boolean, co
         cornerRadius = CornerRadius((rad - w / 2f).coerceAtLeast(0f)), style = Stroke(w),
     )
     if (f.light) {
-        val c = f.color()
-        fill(Brush.verticalGradient(0.42f to Color.Transparent, 1f to Color.Black.copy(alpha = if (on) 0.34f else 0.55f)))
+        fill(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = if (on) 0.16f else 0.26f)))
         // The side of it that faces the light: from the left of the screen it comes from the right.
         val side = me?.let { r -> ((r.center.x - f.height * 0.48f) / f.height).coerceIn(-0.6f, 0.6f) } ?: 0f
         val from = Offset(size.width * (0.5f - side * 0.5f), 0f)
-        fill(Brush.radialGradient(0f to lerp(c, Color.White, 0.25f).copy(alpha = 0.62f * k), 1f to Color.Transparent, center = from, radius = maxOf(size.minDimension * 0.62f, 1f)))
-        rim(Brush.verticalGradient(0f to lerp(c, Color.White, 0.65f).copy(alpha = 0.95f * k), 0.45f to Color.Transparent), 1.6.dp.toPx())
+        fill(Brush.radialGradient(0f to Color.White.copy(alpha = 0.15f * k), 1f to Color.Transparent, center = from, radius = maxOf(size.minDimension * 0.5f, 1f)))
+        rim(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.72f * k), 0.40f to Color.Transparent), 1.6.dp.toPx())
     }
     if (f.polished) {
         // (Lit from above as well, the light does some of the work.)
@@ -240,8 +208,8 @@ internal fun Modifier.finishRow(f: FinishLook?, id: String, corner: Dp): Modifie
     Lit.moved.intValue
     val k = Lit.rects[id]?.let { f.reach(it.center.y) } ?: 0.7f
     val w = 1.4.dp.toPx()
-    val c = if (f.polished) Color.White else lerp(f.color(), Color.White, 0.5f)
-    if (f.light) drawRoundRect(Brush.verticalGradient(0f to f.color().copy(alpha = 0.22f * k), 0.8f to Color.Transparent), cornerRadius = CornerRadius(corner.toPx()))
+    val c = Color.White
+    if (f.light) drawRoundRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.10f * k), 0.8f to Color.Transparent), cornerRadius = CornerRadius(corner.toPx()))
     drawRoundRect(
         Brush.verticalGradient(0f to c.copy(alpha = 0.8f * k), 0.6f to c.copy(alpha = if (f.polished) 0.14f else 0f), 1f to c.copy(alpha = if (f.polished) 0.18f else 0f)),
         topLeft = Offset(w / 2f, w / 2f), size = Size(size.width - w, size.height - w), cornerRadius = CornerRadius(corner.toPx()), style = Stroke(w),
@@ -290,28 +258,13 @@ internal fun Modifier.topFinish(disc: Boolean, shape: androidx.compose.ui.graphi
                 )
             }
             if (f.light) {
-                val c = lerp(f.color(), Color.White, 0.35f)
-                drawRect(Brush.radialGradient(0f to c.copy(alpha = 0.42f), 1f to Color.Transparent, center = Offset(size.width / 2f, 0f), radius = maxOf(size.width * 0.55f, 1f)), blendMode = BlendMode.SrcAtop)
+                val c = Color.White
+                drawRect(Brush.radialGradient(0f to c.copy(alpha = 0.16f), 1f to Color.Transparent, center = Offset(size.width / 2f, 0f), radius = maxOf(size.width * 0.55f, 1f)), blendMode = BlendMode.SrcAtop)
                 if (disc) drawCircle(
-                    Brush.verticalGradient(0f to lerp(c, Color.White, 0.5f).copy(alpha = 0.95f), 0.42f to Color.Transparent), r - 1.4.dp.toPx(), center, style = Stroke(2.6.dp.toPx()), blendMode = BlendMode.SrcAtop,
+                    Brush.verticalGradient(0f to c.copy(alpha = 0.9f), 0.42f to Color.Transparent), r - 1.4.dp.toPx(), center, style = Stroke(2.6.dp.toPx()), blendMode = BlendMode.SrcAtop,
                 )
             }
         }
-}
-
-/** A soft glow in the game's colour, behind its piece on the top screen. Drawn past its edges. [there]: less of it, as its piece leaves. */
-@Composable
-internal fun Modifier.topGlow(there: () -> Float = { 1f }): Modifier {
-    val f = LocalFinish.current?.takeIf { it.light } ?: return this
-    // (It comes up as the piece lands.)
-    val e = LocalEntrance.current
-    val turn = LocalTurn.current
-    return drawBehind {
-        val a = (turn?.art() ?: e?.piecePlace() ?: 1f) * there()
-        if (a <= 0f) return@drawBehind
-        val r = maxOf(size.maxDimension * 0.96f, 1f)
-        drawCircle(Brush.radialGradient(0f to f.color().copy(alpha = 0.42f * a), 0.5f to f.color().copy(alpha = 0.22f * a), 1f to Color.Transparent, center = center, radius = r), r, center)
-    }
 }
 
 // ---- glass ----

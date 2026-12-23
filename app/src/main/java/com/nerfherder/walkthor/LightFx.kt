@@ -240,8 +240,9 @@ object LightFx {
             color = mix(browseFrom ?: base, b, k)
             if (k < 1f) { moving = true; quick = true }
             any = true
-        } else if (browseFrom != null && t - browseAt < 220) {
-            // Leaving: back to your colour.
+        } else if (isOn(c, Effect.BROWSE) && browseFrom != null && t - browseAt < 220) {
+            // Leaving: back to your colour. (Only with the setting on: off, each game you moved to still
+            // set this going, and the lights flashed the last one's colour.)
             color = mix(browseFrom!!, base, (t - browseAt) / 220f)
             moving = true; quick = true; any = true
         }

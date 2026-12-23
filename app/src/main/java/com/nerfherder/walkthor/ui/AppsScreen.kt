@@ -95,6 +95,33 @@ data class InstalledApp(
     val full: ImageBitmap? = null,
 )
 
+/** An icon read again at the size it's shown large: [fills] its square, or keeps its own shape. */
+internal class SharpIcon(val picture: ImageBitmap, val fills: Boolean)
+
+private val sharpIcons = android.util.LruCache<String, SharpIcon>(6)
+
+/**
+ * [pkg]'s icon at [size], for the one you're on: the list's are kept smaller, and went soft blown
+ * up. Null until it's read (a moment after you stop on it), or if it can't be.
+ */
+@Composable
+internal fun rememberSharpIcon(pkg: String, size: androidx.compose.ui.unit.Dp): SharpIcon? {
+    val context = LocalContext.current
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }
+    var icon by remember(pkg) { mutableStateOf(sharpIcons.get(pkg)) }
+    LaunchedEffect(pkg) {
+        if (icon != null) return@LaunchedEffect
+        kotlinx.coroutines.delay(120)
+        icon = withContext(Dispatchers.IO) {
+            runCatching {
+                val d = context.packageManager.getApplicationIcon(pkg)
+                fullBleedIcon(d, px)?.let { SharpIcon(it, true) } ?: SharpIcon(d.toBitmap(px, px).asImageBitmap(), false)
+            }.getOrNull()
+        }?.also { sharpIcons.put(pkg, it) }
+    }
+    return icon
+}
+
 /** An adaptive icon's layers drawn edge to edge in a square of [size] px; null for other icons. */
 internal fun fullBleedIcon(d: android.graphics.drawable.Drawable, size: Int): ImageBitmap? {
     if (d !is android.graphics.drawable.AdaptiveIconDrawable) return null
@@ -114,6 +141,7 @@ internal fun fullBleedIcon(d: android.graphics.drawable.Drawable, size: Int): Im
  * (when the tab opens) and kept for the session; nothing about your apps leaves the device.
  */
 object AppCatalog {
+    private const val KEPT = "apps-sharp"
     val apps = MutableStateFlow<List<InstalledApp>?>(null)
     val pinned = MutableStateFlow<List<String>>(emptyList())
     private var pinsLoaded = false
@@ -171,7 +199,7 @@ object AppCatalog {
      */
     suspend fun restore(context: Context) = withContext(Dispatchers.IO) {
         if (apps.value != null) return@withContext
-        val dir = java.io.File(context.cacheDir, "apps")
+        val dir = java.io.File(context.cacheDir, KEPT)
         val list = runCatching {
             java.io.File(dir, "index.tsv").readLines().mapNotNull { line ->
                 val p = line.split('\t')
@@ -186,7 +214,9 @@ object AppCatalog {
 
     /** Keeps the list (and any icons not kept yet) for [restore]. */
     private fun keep(context: Context, list: List<InstalledApp>) = runCatching {
-        val dir = java.io.File(context.cacheDir, "apps").apply { mkdirs() }
+        val dir = java.io.File(context.cacheDir, KEPT).apply { mkdirs() }
+        // (The smaller icons kept before.)
+        java.io.File(context.cacheDir, "apps").deleteRecursively()
         list.forEach { a ->
             val f = java.io.File(dir, a.packageName + ".png")
             if (!f.exists()) a.icon?.let { bmp -> f.outputStream().use { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
@@ -210,8 +240,9 @@ object AppCatalog {
                     InstalledApp(
                         packageName = ri.activityInfo.packageName,
                         label = ri.loadLabel(pm).toString(),
-                        icon = drawable?.let { d -> runCatching { d.toBitmap(size, size).asImageBitmap() }.getOrNull() },
-                        full = drawable?.let { fullBleedIcon(it, size * 2) },
+                        // (Larger when it's all there is of it: a layered one is shown from [InstalledApp.full].)
+                        icon = drawable?.let { d -> (if (d is android.graphics.drawable.AdaptiveIconDrawable) size else size * 7 / 4).let { px -> runCatching { d.toBitmap(px, px).asImageBitmap() }.getOrNull() } },
+                        full = drawable?.let { fullBleedIcon(it, size * 9 / 4) },
                     )
                 }
                 .sortedBy { it.label.lowercase() }
@@ -585,7 +616,7 @@ fun AppsScreen(
                 // bubble's or tile's shape; an older one scaled up to fill a bubble, or centred on a dark tile.
                 val appPiece: @Composable (Int) -> Unit = { i ->
                     val app = list[i]
-                    val full = app.full
+                    val full = (if (i == selected && layout != GamesLayout.LIST) rememberSharpIcon(app.packageName, 190.dp)?.takeIf { it.fills }?.picture else null) ?: app.full
                     if (full != null) {
                         androidx.compose.foundation.Image(
                             full, contentDescription = app.label,
@@ -604,7 +635,6 @@ fun AppsScreen(
                 val appColor by androidx.compose.animation.animateColorAsState(remember(onIt?.packageName) { readable(iconTint(onIt?.icon)) }, androidx.compose.animation.core.tween(260), label = "app colour")
                 val finish = rememberFinish(appColor)
                 androidx.compose.runtime.CompositionLocalProvider(LocalFinish provides finish) {
-                LightPool()
                 Box(Modifier.fillMaxSize().graphicsLayer { translationX = bump.value.x; translationY = bump.value.y }) {
                 if (layout != GamesLayout.BUBBLES) GameLayout(
                     layout = layout,

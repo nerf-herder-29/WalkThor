@@ -71,7 +71,7 @@ internal fun BoxScope.VoiceOverlay(
             },
     ) {
         // (The same map lines as behind it, kept through the dark.)
-        MapLines(top = false, accent, strength = 0.5f)
+        MapLines(top = false, MapSilver, strength = 0.35f)
         Column(Modifier.fillMaxWidth().padding(top = 64.dp, start = 40.dp, end = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val listening = phase == VoiceSearch.Phase.LISTENING
             Row(verticalAlignment = Alignment.CenterVertically) {

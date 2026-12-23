@@ -42,7 +42,7 @@ object SettingsIndex {
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Grid size", "How big the squares are in Grid: Small fits four rows, Medium three, Large two"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Hidden games", "None. To hide one, press X on it (or hold it) and choose Hide this game"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "The chosen game on the top screen", "Its picture, title and play time, big, while you choose"),
-    SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Light from above", "The top screen lights up the bottom one in the game’s colour: your games catch it along the top and cast soft shadows, less and less towards the bottom"),
+    SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Light from above", "White light catches the top edge of your games and they cast soft shadows, less and less towards the bottom"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Polished pieces", "Your games as thick glass with a metal edge. A disc on the top screen gets a rainbow that turns as you tilt the Thor"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "One colour", "Every game but the one you’re on takes its colour, so only that one is in full colour"),
     SettingsIndex.Entry(SettingsSection.GUIDES, "Games screen", "Arrange your games", "Which games sit around the one you’re on. On the Games tab, L3 changes it and R3 jumps to the next letter or system, and L2 / R2 step through the games in it"),

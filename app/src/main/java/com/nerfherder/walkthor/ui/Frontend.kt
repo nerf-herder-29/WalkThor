@@ -1181,7 +1181,6 @@ fun FrontendScreen(
         // The finish on your games (see Finish), in the colour of the one you're on.
         val finish = rememberFinish(gameColor())
         androidx.compose.runtime.CompositionLocalProvider(LocalFinish provides finish) {
-        LightPool()
         // Searching: WalkThor's own keyboard along the bottom, the cloud still in view above it.
         // (Fading and rising in, and back out, rather than popping.)
         androidx.compose.animation.AnimatedVisibility(
@@ -1314,7 +1313,7 @@ fun FrontendScreen(
                             val picture = remember(rom.id, artVersion, box) { (if (box) art.picture(rom, GameArt.Kind.BOX) else null) ?: art.picture(rom, GameArt.Kind.COVER) }
                             if (picture != null) {
                                 AsyncImage(
-                                    model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(180).build(),
+                                    model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).allowRgb565(false).crossfade(180).build(),
                                     contentDescription = rom.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize().background(BookColors.SurfaceHigh),
@@ -1322,7 +1321,7 @@ fun FrontendScreen(
                             } else {
                                 BubbleStandIn(rom.title, SystemColors.color(rom.look))
                             }
-                        } else BubbleCloud(
+                        } else { val bubblePx = with(androidx.compose.ui.platform.LocalDensity.current) { (72.dp * bubbleScale * 1.7f).roundToPx() }; BubbleCloud(
                             step = 84.dp * bubbleScale,
                             baseSize = 72.dp * bubbleScale,
                             // (Its name is on the floor line along the bottom.)
@@ -1347,7 +1346,9 @@ fun FrontendScreen(
                             val picture = remember(rom.id, artVersion) { art.picture(rom, GameArt.Kind.COVER) }
                             if (picture != null) {
                                 AsyncImage(
-                                    model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(180).build(),
+                                    model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).allowRgb565(false)
+                                        // (As large as the one you're on is shown: it used to be blown up from the small size.)
+                                        .size(bubblePx).scale(coil.size.Scale.FILL).crossfade(180).build(),
                                     contentDescription = rom.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize().background(BookColors.SurfaceHigh),
@@ -1355,7 +1356,7 @@ fun FrontendScreen(
                             } else {
                                 BubbleStandIn(rom.title, SystemColors.color(rom.look))
                             }
-                        }
+                        } }
                         }
                         // Everything else, in one quiet line along the top (not while moving between islands).
                         // In a folder: its name along the top, in its colour, and how to get back out.
@@ -1642,7 +1643,7 @@ fun FrontendScreen(
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)).clickable(enabled = false) {}) {
-            MapLines(top = false, frontAccent(), strength = 0.5f)
+            MapLines(top = false, MapSilver, strength = 0.35f)
             Column(
                 Modifier.align(Alignment.TopCenter).padding(top = 70.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1836,7 +1837,6 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
     val quiet = quietLook()
     // (Game art: its disc or cartridge is simply there, coming in with the rest as you move to it.)
     val r = if (!detailed) 0f else if (quiet) 1f else rest.value
-    var whole by remember { mutableStateOf(true) }
     val turning = LocalTurn.current != null
     Box(Modifier.fillMaxSize().background(if (turning) Color.Transparent else if (quiet) Color.Black else Color(0xFF0C0B0E))) {
         if (spot == null) {
@@ -1851,7 +1851,9 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         }
         val picture = spot.hero ?: spot.cover
         Box(Modifier.fillMaxSize().topArt()) {
-        if (picture != null && quiet) ArtLayer(picture, top = true, tilt.takeIf { moving }, onWhole = { whole = it }, tint = backdropTint(rememberArtColor(picture, SystemColors.color(spot.rom.look)))) { 0.5f }
+        // (Dimmer while its logo's in the middle on its own, up to full as you settle on it.)
+        val entrance = LocalEntrance.current
+        if (picture != null && quiet) SharpArt(picture, tilt.takeIf { moving }, tint = backdropTint(rememberArtColor(picture, SystemColors.color(spot.rom.look)))) { 0.5f + 0.5f * (entrance?.shade() ?: 1f) }
         else if (picture != null) {
             AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current).data(picture).crossfade(320).build(),
@@ -1865,17 +1867,15 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         // The picture on the left, falling away to black on the right, where the game is written.
         Box(
             Modifier.fillMaxSize().topShade().background(
-                // (Game art: all the way to black, before the words begin.)
-                // (Running on down to the bottom screen, it stays a little lighter across the middle.)
-                if (quiet && whole && picture != null) Brush.horizontalGradient(0.36f to Color.Transparent, 0.53f to Color.Black.copy(alpha = 0.66f), 0.68f to Color.Black.copy(alpha = 0.94f))
+                // (Game art: the picture's clear on the left, and all the way to black as the words begin.)
+                if (quiet && picture != null) Brush.horizontalGradient(0.33f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.52f), 0.55f to Color.Black.copy(alpha = 0.95f), 0.60f to Color.Black)
                 else if (quiet) Brush.horizontalGradient(0.24f to Color.Transparent, 0.42f to Color.Black.copy(alpha = 0.62f), 0.56f to Color.Black)
                 else Brush.horizontalGradient(0.34f to Color.Transparent, 0.6f to Color(0xE608080A), 0.72f to Color(0xFA08080A), 1f to Color(0xFF08080A)),
             ),
         )
-        Box(Modifier.fillMaxSize().background(if (quiet && whole && picture != null) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.4f to Color.Transparent) else if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
-        // Settings' map lines, here too, in the game's colour.
-        if (quiet) MapLines(top = true, rememberArtColor(picture, SystemColors.color(spot.rom.look)))
-        if (quiet) LightSeam()
+        Box(Modifier.fillMaxSize().background(if (quiet && picture != null) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.27f to Color.Transparent, 0.66f to Color.Transparent, 0.96f to Color.Black.copy(alpha = 0.94f)) else if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
+        // Settings' map lines, here too (fainter over the picture than on plain black).
+        if (quiet) MapLines(top = true, MapSilver, strength = if (picture != null) 0.45f else MAP_LINES)
         }
         val logo = spot.logo
         // The game's logo, in the middle of its picture (giving way to its disc or cartridge).
@@ -1897,10 +1897,9 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt, inFolder: Boolean = f
         if (!inFolder && !quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (r > 0f) RestedDetails(spot, media, r, dim = !quiet) { clock.floatValue }
         if (quiet) {
-            val color = rememberArtColor(picture, SystemColors.color(spot.rom.look))
             val changed by GamePlays.changed.collectAsState()
             val sessions = remember(spot.rom.id, changed) { GamePlays.sessions(context, spot.rom.id) }
-            QuietColumn(spot.system, spot.rom.title, spot.rom.id, spot.description, playedLine(spot.playTime, sessions.lastOrNull()), color, logo = spot.logo,
+            QuietColumn(spot.system, spot.rom.title, spot.rom.id, spot.description, playedLine(spot.playTime, sessions.lastOrNull()), Color.White, logo = spot.logo,
                 facts = if (spot.description == null && spot.folder == null) factsFor(spot, sessions, named = spot.logo == null) else null)
         } else {
             ColumnRule()
@@ -2273,7 +2272,7 @@ private fun DroppedPiece(
         // Your games dim as it comes down.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.6f * dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }.background(Color.Black))
         // (The map lines stay, over the dark.)
-        if (quietLook()) MapLines(top = false, gameColor(), Modifier.graphicsLayer { alpha = dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }, strength = 0.8f)
+        if (quietLook()) MapLines(top = false, MapSilver, Modifier.graphicsLayer { alpha = dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }, strength = 0.5f)
         MediaPiece(
             media, cover, rom.title, picture, size, rom.look,
             Modifier.align(Alignment.Center)
@@ -2354,8 +2353,6 @@ private fun CoverAndMedia(spot: Spotlight, media: Media, r: Float, t: () -> Floa
         val restX = 55.dp + areaW / 2
         val restY = screenH / 2 + 28.dp
         val place = Modifier.offset(restX - pieceSize / 2, restY - pieceH / 2)
-        // (Light in the game's colour behind it.)
-        if (dropping == null) Box(place.size(pieceSize, pieceH).topGlow())
         // Its reflection in the glossy floor: upside down just under it, fading out.
         if (dropping == null) MediaPiece(
             media, spot.cover, spot.rom.title, spot.media, pieceSize, spot.rom.look,

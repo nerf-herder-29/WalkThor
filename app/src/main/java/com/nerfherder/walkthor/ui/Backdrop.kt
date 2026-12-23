@@ -33,6 +33,9 @@ internal object Backdrop {
     }
 }
 
+/** How much of the art shows behind your games on the bottom screen: a hint of it, so it doesn't colour everything. */
+internal const val BACKDROP_ART = 0.20f
+
 /**
  * The bottom screen's picture ([picture] null: none): the game's art, as one with the top
  * screen's (see ArtLayer), fading from one game's to the next.
@@ -46,7 +49,7 @@ internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
             ArtLayer(
                 p, top = false, tilt, onWhole = { whole = it },
                 tint = if (p is Uri) backdropTint(rememberArtColor(p, Color.White)) else null,
-            ) { 0.44f }
+            ) { BACKDROP_ART }
             Box(
                 Modifier.fillMaxSize().background(
                     // (Running on from the top screen, it isn't dark where the two meet.)

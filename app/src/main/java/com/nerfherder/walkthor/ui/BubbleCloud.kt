@@ -393,8 +393,8 @@ fun BubbleCloud(
                     .graphicsLayer {
                         scaleX = s.coerceAtLeast(0.01f); scaleY = s.coerceAtLeast(0.01f)
                         alpha = alphaAt(sd) * fade * edgeFade * (if (!isSel && launching == null && finish == null) QuietLook.ALPHA else 1f)
-                        // The others drained of most of their colour, so the one you're on stands out.
-                        if (!isSel && launching == null && finish == null) QuietLook.drained?.let { renderEffect = it }
+                        // (The others in their own full colours: see quietDim.)
+                        if (!isSel && launching == null && finish == null) QuietLook.vivid?.let { renderEffect = it }
                     }
                     .litSpot(spotKey, i)
                     .cascadePiece(cascade, spotKey, i, liftPx)

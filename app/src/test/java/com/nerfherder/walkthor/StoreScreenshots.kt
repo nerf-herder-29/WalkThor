@@ -2204,7 +2204,7 @@ class StoreScreenshots {
         }
         finishes("") {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                com.nerfherder.walkthor.ui.BackdropPicture(hero); com.nerfherder.walkthor.ui.BottomMapLines(apps = false)
+                com.nerfherder.walkthor.ui.BackdropPicture(hero); com.nerfherder.walkthor.ui.BottomMapLines()
                 com.nerfherder.walkthor.ui.FrontendScreen(roms = roms, books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
             }
         }
@@ -2214,7 +2214,7 @@ class StoreScreenshots {
     @Test
     fun finishApps() = finishes("apps-", apps = true) {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-            com.nerfherder.walkthor.ui.BottomMapLines(apps = true)
+            com.nerfherder.walkthor.ui.BottomMapLines()
             com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, preview = fakeApps(), onSwitch = {}, onSettings = {})
         }
     }
@@ -2252,7 +2252,7 @@ class StoreScreenshots {
         fun item(l: String, d: String? = null) = com.nerfherder.walkthor.ui.GameMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, l, d) {}
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(spot.hero); com.nerfherder.walkthor.ui.BottomMapLines(apps = false) }
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(spot.hero); com.nerfherder.walkthor.ui.BottomMapLines() }
                 com.nerfherder.walkthor.ui.FrontendScreen(roms = frontendRoms(), books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
                 com.nerfherder.walkthor.ui.GameMenuPage(
                     title = "The Legend of Ember Hollow: Echoes of the Lantern Keep", systemName = "Nintendo GameCube", systemColor = com.nerfherder.walkthor.ui.SystemColors.color("gc"),
@@ -2358,7 +2358,7 @@ class StoreScreenshots {
         val hero = fakeArt("hero", 960, 540); preload(hero)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                com.nerfherder.walkthor.ui.BackdropPicture(hero); com.nerfherder.walkthor.ui.BottomMapLines(apps = false)
+                com.nerfherder.walkthor.ui.BackdropPicture(hero); com.nerfherder.walkthor.ui.BottomMapLines()
                 com.nerfherder.walkthor.ui.FrontendScreen(roms = frontendRoms(), books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
             }
         }
@@ -2518,7 +2518,7 @@ class StoreScreenshots {
         val hero = fakeArt("hero", 960, 540)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                com.nerfherder.walkthor.ui.BackdropPicture(hero); com.nerfherder.walkthor.ui.BottomMapLines(apps = false)
+                com.nerfherder.walkthor.ui.BackdropPicture(hero); com.nerfherder.walkthor.ui.BottomMapLines()
                 com.nerfherder.walkthor.ui.FrontendScreen(
                     roms = frontendRoms(), books = shelf, coverFile = { null },
                     onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {},
