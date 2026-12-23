@@ -234,6 +234,8 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         }
     }
     val moves = quiet && topMoves()
+    AppWallWhile()
+    val wall by AppWall.picture.collectAsState()
     val turning = LocalTurn.current != null
     Box(
         Modifier.fillMaxSize().background(if (turning) Color.Transparent else Color.Black),
@@ -284,23 +286,10 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         Box(Modifier.fillMaxSize().background(if (turning) Color.Transparent else if (quiet) Color.Black else Color(0xFF08080A))) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
             if (app != null) {
-                val icon = app.icon
-                val tint = remember(app.packageName) { iconTint(icon) }
-                // On the left, a field in the icon's own colour (as a game's art), falling away to
-                // black on the right where the app is written.
+                // Behind it: the map lines, and all your apps on a wall (as a game has its art).
                 Box(Modifier.fillMaxSize().topArt()) {
-                // Coming on, its colour glows from the middle; then that gives way to the field behind
-                // the icon. Both are light on black right across the screen, so neither has an edge.
-                val glow = with(androidx.compose.ui.platform.LocalDensity.current) { 620.dp.toPx() }
-                if (comesOn) Box(Modifier.fillMaxSize().topShade(gone = true).background(Brush.radialGradient(0f to tint.copy(alpha = 0.16f), 1f to tint.copy(alpha = 0f), radius = glow)))
-                Box(Modifier.fillMaxSize().topShade().drawBehind {
-                    val on = ghost(app.packageName)
-                    drawRect(Brush.linearGradient(
-                        0f to tint.copy(alpha = 0.16f * on), 0.45f to tint.copy(alpha = 0.05f * on), 0.85f to tint.copy(alpha = 0f),
-                        start = androidx.compose.ui.geometry.Offset.Zero, end = androidx.compose.ui.geometry.Offset(size.width * 0.62f, size.height * 0.9f),
-                    ))
-                })
                 MapLines(top = true, MapSilver, strength = MAP_LINES)
+                wall?.let { AppWallBehind(it, entrance) { ghost(app.packageName) } }
                 }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).
@@ -343,7 +332,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                         // Its reflection: upside down just under it, fading out (gone while it's away).
                         Box(
                             Modifier.padding(top = 10.dp).topReflection().size(TOP_ICON, 60.dp).clipToBounds()
-                                .graphicsLayer { alpha = 0.16f * under(app.packageName); scaleY = -1f }
+                                .graphicsLayer { alpha = (if (wall == null) 0.16f else 0f) * under(app.packageName); scaleY = -1f }
                                 .drawWithContent {
                                     drawContent()
                                     drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)

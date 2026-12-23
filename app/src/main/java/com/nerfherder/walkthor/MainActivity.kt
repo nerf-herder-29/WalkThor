@@ -361,6 +361,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
      */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        com.nerfherder.walkthor.ui.AppWall.release()
         @Suppress("DEPRECATION")
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE) {
             com.nerfherder.walkthor.data.PdfSource.trimAll()

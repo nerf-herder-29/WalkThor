@@ -1083,6 +1083,7 @@ class StoreScreenshots {
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun appsTop() {
         com.nerfherder.walkthor.ui.AppsTop.position.value = 7
+        com.nerfherder.walkthor.ui.AppWall.make(fakeApps())
         content { com.nerfherder.walkthor.ui.AppsExplainer(fakeApps().first(), 24) }
         settle()
         shot("50-apps-top")
@@ -2328,6 +2329,7 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, true)
         val apps = fakeApps()
         val now = androidx.compose.runtime.mutableStateOf(apps[1])
+        com.nerfherder.walkthor.ui.AppWall.make(fakeApps())
         content { com.nerfherder.walkthor.ui.AppsExplainer(now.value, 24) }
         settle(); settle()
         compose.mainClock.autoAdvance = false
@@ -2341,6 +2343,7 @@ class StoreScreenshots {
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
     fun topAppFalls() {
         val one = fakeApps().first()
+        com.nerfherder.walkthor.ui.AppWall.make(fakeApps())
         content { com.nerfherder.walkthor.ui.AppsExplainer(one, 24) }
         settle(); settle()
         compose.mainClock.autoAdvance = false
@@ -2378,6 +2381,7 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, true)
         listOfNotNull(b.hero, b.cover, b.logo).forEach { preload(it) }
         val mode = androidx.compose.runtime.mutableStateOf("games")
+        com.nerfherder.walkthor.ui.AppWall.make(fakeApps())
         val one = fakeApps().first()
         content {
             com.nerfherder.walkthor.ui.TopPages(mode.value) { m ->
