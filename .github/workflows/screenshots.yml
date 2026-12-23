@@ -19,7 +19,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # Downloads kept between runs (this branch may save them too), so Maven Central doesn't turn
+      # us away for asking too often.
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: robolectric-${{ hashFiles('app/build.gradle.kts', 'gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
       - name: Render screenshots
         run: |
           set -o pipefail

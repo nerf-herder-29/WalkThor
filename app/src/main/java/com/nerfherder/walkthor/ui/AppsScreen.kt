@@ -863,10 +863,10 @@ internal fun AppMenu(
             GameMenuItem(
                 androidx.compose.material.icons.Icons.Filled.Star,
                 if (pinned) "Take out of your dock" else "Pin to your dock",
-                if (pinned) "It stays in All apps" else "Kept at the front of your apps",
+                if (quietLook()) null else if (pinned) "It stays in All apps" else "Kept at the front of your apps",
                 action = onTogglePin,
             ),
-            GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "App info", "Android\u2019s page for it: storage, permissions, notifications", action = onInfo),
+            GameMenuItem(androidx.compose.material.icons.Icons.Filled.Info, "App info", if (quietLook()) "storage, permissions" else "Android\u2019s page for it: storage, permissions, notifications", action = onInfo),
         ),
         onClose = onDismiss,
         // In the shape your apps are in (a bubble, a cover, a square…), as on the games' page.
