@@ -448,7 +448,7 @@ fun GameLayout(
                     LaunchedEffect(selected) { state.animateScrollToItem((selected - 3).coerceAtLeast(0)) }
                     LazyColumn(
                         state = state,
-                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 54.dp, bottom = 92.dp),
+                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = if (compact) 10.dp else 54.dp, bottom = if (compact) 12.dp else 92.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {

@@ -630,6 +630,10 @@ fun AppsScreen(
                         app.icon?.let { androidx.compose.foundation.Image(it, contentDescription = app.label, modifier = Modifier.fillMaxSize(0.78f)) }
                     }
                 }
+                // On the Shelf: a case in its icon's colour, with the icon on the front.
+                val appCase: @Composable (Int) -> Unit = { i ->
+                    list.getOrNull(i)?.let { a -> PlainCase(remember(a.packageName) { iconTint(a.icon) }) { Box(Modifier.align(Alignment.Center).size(116.dp).clip(RoundedCornerShape(30.dp))) { appPiece(i) } } }
+                }
                 // The finish on your apps (see Finish), in the colour of the one you're on.
                 val onIt = list.getOrNull(selected)
                 val appColor by androidx.compose.animation.animateColorAsState(remember(onIt?.packageName) { readable(iconTint(onIt?.icon)) }, androidx.compose.animation.core.tween(260), label = "app colour")
@@ -662,7 +666,7 @@ fun AppsScreen(
                     // On the Shelf, an app's case is in its icon's colour, with the icon on it.
                     spine = { i -> list.getOrNull(i)?.let { a -> PlainCase(remember(a.packageName) { iconTint(a.icon) }) { Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp).size(28.dp).clip(RoundedCornerShape(7.dp))) { appPiece(i) } } } },
                     spineTop = 36.dp,
-                    item = if (layout != GamesLayout.SHELF) appPiece else { i -> list.getOrNull(i)?.let { a -> PlainCase(remember(a.packageName) { iconTint(a.icon) }) { Box(Modifier.align(Alignment.Center).size(116.dp).clip(RoundedCornerShape(30.dp))) { appPiece(i) } } } },
+                    item = if (layout == GamesLayout.SHELF) appCase else appPiece,
                 ) else BubbleCloud(
                     spotKey = "apps",
                     step = 84.dp * bubbleScale,
