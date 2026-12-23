@@ -2347,6 +2347,45 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.AppDrop.now.value = null
     }
 
+    /** Every layout and size at the Thor's own bottom screen's height (a little less than the other shots'). */
+    @Test
+    @Config(qualifiers = "w540dp-h470dp-land-xhdpi")
+    fun layoutsOnTheThor() {
+        val ui = com.nerfherder.walkthor.ui.GamesLayout
+        val sizes = com.nerfherder.walkthor.ui.LayoutSize.entries
+        val art = com.nerfherder.walkthor.data.GameArt.get(app)
+        val roms = frontendRoms()
+        roms.forEachIndexed { i, rom ->
+            val u = fakeArt("cover$i", 220, 220, turn = i * 47f)
+            runBlocking { art.setCustom(rom, com.nerfherder.walkthor.data.GameArt.Kind.COVER, u) }
+            art.picture(rom, com.nerfherder.walkthor.data.GameArt.Kind.COVER)?.let { preload(it) }
+        }
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.BottomMapLines()
+                com.nerfherder.walkthor.ui.FrontendScreen(roms = roms, books = shelf, coverFile = { null }, onOpenGuide = {}, onAddGuideFor = {}, onOpenLibrary = {})
+            }
+        }
+        settle(); settle()
+        for (l in ui.entries) {
+            ui.set(app, l)
+            val each = if (l == com.nerfherder.walkthor.ui.GamesLayout.GRID || l == com.nerfherder.walkthor.ui.GamesLayout.BUBBLES) sizes else listOf(com.nerfherder.walkthor.ui.LayoutSize.MEDIUM)
+            for (z in each) {
+                ui.setGridSize(app, z); ui.setBubbleSize(app, z)
+                settle(); settle()
+                shot("check-thor-${l.name.lowercase()}-${z.name.lowercase()}")
+                if (l == com.nerfherder.walkthor.ui.GamesLayout.GRID) org.junit.Assert.assertEquals(
+                    when (z) { com.nerfherder.walkthor.ui.LayoutSize.SMALL -> 4; com.nerfherder.walkthor.ui.LayoutSize.MEDIUM -> 3; else -> 2 }, ui.gridRows(),
+                )
+            }
+        }
+        ui.set(app, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+        ui.setGridSize(app, com.nerfherder.walkthor.ui.LayoutSize.MEDIUM); ui.setBubbleSize(app, com.nerfherder.walkthor.ui.LayoutSize.MEDIUM)
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
+        roms.forEach { art.clearCustom(it) }
+    }
+
     /** The Shelf turning from one case to the next. */
     @Test
     fun shelfTurns() {
