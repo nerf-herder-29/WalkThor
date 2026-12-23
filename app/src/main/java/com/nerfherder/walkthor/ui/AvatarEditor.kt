@@ -237,6 +237,7 @@ fun AvatarEditor(onDone: () -> Unit, startTab: Int = 2, from: String = "GAMES") 
                 .focusable(),
         ) {
             val accent = frontAccent()
+            MapLines(top = false, accent, strength = 0.6f)
             // Stacked: the title, then you and the parts (taking whatever room is left), then the
             // buttons. Nothing is placed by fixed offsets, so a larger text or display size can't
             // push anything off the edges; everything in the middle is sized to the room it has.

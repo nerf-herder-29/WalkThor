@@ -88,6 +88,7 @@ fun LibrarySpotlight(spot: LibrarySpot?) {
         }
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0xF008080A), 0.55f to Color(0x9908080A), 1f to Color(0x6608080A))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xE608080A))))
+        MapLines(top = true, accent, strength = 0.6f)
         Text(
             "Library", color = BookColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp),

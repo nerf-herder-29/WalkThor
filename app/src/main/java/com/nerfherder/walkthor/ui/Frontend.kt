@@ -1642,6 +1642,7 @@ fun FrontendScreen(
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)).clickable(enabled = false) {}) {
+            MapLines(top = false, frontAccent(), strength = 0.5f)
             Column(
                 Modifier.align(Alignment.TopCenter).padding(top = 70.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
