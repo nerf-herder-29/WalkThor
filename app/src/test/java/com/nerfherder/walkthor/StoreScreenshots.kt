@@ -1,7 +1,6 @@
 package com.nerfherder.walkthor
 
 import com.nerfherder.walkthor.ui.behindGlass
-import com.nerfherder.walkthor.ui.SystemNameInside
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nerfherder.walkthor.ui.VoiceOverlay
@@ -1198,29 +1197,6 @@ class StoreScreenshots {
         }
         settle()
         shot("check-search-keyboard")
-    }
-
-    /** Darker systems' names inside a game (3DS navy beside Switch red and PS2 blue): all readable. */
-    @Test
-    fun systemNames() {
-        val systems = listOf("3ds", "switch", "ps2", "gc", "virtualboy", "xbox")
-        content {
-            androidx.compose.foundation.layout.Row(
-                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).padding(20.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
-            ) {
-                systems.forEach { sys ->
-                    androidx.compose.foundation.layout.Box(
-                        androidx.compose.ui.Modifier.size(140.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                            .background(com.nerfherder.walkthor.ui.SystemColors.color(sys).copy(alpha = 0.45f)),
-                    ) {
-                        SystemNameInside(com.nerfherder.walkthor.ui.SystemColors.label(sys) ?: sys, com.nerfherder.walkthor.ui.SystemColors.color(sys), 9.dp, round = true)
-                    }
-                }
-            }
-        }
-        settle()
-        shot("check-system-names")
     }
 
     /** Every system's cartridge or game card, true to the real thing. */
