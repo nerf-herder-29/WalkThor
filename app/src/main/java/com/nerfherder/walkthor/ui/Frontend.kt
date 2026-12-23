@@ -1,6 +1,7 @@
 package com.nerfherder.walkthor.ui
 
 import com.nerfherder.walkthor.data.look
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Info

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.nerfherder.walkthor.data.look
 
 /** The highlight colour on this page in place of your lights' (see [frontAccent]): the game's art's, with Game art's look. */
 val LocalAccent = compositionLocalOf<Color?> { null }
