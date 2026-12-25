@@ -79,8 +79,8 @@ internal object TrailArt {
         shade.shader = if (top) android.graphics.LinearGradient(0f, 0f, w.toFloat(), 0f, intArrayOf(0, 0, 0xBB000000.toInt(), 0xDD000000.toInt()), floatArrayOf(0f, 0.3f, 0.56f, 1f), android.graphics.Shader.TileMode.CLAMP)
         else android.graphics.LinearGradient(0f, 0f, w.toFloat(), 0f, intArrayOf(0x66000000, 0xBB000000.toInt(), 0xCC000000.toInt()), floatArrayOf(0f, 0.32f, 1f), android.graphics.Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), shade)
-        // (Over the shade, so it's just as it is on your games.)
-        texture(top, w, h)?.let { c.drawBitmap(it, 0f, 0f, Paint().apply { this.color = TextureInk.toArgb(); alpha = (255 * TEXTURE).toInt().coerceIn(0, 255) }) }
+        // (Over the shade, as it is on your games; fainter down the bottom screen, behind the settings' small words.)
+        texture(top, w, h)?.let { c.drawBitmap(it, 0f, 0f, Paint().apply { this.color = TextureInk.toArgb(); alpha = ((if (top) 255 else 105) * TEXTURE).toInt().coerceIn(0, 255) }) }
         // (One of each screen's at a time: another colour's goes.)
         made.keys.filter { it.top == top }.forEach { made.remove(it) }
         made[key] = b
@@ -131,7 +131,10 @@ internal object TrailArt {
             val dx = (x - W / 2f) / 760f; val dy = (y - H / 2f) / 620f
             val far = kotlin.math.sqrt(dx * dx + dy * dy)
             val on = when { far < 0.2f -> 1f; far < 0.7f -> 1f - 0.67f * (far - 0.2f) / 0.5f; else -> (0.33f - 0.20f * (far - 0.7f) / 0.3f).coerceAtLeast(0.13f) }
-            p.alpha = (DOTS * on).toInt()
+            // (Much fainter behind the game's name and description: beside small words they read as full stops.)
+            val ex = (x - 710f) / 340f; val ey = (y - 285f) / 225f
+            val clear = if (top && words) 0.22f + 0.78f * ((kotlin.math.sqrt(ex * ex + ey * ey) - 0.72f) / 0.28f).coerceIn(0f, 1f) else 1f
+            p.alpha = (DOTS * on * clear).toInt()
             c.drawCircle(x, y, 1.15f, p)
         }
         c.restore()
