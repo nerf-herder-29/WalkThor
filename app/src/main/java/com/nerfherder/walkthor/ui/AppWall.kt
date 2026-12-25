@@ -52,12 +52,19 @@ internal fun wallOrder(count: Int, icon: Boolean): IntArray {
         val dx = -170 + col * 140 + (row % 2) * 70 + 58 - 510.0; val dy = -170 + row * 138 + 58 - 280.0
         val x = 510 + dx * kotlin.math.cos(turn) - dy * kotlin.math.sin(turn); val y = 280 + dx * kotlin.math.sin(turn) + dy * kotlin.math.cos(turn)
         val far = kotlin.math.hypot(x - 259, y - 262)
+        // How light it is there (see [WallBehind]), and how much of it is on the screen.
+        fun up(v: Double, from: Double, to: Double) = ((v - from) / (to - from)).coerceIn(0.0, 1.0)
+        var light = (1 - up(x, 288.0, 557.0)) * (0.45 + 0.55 * up(y, 0.0, 151.0)) * (1 - 0.94 * up(y, 346.0, 513.0))
+        light *= up(x, -58.0, 58.0) * up(y, -58.0, 58.0)
+        if (icon) light *= if (far < 135) 0.0 else 0.18 + 0.82 * up(far, 79.0, 248.0)
+        // (Your avatar's there.)
+        if (kotlin.math.hypot(x - 92, y - 62) < 80) light *= 0.3
         val rank = when {
-            x in 20.0..460.0 && y in 50.0..450.0 && (!icon || far > 135) -> 0
+            light > 0.05 -> 0
             x in -40.0..1000.0 && y in -40.0..580.0 -> 1
             else -> 2
         }
-        return rank to far
+        return rank to (if (rank == 0) -light else far)
     }
     val to = IntArray(WALL_ROWS * WALL_COLS) { -1 }
     val used = IntArray(count)
