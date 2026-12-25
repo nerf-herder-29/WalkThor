@@ -88,7 +88,7 @@ fun AppLaunchOverlay() {
     }
     // Out of the app's icon where it is on this screen (the Apps top screen, or the icon that dropped
     // down to choose a screen): its colour opens out from it in a circle, the icon staying put.
-    val spot = remember(c) { here?.let { AppDrop.spots[it] }?.takeIf { it.pkg == c.pkg } }
+    val spot = remember(c) { here?.let { AppDrop.landed[it]?.takeIf { s -> s.pkg == c.pkg } ?: AppDrop.spots[it] }?.takeIf { it.pkg == c.pkg } }
     if (spot != null) {
         val b = spot.bounds
         val density = androidx.compose.ui.platform.LocalDensity.current

@@ -381,20 +381,23 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         }
         // Outside the fade between apps, so it rolls from one number to the next.
         if (app != null && !quiet) PlaceNumber(appPosition, count)
+        // On its way to a screen: only the wall, lit up, and its icon landing in the middle.
+        val lit = remember { androidx.compose.animation.core.Animatable(0f) }
+        AppArrives(app, lit, displayId)
         // Your avatar beside the clock (glancing as you move through your apps).
         val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
         val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
         val topContext = androidx.compose.ui.platform.LocalContext.current
         LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(topContext) }
         if (meShown) LiveAvatar(me, TOP_AVATAR, Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 24.dp), ring = true, rest = 0.3f, place = appPosition)
-        ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (meShown) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (meShown) TOP_CLOCK else 40.dp))
+        ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (meShown) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (meShown) TOP_CLOCK else 40.dp).graphicsLayer { alpha = 1f - lit.value })
         // Each screen's brightness, top right, as on the games screen.
         if (!quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (app != null && quiet) androidx.compose.runtime.CompositionLocalProvider(LocalAccent provides readable(iconTint(app.icon))) {
             TopHintLine(listOf(
                 HintKey(listOf("L1", "R1"), "Games"), HintKey("SELECT", "Hold to talk"), HintKey("START", "Settings"),
                 HintKey("Y", "Avatar"), HintKey("X", "Options"), HintKey("A", "Open"),
-            ), Modifier.topHints())
+            ), Modifier.topHints().graphicsLayer { alpha = 1f - lit.value })
         }
         if (app != null && !quiet) Row(
             Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp),

@@ -1,5 +1,8 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -127,6 +130,7 @@ internal object AppWall {
         if (icons.isEmpty()) return
         val b = hang(icons, corner = 28f, icon = true) ?: return
         madeFor = names
+        b.prepareToDraw()
         picture.value = b.asImageBitmap()
     }
 
@@ -247,5 +251,70 @@ internal fun WallBehind(wall: ImageBitmap, e: Entrance, icon: Boolean, iconThere
             val r = size.height * (0.70f - 0.24f * k)
             drawRect(Brush.radialGradient(0.32f to Color.Black.copy(alpha = 0.82f * iconThere()), 1f to Color.Transparent, center = at, radius = r))
         })
+    }
+}
+
+/**
+ * Your wall of apps lit up, and nothing else, while an app's on its way to a screen (as a game's art
+ * is on both screens: see LightsUp). A little darker in the middle, where its icon lands.
+ */
+@Composable
+internal fun LitWall(top: Boolean, amount: () -> Float) {
+    val wall by AppWall.picture.collectAsState()
+    // (Never quite nothing, so the picture's already on this screen when it's wanted: no hitch as you swipe.)
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = amount().coerceIn(0.004f, 1f) }.drawBehind { drawRect(Color.Black) }) {
+        wall?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.92f }) }
+        Box(Modifier.fillMaxSize().drawBehind {
+            drawRect(Brush.radialGradient(0.2f to Color.Black.copy(alpha = 0.62f), 1f to Color.Transparent, center = center, radius = size.height * 0.62f))
+            drawRect(
+                if (top) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.4f to Color.Transparent)
+                else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
+            )
+        })
+        FineTexture(top, Color.White, words = false)
+    }
+}
+
+/** The top screen's half of opening an app: the wall lights up, and (going up) its icon comes in and lands in the middle. */
+@Composable
+internal fun AppArrives(app: InstalledApp?, lit: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>, displayId: Int?) {
+    val going by AppDrop.going.collectAsState()
+    // (Kept while it fades away again.)
+    var last by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<AppDrop.Go?>(null) }
+    val come = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    val rock = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(going) {
+        val g = going
+        if (g == null) {
+            if (last != null) lit.animateTo(0f, androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            last = null
+            return@LaunchedEffect
+        }
+        come.snapTo(0f); rock.snapTo(0f)
+        last = g
+        lit.animateTo(1f, androidx.compose.animation.core.tween(AppDrop.LIT_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    LaunchedEffect(going) {
+        if (going?.up != true) return@LaunchedEffect
+        kotlinx.coroutines.delay(AppDrop.ARRIVE_AT)
+        come.animateTo(1f, androidx.compose.animation.core.tween(AppDrop.ARRIVE_MS, easing = { x -> 1f - (1f - x) * (1f - x) * (1f - x) }))
+        rock.animateTo(1f, androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    if (last == null) return
+    LitWall(top = true) { lit.value }
+    if (app == null || last?.up != true || last?.pkg != app.packageName) return
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { displayId?.let { AppDrop.landed.remove(it) } } }
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        val below = maxHeight / 2 + TOP_ICON / 2 + 20.dp
+        Box(
+            Modifier.onGloballyPositioned { at -> displayId?.let { AppDrop.landed[it] = AppDrop.Spot(app.packageName, at.boundsInWindow(), round = false) } }
+                .size(TOP_ICON)
+                .graphicsLayer {
+                    translationY = below.toPx() * (1f - come.value)
+                    rotationZ = -6f * (1f - come.value) + 2.5f * kotlin.math.sin(rock.value * 2f * Math.PI.toFloat()) * (1f - rock.value)
+                    // (Going, once the app's come and gone: with the wall.)
+                    alpha = if (going == null) lit.value else 1f
+                },
+        ) { AppPicture(app) }
     }
 }

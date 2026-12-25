@@ -34,6 +34,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
@@ -2373,6 +2374,66 @@ class StoreScreenshots {
         }
         ui.set(app, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
+    }
+
+    /** Swiping an app up or down on the bottom screen: it follows, then goes, over the wall lit up. */
+    @Test
+    @Config(qualifiers = "w540dp-h470dp-land-xhdpi")
+    fun appSwiped() {
+        val one = fakeApps().first()
+        com.nerfherder.walkthor.ui.AppWall.make(fakeApps())
+        val picked = mutableListOf<Boolean>()
+        val round = androidx.compose.runtime.mutableStateOf(0)
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                androidx.compose.runtime.key(round.value) {
+                    com.nerfherder.walkthor.ui.ScreenChoice(one, androidx.compose.runtime.remember { com.nerfherder.walkthor.ui.ScreenChoiceState() }, pick = { top, _ -> picked += top }, cancel = {}, dropIn = true)
+                }
+            }
+        }
+        for ((name, way) in listOf("up" to -1f, "down" to 1f)) {
+            settle()
+            compose.mainClock.autoAdvance = false
+            // A little way, and let go: back to the middle.
+            compose.onRoot().performTouchInput { down(center); repeat(6) { moveBy(androidx.compose.ui.geometry.Offset(0f, way * 14f), 40) }; repeat(4) { moveBy(androidx.compose.ui.geometry.Offset.Zero, 60) }; up() }
+            step(900)
+            org.junit.Assert.assertEquals(0, picked.size)
+            compose.onRoot().performTouchInput { down(center); repeat(6) { moveBy(androidx.compose.ui.geometry.Offset(0f, way * 45f), 16) } }
+            step(40)
+            shot("check-app-swipe-$name-1")
+            compose.onRoot().performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, way * 45f), 16); up() }
+            step(120); shot("check-app-swipe-$name-2")
+            step(460); shot("check-app-swipe-$name-3")
+            step(1200)
+            org.junit.Assert.assertEquals(listOf(way < 0), picked.toList())
+            picked.clear()
+            com.nerfherder.walkthor.ui.AppDrop.going.value = null
+            round.value++
+            compose.mainClock.autoAdvance = true
+        }
+        com.nerfherder.walkthor.ui.AppWall.release()
+    }
+
+    /** The top screen's half: the wall lit up, the icon landing in the middle, and back to normal after. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun appArrivesOnTop() {
+        val one = fakeApps().first()
+        val drop = com.nerfherder.walkthor.ui.AppDrop
+        com.nerfherder.walkthor.ui.AppWall.make(fakeApps())
+        content { com.nerfherder.walkthor.ui.AppsExplainer(one, 24) }
+        settle(); settle()
+        compose.mainClock.autoAdvance = false
+        drop.set(one.packageName, com.nerfherder.walkthor.ui.AppDrop.Stage.FALL)
+        step(1000)
+        drop.going.value = com.nerfherder.walkthor.ui.AppDrop.Go(one.packageName, up = true)
+        for ((i, ms) in listOf(400, 600).withIndex()) { step(ms); shot("check-app-arrives-${i + 1}") }
+        drop.set(one.packageName, com.nerfherder.walkthor.ui.AppDrop.Stage.BACK)
+        drop.going.value = null
+        step(1000); shot("check-app-arrives-3")
+        compose.mainClock.autoAdvance = true
+        drop.now.value = null
+        com.nerfherder.walkthor.ui.AppWall.release()
     }
 
     /** The wall's made again when an app's added, and the new one's where you see it. */

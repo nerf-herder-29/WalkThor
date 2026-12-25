@@ -36,8 +36,29 @@ object AppDrop {
     const val LAND_MS = 440
     const val RISE_MS = 440
 
+    /** On its way to the screen you chose ([up]: the top one), your wall of apps lit up on both, as a game's art is. */
+    class Go(val pkg: String, val up: Boolean)
+
+    val going = MutableStateFlow<Go?>(null)
+    /** Where it's landed in the middle of a screen (by display): its launch screen opens out of it there. */
+    val landed = java.util.concurrent.ConcurrentHashMap<Int, Spot>()
+
+    /** How long the wall takes to light up. */
+    const val LIT_MS = 420
+    /** Up: when it comes in on the top screen, how long it takes to the middle, and when the app opens. */
+    const val ARRIVE_AT = 300L
+    const val ARRIVE_MS = 460
+    const val OPEN_AT = 1_000L
+
+    /** The app's opening: the wall dims back down [after] a while (each screen on its own clock, as one may be covered). */
+    fun opened(after: Long) {
+        val g = going.value ?: return
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (going.value === g) going.value = null }, after)
+    }
+
     fun set(pkg: String, stage: Stage) {
         val d = Drop(pkg, stage)
+        if (stage == Stage.FALL) going.value = null
         now.value = d
         if (stage != Stage.FALL) {
             // Done with once it's back (the launch screen covers it by then if it's opening up there).

@@ -407,17 +407,14 @@ fun AppsScreen(
         if (!dropped) {
             AppCatalog.openOn(context, app.packageName, top)
         } else if (top) {
-            // Back up to its place on the top screen, then it opens up there out of it.
-            AppDrop.set(app.packageName, AppDrop.Stage.RISE)
-            com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
-            choiceScope.launch {
-                kotlinx.coroutines.delay(AppDrop.RISE_MS + 60L)
-                AppCatalog.openOn(context, app.packageName, top = true)
-            }
+            // It's landed in the middle of the top screen: it opens up there out of it.
+            AppCatalog.openOn(context, app.packageName, top = true)
+            AppDrop.opened(after = AppLaunchCard.LEAD_MS + 1_500)
         } else {
             // Right here, out of it; it's back in its place on the top screen meanwhile.
             AppDrop.set(app.packageName, AppDrop.Stage.BACK)
             AppCatalog.openOn(context, app.packageName, top = false)
+            AppDrop.opened(after = AppLaunchCard.LEAD_MS + 500)
             choiceScope.launch {
                 kotlinx.coroutines.delay(AppLaunchCard.LEAD_MS + 250L)
                 if (whereFor == app) whereFor = null
@@ -426,8 +423,17 @@ fun AppsScreen(
     }
     /** B: it goes back up to its place on the top screen. */
     fun cancelChoice() {
-        whereFor?.let { if (dropping) AppDrop.set(it.packageName, AppDrop.Stage.RISE) }
-        whereFor = null
+        val app = whereFor ?: return
+        if (!dropping) { whereFor = null; return }
+        // (Off the top edge here, then in from the bottom of the top screen.)
+        val state = choice
+        state.done = true
+        com.nerfherder.walkthor.data.UiSounds.play(context, com.nerfherder.walkthor.data.UiSounds.Kind.DROP_UP)
+        choiceScope.launch {
+            state.fly(-1)
+            AppDrop.set(app.packageName, AppDrop.Stage.RISE)
+            if (whereFor == app) whereFor = null
+        }
     }
     val where by AppsWhere.choice.collectAsState()
     LaunchedEffect(Unit) { AppsWhere.load(context) }
@@ -829,7 +835,7 @@ fun AppsScreen(
     androidx.compose.animation.AnimatedVisibility(
         visible = whereFor != null,
         enter = if (dropping) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)),
-        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(360)),
     ) {
         choosing?.let { (app, state, dropped) ->
             ScreenChoice(app, state, pick = { top, always -> if (whereFor == app) chosen(app, top, always) }, cancel = { if (whereFor == app) cancelChoice() }, dropIn = dropped)
