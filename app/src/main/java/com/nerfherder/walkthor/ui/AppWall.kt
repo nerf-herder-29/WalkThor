@@ -66,7 +66,9 @@ internal fun wallOrder(count: Int, icon: Boolean): IntArray {
         val lean = if (row % 2 == 0) -1 else 1
         val beside = listOf(row to col - 1, row to col + 1, row - 1 to col, row - 1 to col + lean, row + 1 to col, row + 1 to col + lean)
             .filter { (r, c) -> r in 0 until WALL_ROWS && c in 0 until WALL_COLS }.map { (r, c) -> to[r * WALL_COLS + c] }
-        val free = (0 until count).filter { it !in beside }.ifEmpty { (0 until count).toList() }
+        // (With only a few, at least not the one to its left or right.)
+        val row1 = listOf(col - 1, col + 1).filter { it in 0 until WALL_COLS }.map { to[row * WALL_COLS + it] }
+        val free = (0 until count).filter { it !in beside }.ifEmpty { (0 until count).filter { it !in row1 } }.ifEmpty { (0 until count).toList() }
         val pick = free.minWith(compareBy({ used[it] }, { it }))
         to[i] = pick; used[pick]++
     }

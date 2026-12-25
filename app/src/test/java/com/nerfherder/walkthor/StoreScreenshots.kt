@@ -2360,7 +2360,7 @@ class StoreScreenshots {
                 com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, preview = fakeApps(), onSwitch = {}, onSettings = {})
             }
         }
-        fun press(key: Int) = compose.runOnUiThread { com.nerfherder.walkthor.ui.Frontend.keyHandler!!(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, key)) }
+        fun press(key: Int) = compose.runOnUiThread { for (act in listOf(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.ACTION_UP)) com.nerfherder.walkthor.ui.Frontend.keyHandler!!(android.view.KeyEvent(act, key)) }
         for (l in com.nerfherder.walkthor.ui.GamesLayout.entries) {
             ui.set(app, l)
             settle()
