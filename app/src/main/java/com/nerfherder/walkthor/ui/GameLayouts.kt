@@ -552,7 +552,7 @@ fun GameLayout(
                         SystemFrame(
                             facts.color(i), null, big / 2f, false, ring,
                             Modifier.offset(x - big / 2f, y - big / 2f).size(big)
-                                .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
+                                .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }
                                 // (Inside its tap, so the stack's back layers lift and fade with it between games and apps.)
                                 .tap(i, light = false)
                                 .stackBehind(facts.stack(i), facts.color(i), 0.dp, StackKind.ROUND),
