@@ -1890,7 +1890,7 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
             ),
         )
         Box(Modifier.fillMaxSize().background(if (quiet && picture != null) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.27f to Color.Transparent, 0.66f to Color.Transparent, 0.96f to Color.Black.copy(alpha = 0.94f)) else if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
-        // The dots and grain, here too.
+        // The grain, here too.
         if (quiet) FineTexture(top = true, TextureInk, strength = TEXTURE)
         }
         val logo = spot.logo

@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Settings' own background: a dotted trail winding down both screens as one picture, its places in
- * your lights' colour, over the same fine dots and grain as everywhere else. Drawn once, off the
+ * your lights' colour, over the same fine grain as everywhere else. Drawn once, off the
  * main thread, into a picture for each screen, and let go when Settings closes.
  */
 internal object TrailArt {
@@ -79,8 +79,8 @@ internal object TrailArt {
         shade.shader = if (top) android.graphics.LinearGradient(0f, 0f, w.toFloat(), 0f, intArrayOf(0, 0, 0xBB000000.toInt(), 0xDD000000.toInt()), floatArrayOf(0f, 0.3f, 0.56f, 1f), android.graphics.Shader.TileMode.CLAMP)
         else android.graphics.LinearGradient(0f, 0f, w.toFloat(), 0f, intArrayOf(0x66000000, 0xBB000000.toInt(), 0xCC000000.toInt()), floatArrayOf(0f, 0.32f, 1f), android.graphics.Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), shade)
-        // (Over the shade, as it is on your games; fainter down the bottom screen, behind the settings' small words.)
-        texture(top, w, h)?.let { c.drawBitmap(it, 0f, 0f, Paint().apply { this.color = TextureInk.toArgb(); alpha = ((if (top) 255 else 105) * TEXTURE).toInt().coerceIn(0, 255) }) }
+        // (Over the shade, as it is on your games.)
+        texture(top, w, h)?.let { c.drawBitmap(it, 0f, 0f, Paint().apply { this.color = TextureInk.toArgb(); alpha = (255 * TEXTURE).toInt().coerceIn(0, 255) }) }
         // (One of each screen's at a time: another colour's goes.)
         made.keys.filter { it.top == top }.forEach { made.remove(it) }
         made[key] = b
@@ -97,9 +97,8 @@ internal object TrailArt {
     fun textureReady(top: Boolean, w: Int, h: Int, words: Boolean = true): Bitmap? = plain[listOf(top, w, h, words)]
 
     /**
-     * This screen's part of it, [w] by [h] pixels: a fine grain, as on a matte case, and a tidy grid
-     * of tiny dots, strongest where the two screens meet. It fades out along the bottom if there are
-     * [words] there. Not on the main thread.
+     * This screen's part of it, [w] by [h] pixels: a fine grain, as on a matte case. It fades
+     * out along the bottom if there are [words] there. Not on the main thread.
      */
     fun texture(top: Boolean, w: Int, h: Int, words: Boolean = true): Bitmap? {
         val key = listOf(top, w, h, words)
@@ -117,31 +116,11 @@ internal object TrailArt {
             for (x in 0 until w) { val t = next(); specks[y * row + x] = (GRAIN * (0.5f * t * t + 0.5f * pairs[x / 2])).toInt().toByte() }
         }
         b.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(specks))
-        // The dots, in one grid across both screens.
-        val c = Canvas(b)
-        val k = h / 540f
-        c.save()
-        c.scale(k, k)
-        if (!top) c.translate(-LOWER_X + (w / k - 620f) / 2f, -LOWER_Y) else c.translate((w / k - W) / 2f, 0f)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
-        val from = if (top) 0 else (LOWER_Y / PITCH).toInt()
-        val to = if (top) (540f / PITCH).toInt() else (H / PITCH).toInt()
-        for (j in from..to) for (i in -12..(W / PITCH).toInt() + 12) {
-            val x = (i + 0.5f) * PITCH; val y = (j + 0.5f) * PITCH
-            val dx = (x - W / 2f) / 760f; val dy = (y - H / 2f) / 620f
-            val far = kotlin.math.sqrt(dx * dx + dy * dy)
-            val on = when { far < 0.2f -> 1f; far < 0.7f -> 1f - 0.67f * (far - 0.2f) / 0.5f; else -> (0.33f - 0.20f * (far - 0.7f) / 0.3f).coerceAtLeast(0.13f) }
-            // (Much fainter behind the game's name and description: beside small words they read as full stops.)
-            val ex = (x - 710f) / 340f; val ey = (y - 285f) / 225f
-            val clear = if (top && words) 0.22f + 0.78f * ((kotlin.math.sqrt(ex * ex + ey * ey) - 0.72f) / 0.28f).coerceIn(0f, 1f) else 1f
-            p.alpha = (DOTS * on * clear).toInt()
-            c.drawCircle(x, y, 1.15f, p)
-        }
-        c.restore()
         if (words) {
             // (Gone before the line of buttons, or the name, along the bottom.)
             fun a(v: Float) = (v * 255).toInt() shl 24
             val keep = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+            val c = Canvas(b)
             keep.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(a(1f), a(1f), a(if (top) 0.25f else 0f)), floatArrayOf(0f, if (top) 0.80f else 0.68f, 0.92f), android.graphics.Shader.TileMode.CLAMP)
             c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), keep)
         }
@@ -149,10 +128,8 @@ internal object TrailArt {
         return b
     }
 
-    /** How strong the dots and the grain are at their strongest, of 255, and how far apart the dots are. */
-    private const val DOTS = 76f
+    /** How strong the grain is at its strongest, of 255. */
     private const val GRAIN = 44f
-    private const val PITCH = 16f
 }
 
 /** The map, on this screen. [alpha] is read as it's drawn. */
@@ -175,7 +152,7 @@ internal fun TrailMap(top: Boolean, modifier: Modifier = Modifier, alpha: () -> 
 }
 
 /**
- * WalkThor's texture: tiny dots and a fine grain, over the art and under everything else, in
+ * WalkThor's texture: a fine, matte grain, over the art and under everything else, in
  * [color]. The same in the same place on every page, so it stays put as the rest changes.
  */
 @Composable
