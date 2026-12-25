@@ -762,7 +762,7 @@ fun FrontendScreen(
         favorite = GamePlays.isFavorite(context, rom),
         details = details,
     )
-    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, folders, selected, shown.size) {
+    LaunchedEffect(current?.id, artVersion, plays, guideFor, infoVersion, folders, selected, shown.size, roms) {
         // (Coming back from your apps, the game you left stays up while the list is read again.)
         val rom = current ?: run { if (!CloudSwap.moving.value) Frontend.spotlight.value = null; return@LaunchedEffect }
         // A folder: up top, its name, how many games and how long you've played them, over its

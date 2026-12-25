@@ -93,6 +93,9 @@ data class InstalledApp(
      * for older icons, which keep their own shape, centred.
      */
     val full: ImageBitmap? = null,
+    /** When it was installed and last updated (0 if not known). */
+    val added: Long = 0L,
+    val updated: Long = 0L,
 )
 
 /** An icon read again at the size it's shown large: [fills] its square, or keeps its own shape. */
@@ -203,10 +206,10 @@ object AppCatalog {
         val list = runCatching {
             java.io.File(dir, "index.tsv").readLines().mapNotNull { line ->
                 val p = line.split('\t')
-                if (p.size != 2) return@mapNotNull null
+                if (p.size < 2) return@mapNotNull null
                 val icon = runCatching { android.graphics.BitmapFactory.decodeFile(java.io.File(dir, p[0] + ".png").path)?.asImageBitmap() }.getOrNull()
                 val full = runCatching { java.io.File(dir, p[0] + ".full.png").takeIf { it.exists() }?.let { android.graphics.BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }.getOrNull()
-                InstalledApp(p[0], p[1], icon, full)
+                InstalledApp(p[0], p[1], icon, full, added = p.getOrNull(2)?.toLongOrNull() ?: 0L, updated = p.getOrNull(3)?.toLongOrNull() ?: 0L)
             }
         }.getOrNull()
         if (!list.isNullOrEmpty() && apps.value == null) apps.value = list
@@ -219,14 +222,49 @@ object AppCatalog {
         java.io.File(context.cacheDir, "apps").deleteRecursively()
         list.forEach { a ->
             val f = java.io.File(dir, a.packageName + ".png")
-            if (!f.exists()) a.icon?.let { bmp -> f.outputStream().use { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+            // (Again if it's been updated since: it may have a new one.)
+            if (!f.exists() || f.lastModified() < a.updated) a.icon?.let { bmp -> f.outputStream().use { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
             val full = java.io.File(dir, a.packageName + ".full.png")
-            if (!full.exists()) a.full?.let { bmp -> full.outputStream().use { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+            if (!full.exists() || full.lastModified() < a.updated) a.full?.let { bmp -> full.outputStream().use { bmp.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
         }
-        java.io.File(dir, "index.tsv").writeText(list.joinToString("\n") { it.packageName + "\t" + it.label.replace('\t', ' ').replace('\n', ' ') })
+        java.io.File(dir, "index.tsv").writeText(list.joinToString("\n") { it.packageName + "\t" + it.label.replace('\t', ' ').replace('\n', ' ') + "\t" + it.added + "\t" + it.updated })
+    }
+
+    @Volatile private var watching = false
+    /** Something was installed, updated or removed, and the list hasn't been read since. */
+    @Volatile private var stale = false
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+
+    /** Keeps the list right as apps come and go while WalkThor's open (it was only read when Apps opened). */
+    fun watch(context: Context) {
+        if (watching) return
+        watching = true
+        val app = context.applicationContext
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        }
+        runCatching {
+            app.registerReceiver(object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) {
+                    // (Gone only to be replaced: the new one's right behind.)
+                    if (i.action == Intent.ACTION_PACKAGE_REMOVED && i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+                    stale = true
+                    catchUp(app)
+                }
+            }, filter)
+        }
+    }
+
+    /** Reads the list again if it's out of date (not while a game's in front: that waits until you're back). */
+    fun catchUp(context: Context) {
+        if (!stale || apps.value == null || com.nerfherder.walkthor.gameInFront()) return
+        stale = false
+        scope.launch { refresh(context.applicationContext) }
     }
 
     suspend fun refresh(context: Context) {
+        stale = false
         val list = withContext(Dispatchers.IO) {
             val pm = context.packageManager
             val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -237,16 +275,21 @@ object AppCatalog {
                 .distinctBy { it.activityInfo.packageName }
                 .map { ri ->
                     val drawable = runCatching { ri.loadIcon(pm) }.getOrNull()
+                    val info = runCatching { pm.getPackageInfo(ri.activityInfo.packageName, 0) }.getOrNull()
                     InstalledApp(
                         packageName = ri.activityInfo.packageName,
                         label = ri.loadLabel(pm).toString(),
                         // (Larger when it's all there is of it: a layered one is shown from [InstalledApp.full].)
                         icon = drawable?.let { d -> (if (d is android.graphics.drawable.AdaptiveIconDrawable) size else size * 7 / 4).let { px -> runCatching { d.toBitmap(px, px).asImageBitmap() }.getOrNull() } },
                         full = drawable?.let { fullBleedIcon(it, size * 9 / 4) },
+                        added = info?.firstInstallTime ?: 0L, updated = info?.lastUpdateTime ?: 0L,
                     )
                 }
                 .sortedBy { it.label.lowercase() }
         }
+        // (One updated may have a new icon.)
+        val before = apps.value.orEmpty().associate { it.packageName to it.updated }
+        list.forEach { if (before[it.packageName] != it.updated) sharpIcons.remove(it.packageName) }
         apps.value = list
         withContext(Dispatchers.IO) { keep(context, list) }
     }
@@ -693,7 +736,7 @@ fun AppsScreen(
                 }
                 SelectionRing("apps", layout, ring = frontAccent(), visible = whereFor == null && !CloudSwap.moving.value)
                 // Everything else, in one quiet line along the top (not while moving between islands).
-                if (onSwitch != null && onSettings != null && !CloudSwap.moving.value && !voiceOpen) QuietLine(
+                if (onSwitch != null && onSettings != null && !CloudSwap.moving.value && !voiceOpen && whereFor == null) QuietLine(
                     onApps = true, onSwitch = onSwitch, onSettings = onSettings, onSayIt = { startVoice() },
                     modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
                 )
@@ -780,7 +823,18 @@ fun AppsScreen(
     }
 
     // Which screen: up (stick or D-pad) for the top one, down for this one; or tap a half.
-    whereFor?.let { app -> ScreenChoice(app, choice, pick = { top, always -> chosen(app, top, always) }, cancel = { cancelChoice() }, dropIn = dropping) }
+    // (Over your apps, which dim behind it, and fading away again when it's done.)
+    var choosing by remember { mutableStateOf<Triple<InstalledApp, ScreenChoiceState, Boolean>?>(null) }
+    whereFor?.let { if (choosing?.first != it || choosing?.second !== choice) choosing = Triple(it, choice, dropping) }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = whereFor != null,
+        enter = if (dropping) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)),
+    ) {
+        choosing?.let { (app, state, dropped) ->
+            ScreenChoice(app, state, pick = { top, always -> if (whereFor == app) chosen(app, top, always) }, cancel = { if (whereFor == app) cancelChoice() }, dropIn = dropped)
+        }
+    }
     // Your avatar's editor (Y, or tapping it on the header), from here while you're on Apps.
     if (active) AvatarEditorHost(from = "APPS")
     // Its page: fading in and out, as a game's does (not popping).

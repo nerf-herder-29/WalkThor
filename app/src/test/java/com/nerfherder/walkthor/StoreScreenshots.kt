@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
@@ -2345,6 +2346,57 @@ class StoreScreenshots {
         for ((i, ms) in listOf(300, 200, 500).withIndex()) { step(ms); shot("check-app-falls-${i + 1}") }
         compose.mainClock.autoAdvance = true
         com.nerfherder.walkthor.ui.AppDrop.now.value = null
+    }
+
+    /** Choosing an app's screen: your apps stay behind it, dimmed, in every layout. */
+    @Test
+    @Config(qualifiers = "w540dp-h470dp-land-xhdpi")
+    fun appChoiceOverApps() {
+        val ui = com.nerfherder.walkthor.ui.GamesLayout
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        content {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.BottomTexture()
+                com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, preview = fakeApps(), onSwitch = {}, onSettings = {})
+            }
+        }
+        fun press(key: Int) = compose.runOnUiThread { com.nerfherder.walkthor.ui.Frontend.keyHandler!!(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, key)) }
+        for (l in com.nerfherder.walkthor.ui.GamesLayout.entries) {
+            ui.set(app, l)
+            settle()
+            press(android.view.KeyEvent.KEYCODE_BUTTON_A)
+            settle()
+            shot("check-app-choice-over-${l.name.lowercase()}")
+            press(android.view.KeyEvent.KEYCODE_BUTTON_B)
+            settle()
+            compose.onAllNodesWithText("B puts it back").assertCountEquals(0)
+        }
+        ui.set(app, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
+    }
+
+    /** The wall's made again when an app's added, and the new one's where you see it. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun wallTakesNewApps() {
+        val wall = com.nerfherder.walkthor.ui.AppWall
+        val apps = fakeApps()
+        wall.make(apps)
+        val before = wall.picture.value
+        wall.make(apps)
+        org.junit.Assert.assertSame(before, wall.picture.value)
+        val bmp = android.graphics.Bitmap.createBitmap(112, 112, android.graphics.Bitmap.Config.ARGB_8888).also { it.eraseColor(0xFFFFE600.toInt()) }.asImageBitmap()
+        wall.make(apps + com.nerfherder.walkthor.ui.InstalledApp("sample.new", "New", bmp, bmp, added = 5L, updated = 5L))
+        org.junit.Assert.assertNotSame(before, wall.picture.value)
+        for (n in listOf(3, 14, 60, 90)) for (icon in listOf(true, false)) {
+            val order = com.nerfherder.walkthor.ui.wallOrder(n, icon)
+            org.junit.Assert.assertTrue(0 in order)
+            for (i in order.indices) if (i % 10 != 9) org.junit.Assert.assertNotEquals(order[i], order[i + 1])
+        }
+        content { com.nerfherder.walkthor.ui.AppsExplainer(apps.first(), 25) }
+        settle(); settle()
+        shot("check-app-wall-added")
+        wall.release()
     }
 
     /** Every layout and size at the Thor's own bottom screen's height (a little less than the other shots'). */

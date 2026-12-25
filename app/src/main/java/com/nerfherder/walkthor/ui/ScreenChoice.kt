@@ -128,7 +128,7 @@ fun ScreenChoice(app: InstalledApp, state: ScreenChoiceState, pick: (Boolean, Bo
         app.label, SystemColors.ANDROID, state, pick, cancel, dropIn = dropIn, color = if (quietLook()) remember(app.packageName) { readable(iconTint(app.icon)) } else null,
         here = { r, round -> displayId?.let { AppDrop.spots[it] = AppDrop.Spot(app.packageName, r, round) } },
     ) {
-        AppFill(app)
+        AppPicture(app)
     }
 }
 
@@ -187,19 +187,20 @@ fun ScreenChoice(
     /** The names and hint, once it's landed. */
     val landed = AppDrop.ramp(enter.value, 0.6f, 1f)
     val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
-    val layoutNow by GamesLayout.current.collectAsState()
     state.beforeHere = {
         placed[0]?.takeIf { it.isAttached }?.let {
-            here?.invoke(it.boundsInWindow(), layoutNow == GamesLayout.BUBBLES || layoutNow == GamesLayout.WHEEL)
+            here?.invoke(it.boundsInWindow(), false)
         }
     }
     val up = (-off).coerceIn(0f, 1f)
     val down = off.coerceIn(0f, 1f)
     Box(
-        Modifier.fillMaxSize().background(Color.Black),
+        Modifier.fillMaxSize(),
     ) {
-        // (The same texture as on the apps behind it, so it stays put as it lands.)
-        FineTexture(top = false, TextureInk, strength = TEXTURE)
+        // Your apps dim behind it as it lands, as your games do behind a disc or cartridge.
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.62f * enter.value.coerceIn(0f, 1f) }.background(Color.Black))
+        // (The texture stays, over the dark.)
+        FineTexture(top = false, TextureInk, Modifier.graphicsLayer { alpha = enter.value.coerceIn(0f, 1f) }, strength = 0.6f * TEXTURE)
         // The two halves: tap one (hold it: for every app).
         Column(Modifier.fillMaxSize()) {
             listOf(-1, 1).forEach { dir ->
@@ -263,28 +264,10 @@ fun ScreenChoice(
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // As in the cloud: its ring (Android's green, or the game's system), and yours just outside it.
-                // Shaped as your games and apps are: a bubble, a cover, a square…
-                val layout by GamesLayout.current.collectAsState()
-                val inside: @Composable () -> Unit = {
-                    Box(Modifier.fillMaxSize().background(Color(0xFF1E1C22)), contentAlignment = Alignment.Center) { picture() }
-                }
-                // Your accent as corner brackets just outside, as on your games and apps.
-                fun Modifier.marked(corner: androidx.compose.ui.unit.Dp, round: Boolean = false) = drawWithContent {
-                    // (No corner brackets round it now, as there are none round a game's disc or cartridge.)
-                    drawContent()
-                }
-                Box(Modifier.onGloballyPositioned { placed[0] = it }) {
-                when (layout) {
-                    GamesLayout.BUBBLES, GamesLayout.WHEEL -> Box(
-                        // (No outline, as the games and apps have now: the picture fills the circle.)
-                        Modifier.size(122.dp).marked(0.dp, round = true).padding(5.dp).clip(CircleShape),
-                    ) { inside() }
-                    GamesLayout.SHELF -> SystemFrame(ringColor, null, 5.dp, false, accent, Modifier.width(100.dp).aspectRatio(0.71f).marked(5.dp)) { inside() }
-                    GamesLayout.LIST -> SystemFrame(ringColor, null, 18.dp, false, accent, Modifier.size(112.dp).marked(18.dp)) { inside() }
-                    GamesLayout.GRID -> SystemFrame(ringColor, null, 8.dp, false, accent, Modifier.size(112.dp).marked(8.dp)) { inside() }
-                }
-                }
+                // The same icon that fell off the top screen, at the same size, whatever the layout.
+                Box(
+                    Modifier.onGloballyPositioned { placed[0] = it }.size(TOP_ICON),
+                ) { picture() }
                 // (No name under it: as a game's disc or cartridge, the picture's enough.)
             }
         }

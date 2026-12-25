@@ -37,8 +37,44 @@ import kotlinx.coroutines.withContext
 private const val WALL_W = 1440
 private const val WALL_H = 810
 
-/** [pictures] in rows on a wall, turned a little, over and over until it's covered. See-through between them. */
-private fun hang(pictures: List<Bitmap>, corner: Float): Bitmap? {
+private const val WALL_ROWS = 7
+private const val WALL_COLS = 10
+
+/**
+ * Which of [count] pictures (newest first) goes in each place on the wall. The places you see best
+ * are filled first, so something you've just added is always up there; then the rest, using each as
+ * often as the others and never the same one side by side. [icon]: an app's icon covers the middle.
+ */
+internal fun wallOrder(count: Int, icon: Boolean): IntArray {
+    val turn = Math.toRadians(-11.0)
+    fun seen(i: Int): Pair<Int, Double> {
+        val row = i / WALL_COLS; val col = i % WALL_COLS
+        val dx = -170 + col * 140 + (row % 2) * 70 + 58 - 510.0; val dy = -170 + row * 138 + 58 - 280.0
+        val x = 510 + dx * kotlin.math.cos(turn) - dy * kotlin.math.sin(turn); val y = 280 + dx * kotlin.math.sin(turn) + dy * kotlin.math.cos(turn)
+        val far = kotlin.math.hypot(x - 259, y - 262)
+        val rank = when {
+            x in 20.0..460.0 && y in 50.0..450.0 && (!icon || far > 135) -> 0
+            x in -40.0..1000.0 && y in -40.0..580.0 -> 1
+            else -> 2
+        }
+        return rank to far
+    }
+    val to = IntArray(WALL_ROWS * WALL_COLS) { -1 }
+    val used = IntArray(count)
+    for (i in to.indices.sortedWith(compareBy({ seen(it).first }, { seen(it).second }))) {
+        val row = i / WALL_COLS; val col = i % WALL_COLS
+        val lean = if (row % 2 == 0) -1 else 1
+        val beside = listOf(row to col - 1, row to col + 1, row - 1 to col, row - 1 to col + lean, row + 1 to col, row + 1 to col + lean)
+            .filter { (r, c) -> r in 0 until WALL_ROWS && c in 0 until WALL_COLS }.map { (r, c) -> to[r * WALL_COLS + c] }
+        val free = (0 until count).filter { it !in beside }.ifEmpty { (0 until count).toList() }
+        val pick = free.minWith(compareBy({ used[it] }, { it }))
+        to[i] = pick; used[pick]++
+    }
+    return to
+}
+
+/** [pictures] (newest first) in rows on a wall, turned a little, until it's covered. See-through between them. */
+private fun hang(pictures: List<Bitmap>, corner: Float, icon: Boolean): Bitmap? {
     if (pictures.isEmpty()) return null
     val b = runCatching { Bitmap.createBitmap(WALL_W, WALL_H, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return null
     val c = Canvas(b)
@@ -46,10 +82,9 @@ private fun hang(pictures: List<Bitmap>, corner: Float): Bitmap? {
     c.scale(k, k)
     c.rotate(-11f, 510f, 280f)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    // Each row starts further along, so the same one is never next to itself.
-    val along = (pictures.size * 0.382f).toInt().coerceAtLeast(1)
-    for (row in 0 until 7) for (col in 0 until 10) {
-        val p = pictures[(row * along + row + col) % pictures.size]
+    val order = wallOrder(pictures.size, icon)
+    for (row in 0 until WALL_ROWS) for (col in 0 until WALL_COLS) {
+        val p = pictures[order[row * WALL_COLS + col]]
         val x = -170f + col * 140f + (row % 2) * 70f
         val y = -170f + row * 138f
         val box = RectF(x, y, x + 116f, y + 116f)
@@ -75,12 +110,13 @@ internal object AppWall {
     /** Makes it for [apps], unless it's there already. Not on the main thread. */
     @Synchronized
     fun make(apps: List<InstalledApp>) {
-        val names = apps.map { it.packageName }
+        // (Another app, one gone, or one updated: maybe with a new icon.)
+        val names = apps.map { it.packageName + it.updated }
         if (names == madeFor && picture.value != null) return
-        // (Shuffled the same way each time, so neighbours aren't all one maker's.)
-        val icons = apps.sortedBy { it.packageName.hashCode() * 31 }.mapNotNull { a -> (a.full ?: a.icon)?.let { runCatching { it.asAndroidBitmap() }.getOrNull() } }
+        // Newest first (those that came with the Thor shuffled, the same way each time).
+        val icons = apps.sortedWith(compareByDescending<InstalledApp> { it.added }.thenBy { it.packageName.hashCode() * 31 }).mapNotNull { a -> (a.full ?: a.icon)?.let { runCatching { it.asAndroidBitmap() }.getOrNull() } }
         if (icons.isEmpty()) return
-        val b = hang(icons, corner = 28f) ?: return
+        val b = hang(icons, corner = 28f, icon = true) ?: return
         madeFor = names
         picture.value = b.asImageBitmap()
     }
@@ -98,12 +134,14 @@ internal object FolderWalls {
 
     suspend fun make(context: android.content.Context, spot: Spotlight): ImageBitmap? {
         ready(spot)?.let { return it }
-        val covers = spot.folderGames.take(24).mapIndexed { i, rom ->
+        val covers = spot.folderGames.indices.reversed().take(40).map { i ->
+            // (The last ones you added first.)
+            val rom = spot.folderGames[i]
             val uri = spot.folderCovers.getOrNull(i)
             val r = uri?.let { runCatching { coil.Coil.imageLoader(context).execute(coil.request.ImageRequest.Builder(context).data(it).size(220).scale(coil.size.Scale.FILL).allowHardware(false).build()) }.getOrNull() }
             (r?.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: blank(SystemColors.color(rom.look))
         }
-        return withContext(Dispatchers.Default) { hang(covers, corner = 11f)?.asImageBitmap() }?.also { made.put(key(spot), it) }
+        return withContext(Dispatchers.Default) { hang(covers, corner = 11f, icon = false)?.asImageBitmap() }?.also { made.put(key(spot), it) }
     }
 
     /** A game without a cover: a square in its system's colour. */
@@ -179,11 +217,11 @@ internal fun AppWallWhile() {
 /**
  * The wall behind an app: dim all over while you're still moving ([e]), darker round its icon; once
  * you've settled it stays on the left, a little brighter, and it's black where the app is written.
- * [there]: less of it as the icon leaves for the bottom screen. Without an [icon] (a folder), it's
+ * [iconThere]: less of that dark as the icon leaves for the bottom screen. Without an [icon] (a folder), it's
  * brighter, and only dark round the name while that's in the middle.
  */
 @Composable
-internal fun WallBehind(wall: ImageBitmap, e: Entrance, icon: Boolean, there: () -> Float) {
+internal fun WallBehind(wall: ImageBitmap, e: Entrance, icon: Boolean, iconThere: () -> Float = { 1f }, there: () -> Float) {
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = there() }) {
         Image(wall, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.22f + (if (icon) 0.16f else 0.36f) * e.shade() })
         Box(Modifier.fillMaxSize().drawBehind {
@@ -198,7 +236,7 @@ internal fun WallBehind(wall: ImageBitmap, e: Entrance, icon: Boolean, there: ()
             // (Round the icon, wherever it is on its way over.)
             val at = Offset(size.width * (0.5f - 0.23f * k), size.height * (0.48f + 0.005f * k))
             val r = size.height * (0.70f - 0.24f * k)
-            drawRect(Brush.radialGradient(0.32f to Color.Black.copy(alpha = 0.82f), 1f to Color.Transparent, center = at, radius = r))
+            drawRect(Brush.radialGradient(0.32f to Color.Black.copy(alpha = 0.82f * iconThere()), 1f to Color.Transparent, center = at, radius = r))
         })
     }
 }

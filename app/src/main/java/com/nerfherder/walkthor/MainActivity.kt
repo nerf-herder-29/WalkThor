@@ -126,6 +126,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         super.onCreate(savedInstanceState)
         // Joy-Cons join by themselves when both connect (Settings › Connectivity).
         com.nerfherder.walkthor.controls.JoyCons.watch(this)
+        com.nerfherder.walkthor.ui.AppCatalog.watch(this)
         CrashLog.install(this)
         CrashLog.watchMain(this)
         // Accessibility access lost when Android last closed WalkThor: switch it back on.
@@ -397,6 +398,7 @@ class MainActivity : ComponentActivity(), WalkThorHost {
         openedAt = android.os.SystemClock.elapsedRealtime()
         AppState.appMovedAt = openedAt
         super.onResume()
+        com.nerfherder.walkthor.ui.AppCatalog.catchUp(this)
         hasOtherScreen.value = DisplayHelper.otherDisplay(this) != null
         AppState.activityDisplayId = DisplayHelper.currentDisplayId(this)
         AppState.resumedDisplayId = AppState.activityDisplayId

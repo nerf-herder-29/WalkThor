@@ -214,15 +214,6 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             null -> dropAnim.snapTo(0f)
         }
     }
-    /** How much of the name and the rest shows (none while its icon is away). */
-    fun ghost(pkg: String?): Float {
-        val d = drop?.takeIf { it.pkg == pkg } ?: return 1f
-        val p = dropAnim.value
-        return when (d.stage) {
-            AppDrop.Stage.FALL -> 1f - AppDrop.ramp(p, 0.42f, 0.75f)
-            else -> p.coerceIn(0f, 1f)
-        }
-    }
     /** What lies round the icon where it stands (its reflection): gone before it falls, back as it lands. */
     fun under(pkg: String?): Float {
         val d = drop?.takeIf { it.pkg == pkg } ?: return 1f
@@ -289,7 +280,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                 // Behind it: the texture, and all your apps on a wall (as a game has its art).
                 Box(Modifier.fillMaxSize().topArt()) {
                 FineTexture(top = true, TextureInk, strength = TEXTURE)
-                wall?.let { WallBehind(it, entrance, icon = true) { ghost(app.packageName) } }
+                wall?.let { WallBehind(it, entrance, icon = true, iconThere = { under(app.packageName) }) { 1f } }
                 }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the
                 // room between your avatar (top left) and the place number (bottom left).
@@ -348,10 +339,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
                     kind ?: "Android", app.label, app.packageName, null,
                     when (where) { AppsWhere.TOP -> "Opens on the top screen"; AppsWhere.BOTTOM -> "Opens on the bottom screen"; else -> "Asks which screen to open on" } +
                         if (app.packageName in pinnedIds) ", pinned to the dock" else "",
-                    Color.White, Modifier.graphicsLayer { alpha = ghost(app.packageName) },
+                    Color.White,
                 ) else Column(
                     Modifier.align(Alignment.TopEnd).padding(top = 96.dp, end = 55.dp, bottom = 88.dp).fillMaxWidth(0.36f)
-                        .graphicsLayer { alpha = ghost(app.packageName) },
                 ) {
                     Text(
                         listOfNotNull("Android", kind).joinToString(" · ").uppercase(),
@@ -390,7 +380,7 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         }
         }
         // Outside the fade between apps, so it rolls from one number to the next.
-        if (app != null && !quiet) PlaceNumber(appPosition, count, Modifier.graphicsLayer { alpha = ghost(app.packageName) })
+        if (app != null && !quiet) PlaceNumber(appPosition, count)
         // Your avatar beside the clock (glancing as you move through your apps).
         val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
         val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
@@ -404,10 +394,10 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
             TopHintLine(listOf(
                 HintKey(listOf("L1", "R1"), "Games"), HintKey("SELECT", "Hold to talk"), HintKey("START", "Settings"),
                 HintKey("Y", "Avatar"), HintKey("X", "Options"), HintKey("A", "Open"),
-            ), Modifier.topHints().graphicsLayer { alpha = ghost(app.packageName) })
+            ), Modifier.topHints())
         }
         if (app != null && !quiet) Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp).graphicsLayer { alpha = ghost(app.packageName) },
+            Modifier.align(Alignment.BottomEnd).padding(end = 55.dp, bottom = 46.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) { Hint("A", "Open"); Hint("X", "Options") }
@@ -415,14 +405,14 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
 }
 
 /** How large an app's icon stands on the top screen. */
-private val TOP_ICON = 190.dp
+internal val TOP_ICON = 190.dp
 
 /** What's known about an app for its top screen. */
 private data class AppFacts(val kind: String?, val version: String?, val updated: String?, val size: String?)
 
 /** An app's icon filling its rounded square (an older icon as it is), for its top screen. */
 @Composable
-private fun AppPicture(app: InstalledApp) {
+internal fun AppPicture(app: InstalledApp) {
     val sharp = rememberSharpIcon(app.packageName, TOP_ICON)
     val full = sharp?.takeIf { it.fills }?.picture ?: app.full
     val icon = sharp?.takeIf { !it.fills }?.picture ?: app.icon
