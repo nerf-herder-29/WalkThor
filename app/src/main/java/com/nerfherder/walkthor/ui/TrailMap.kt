@@ -132,7 +132,7 @@ internal object TrailArt {
             val far = kotlin.math.sqrt(dx * dx + dy * dy)
             val on = when { far < 0.2f -> 1f; far < 0.7f -> 1f - 0.67f * (far - 0.2f) / 0.5f; else -> (0.33f - 0.20f * (far - 0.7f) / 0.3f).coerceAtLeast(0.13f) }
             p.alpha = (DOTS * on).toInt()
-            c.drawCircle(x, y, 1.05f, p)
+            c.drawCircle(x, y, 1.15f, p)
         }
         c.restore()
         if (words) {
@@ -147,8 +147,8 @@ internal object TrailArt {
     }
 
     /** How strong the dots and the grain are at their strongest, of 255, and how far apart the dots are. */
-    private const val DOTS = 33f
-    private const val GRAIN = 20f
+    private const val DOTS = 76f
+    private const val GRAIN = 44f
     private const val PITCH = 16f
 }
 
