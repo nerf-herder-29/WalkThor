@@ -1658,7 +1658,7 @@ fun FrontendScreen(
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.92f)).clickable(enabled = false) {}) {
-            MapLines(top = false, MapSilver, strength = 0.35f)
+            FineTexture(top = false, TextureInk, strength = 0.6f * TEXTURE)
             Column(
                 Modifier.align(Alignment.TopCenter).padding(top = 70.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1890,8 +1890,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
             ),
         )
         Box(Modifier.fillMaxSize().background(if (quiet && picture != null) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.5f), 0.27f to Color.Transparent, 0.66f to Color.Transparent, 0.96f to Color.Black.copy(alpha = 0.94f)) else if (quiet) Brush.verticalGradient(0.45f to Color.Transparent, 0.98f to Color.Black) else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color(0x9908080A))))
-        // Settings' map lines, here too (fainter over the picture than on plain black).
-        if (quiet) MapLines(top = true, MapSilver, strength = if (picture != null) 0.45f else MAP_LINES)
+        // The dots and grain, here too.
+        if (quiet) FineTexture(top = true, TextureInk, strength = TEXTURE)
         }
         val logo = spot.logo
         // The game's logo, in the middle of its picture (giving way to its disc or cartridge).
@@ -2285,8 +2285,8 @@ private fun DroppedPiece(
         val pieceH = mediaHeight(media, size)
         // Your games dim as it comes down.
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.6f * dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }.background(Color.Black))
-        // (The map lines stay, over the dark.)
-        if (quietLook()) MapLines(top = false, MapSilver, Modifier.graphicsLayer { alpha = dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }, strength = 0.5f)
+        // (The texture stays, over the dark.)
+        if (quietLook()) FineTexture(top = false, TextureInk, Modifier.graphicsLayer { alpha = dropOut(dropRamp(drop() * DROP_MS / 1000f, 0.5f, 1.1f)) }, strength = 0.6f * TEXTURE)
         MediaPiece(
             media, cover, rom.title, picture, size, rom.look,
             Modifier.align(Alignment.Center)

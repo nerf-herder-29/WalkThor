@@ -70,8 +70,8 @@ internal fun BoxScope.VoiceOverlay(
                 if (phase == VoiceSearch.Phase.LISTENING || phase == VoiceSearch.Phase.STARTING) VoiceSearch.finish() else onClose()
             },
     ) {
-        // (The same map lines as behind it, kept through the dark.)
-        MapLines(top = false, MapSilver, strength = 0.35f)
+        // (The same texture as behind it, kept through the dark.)
+        FineTexture(top = false, TextureInk, strength = 0.6f * TEXTURE)
         Column(Modifier.fillMaxWidth().padding(top = 64.dp, start = 40.dp, end = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val listening = phase == VoiceSearch.Phase.LISTENING
             Row(verticalAlignment = Alignment.CenterVertically) {

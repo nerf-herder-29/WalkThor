@@ -166,7 +166,7 @@ fun ScreenChoice(
     dropIn: Boolean = false,
     /** Where its picture is, just before it opens here. */
     here: ((androidx.compose.ui.geometry.Rect, Boolean) -> Unit)? = null,
-    /** Its own colour, for the map lines behind it and the words (otherwise yours). */
+    /** Its own colour, for the words (otherwise yours). */
     color: Color? = null,
     picture: @Composable () -> Unit,
 ) {
@@ -198,8 +198,8 @@ fun ScreenChoice(
     Box(
         Modifier.fillMaxSize().background(Color.Black),
     ) {
-        // (The same map lines as on the apps behind it, so they stay put as it lands.)
-        MapLines(top = false, MapSilver, strength = MAP_LINES)
+        // (The same texture as on the apps behind it, so it stays put as it lands.)
+        FineTexture(top = false, TextureInk, strength = TEXTURE)
         // The two halves: tap one (hold it: for every app).
         Column(Modifier.fillMaxSize()) {
             listOf(-1, 1).forEach { dir ->

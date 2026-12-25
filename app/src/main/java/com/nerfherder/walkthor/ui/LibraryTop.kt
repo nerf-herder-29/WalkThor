@@ -89,7 +89,7 @@ fun LibrarySpotlight(spot: LibrarySpot?) {
         }
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0xF008080A), 0.55f to Color(0x9908080A), 1f to Color(0x6608080A))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xE608080A))))
-        MapLines(top = true, MapSilver, strength = 0.45f)
+        FineTexture(top = true, TextureInk, strength = TEXTURE)
         Text(
             "Library", color = BookColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 40.dp),
@@ -286,9 +286,9 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         Box(Modifier.fillMaxSize().background(if (turning) Color.Transparent else if (quiet) Color.Black else Color(0xFF08080A))) {
             // (Until the app you land on is known: nothing, rather than a title in between.)
             if (app != null) {
-                // Behind it: the map lines, and all your apps on a wall (as a game has its art).
+                // Behind it: the texture, and all your apps on a wall (as a game has its art).
                 Box(Modifier.fillMaxSize().topArt()) {
-                MapLines(top = true, MapSilver, strength = MAP_LINES)
+                FineTexture(top = true, TextureInk, strength = TEXTURE)
                 wall?.let { WallBehind(it, entrance, icon = true) { ghost(app.packageName) } }
                 }
                 // The icon, large, on the left, with its reflection on the floor below: centred in the

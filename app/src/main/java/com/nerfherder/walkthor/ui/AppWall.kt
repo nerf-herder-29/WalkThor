@@ -137,7 +137,7 @@ internal fun FolderPage(spot: Spotlight, e: Entrance) {
     val turning = LocalTurn.current != null
     Box(Modifier.fillMaxSize().background(if (turning) Color.Transparent else Color.Black)) {
         Box(Modifier.fillMaxSize().topArt()) {
-            MapLines(top = true, MapSilver, strength = MAP_LINES)
+            FineTexture(top = true, TextureInk, strength = TEXTURE)
             wall?.let { WallBehind(it, e, icon = false) { up.value } }
         }
         ClockLine(Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(start = if (avatar) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (avatar) TOP_CLOCK else 40.dp))

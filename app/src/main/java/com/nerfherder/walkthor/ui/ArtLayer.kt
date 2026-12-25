@@ -177,8 +177,8 @@ internal fun BoxScope.LightsUp(picture: Any?, top: Boolean) {
             else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
         ),
     )
-    // The map lines over it, white so they show on the bright art (and all of them: there are no words here).
-    MapLines(top, Color.White, Modifier.graphicsLayer { alpha = amount() }, words = false)
+    // The texture over it, white so it shows on the bright art (and all the way down: there are no words here).
+    FineTexture(top, Color.White, Modifier.graphicsLayer { alpha = amount() }, words = false)
 }
 
 /**
@@ -228,7 +228,7 @@ internal fun AtRestClock(picture: Any?) {
         measurer.measure(digits, androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, fontWeight = FontWeight.ExtraBold, fontSize = size, letterSpacing = (-0.015).em), softWrap = false, maxLines = 1)
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        MapLines(top = true, MapSilver, Modifier.graphicsLayer { translationX = dx.dp.toPx(); translationY = dy.dp.toPx(); scaleX = 1.05f; scaleY = 1.06f }, strength = 0.42f, words = false)
+        FineTexture(top = true, TextureInk, Modifier.graphicsLayer { translationX = dx.dp.toPx(); translationY = dy.dp.toPx(); scaleX = 1.05f; scaleY = 1.06f }, strength = TEXTURE, words = false)
         // The game's art, only where the digits are.
         Box(
             Modifier.fillMaxSize().offset(dx.dp, dy.dp)

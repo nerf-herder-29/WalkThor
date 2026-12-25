@@ -27,56 +27,18 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.exp
 
 /**
- * Settings' own background, with Game art's look: a map's contour lines in your lights' colour,
- * and a dotted trail winding down it, as one picture across both screens. Drawn once, off the main
- * thread, into a picture for each screen, and let go when Settings closes.
+ * Settings' own background: a dotted trail winding down both screens as one picture, its places in
+ * your lights' colour, over the same fine dots and grain as everywhere else. Drawn once, off the
+ * main thread, into a picture for each screen, and let go when Settings closes.
  */
 internal object TrailArt {
     // The whole picture: the top screen's 960 by 540, a gap of 24, and the bottom one's 620 by 540 in the middle under it.
     private const val W = 960
     private const val H = 1104
-    private const val STEP = 8
     private const val LOWER_X = 170f
     private const val LOWER_Y = 564f
-
-    /** The contour lines as short pieces (x, y, x, y…): every fourth one is a stronger one. */
-    private class Lines(val thin: FloatArray, val strong: FloatArray)
-
-    private val lines: Lines by lazy {
-        // Hills and hollows, always the same ones.
-        var seed = 19L
-        fun r(): Float { seed = seed * 16807 % 2147483647; return seed / 2147483647f }
-        val hills = List(11) { floatArrayOf(r() * 1060 - 50, r() * 1200 - 50, 120 + r() * 230, (if (r() < 0.35f) -1f else 1f) * (0.6f + r() * 0.9f)) }
-        val nx = W / STEP + 1; val ny = H / STEP + 1
-        val height = Array(ny) { j -> FloatArray(nx) { i ->
-            var v = 0f
-            for (h in hills) { val dx = i * STEP - h[0]; val dy = j * STEP - h[1]; v += h[3] * exp(-(dx * dx + dy * dy) / (h[2] * h[2])) }
-            v
-        } }
-        val thin = ArrayList<Float>(40_000); val strong = ArrayList<Float>(16_000)
-        val at = FloatArray(8)
-        for (n in 0 until 28) {
-            val level = -1f + n * 0.13f
-            val out = if (n % 4 == 0) strong else thin
-            for (j in 0 until ny - 1) for (i in 0 until nx - 1) {
-                val a = height[j][i] - level; val b = height[j][i + 1] - level
-                val c = height[j + 1][i + 1] - level; val d = height[j + 1][i] - level
-                // Where the line crosses this square's sides.
-                var k = 0
-                val x = (i * STEP).toFloat(); val y = (j * STEP).toFloat(); val s = STEP.toFloat()
-                if (a * b < 0) { at[k++] = x + s * a / (a - b); at[k++] = y }
-                if (b * c < 0) { at[k++] = x + s; at[k++] = y + s * b / (b - c) }
-                if (c * d < 0) { at[k++] = x + s - s * c / (c - d); at[k++] = y + s }
-                if (d * a < 0) { at[k++] = x; at[k++] = y + s - s * d / (d - a) }
-                var m = 0
-                while (m + 3 < k) { for (q in 0..3) out += at[m + q]; m += 4 }
-            }
-        }
-        Lines(thin.toFloatArray(), strong.toFloatArray())
-    }
 
     private data class Key(val top: Boolean, val w: Int, val h: Int, val color: Int)
     private val made = java.util.concurrent.ConcurrentHashMap<Key, Bitmap>()
@@ -97,10 +59,6 @@ internal object TrailArt {
         // (On a screen of another width, still down the middle of the picture.)
         if (!top) c.translate(-LOWER_X + (w / k - 620f) / 2f, -LOWER_Y) else c.translate((w / k - W) / 2f, 0f)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-        // (Each set drawn solid, then faded as one, so the ends of its pieces don't show as beads.)
-        p.color = color; p.alpha = 255
-        c.saveLayerAlpha(null, 56); p.strokeWidth = 0.9f; c.drawLines(lines.thin, p); c.restore()
-        c.saveLayerAlpha(null, 107); p.strokeWidth = 1.5f; c.drawLines(lines.strong, p); c.restore()
         // The trail, and two places along it. (Down the bottom screen it keeps to the gap between the sections and the settings.)
         val trail = android.graphics.Path().apply {
             moveTo(-10f, 410f)
@@ -121,6 +79,8 @@ internal object TrailArt {
         shade.shader = if (top) android.graphics.LinearGradient(0f, 0f, w.toFloat(), 0f, intArrayOf(0, 0, 0xBB000000.toInt(), 0xDD000000.toInt()), floatArrayOf(0f, 0.3f, 0.56f, 1f), android.graphics.Shader.TileMode.CLAMP)
         else android.graphics.LinearGradient(0f, 0f, w.toFloat(), 0f, intArrayOf(0x66000000, 0xBB000000.toInt(), 0xCC000000.toInt()), floatArrayOf(0f, 0.32f, 1f), android.graphics.Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), shade)
+        // (Over the shade, so it's just as it is on your games.)
+        texture(top, w, h)?.let { c.drawBitmap(it, 0f, 0f, Paint().apply { this.color = TextureInk.toArgb(); alpha = (255 * TEXTURE).toInt().coerceIn(0, 255) }) }
         // (One of each screen's at a time: another colour's goes.)
         made.keys.filter { it.top == top }.forEach { made.remove(it) }
         made[key] = b
@@ -129,44 +89,67 @@ internal object TrailArt {
 
     fun release() = made.clear()
 
-    // ---- the lines alone, for everywhere else ----
+    // ---- the texture, for everywhere ----
 
-    /** Just how strong the lines are at each spot (a quarter of a picture's memory): the colour goes on as they're drawn. */
+    /** Just how strong it is at each spot (a quarter of a picture's memory): the colour goes on as it's drawn. */
     private val plain = java.util.concurrent.ConcurrentHashMap<List<Any>, Bitmap>()
 
-    fun linesReady(top: Boolean, w: Int, h: Int, words: Boolean = true): Bitmap? = plain[listOf(top, w, h, words)]
+    fun textureReady(top: Boolean, w: Int, h: Int, words: Boolean = true): Bitmap? = plain[listOf(top, w, h, words)]
 
-    /** This screen's part of the lines, [w] by [h] pixels, fainter where the [words] are, if there are any. Not on the main thread. */
-    fun lines(top: Boolean, w: Int, h: Int, words: Boolean = true): Bitmap? {
+    /**
+     * This screen's part of it, [w] by [h] pixels: a fine grain, as on a matte case, and a tidy grid
+     * of tiny dots, strongest where the two screens meet. It fades out along the bottom if there are
+     * [words] there. Not on the main thread.
+     */
+    fun texture(top: Boolean, w: Int, h: Int, words: Boolean = true): Bitmap? {
         val key = listOf(top, w, h, words)
         plain[key]?.let { return it }
         if (w < 2 || h < 2) return null
         val b = runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ALPHA_8) }.getOrNull() ?: return null
+        // The grain: a different speck for each pixel, and for each two by two (one pixel alone is too small to see on the Thor).
+        var seed = if (top) 5 else 11
+        fun next(): Float { seed = seed xor (seed shl 13); seed = seed xor (seed ushr 17); seed = seed xor (seed shl 5); return (seed ushr 8) / 16777216f }
+        val row = b.rowBytes
+        val specks = ByteArray(row * h)
+        val pairs = FloatArray(w / 2 + 1)
+        for (y in 0 until h) {
+            if (y % 2 == 0) for (i in pairs.indices) { val t = next(); pairs[i] = t * t }
+            for (x in 0 until w) { val t = next(); specks[y * row + x] = (GRAIN * (0.5f * t * t + 0.5f * pairs[x / 2])).toInt().toByte() }
+        }
+        b.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(specks))
+        // The dots, in one grid across both screens.
         val c = Canvas(b)
         val k = h / 540f
         c.save()
         c.scale(k, k)
         if (!top) c.translate(-LOWER_X + (w / k - 620f) / 2f, -LOWER_Y) else c.translate((w / k - W) / 2f, 0f)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = android.graphics.Color.WHITE }
-        c.saveLayerAlpha(null, 56); p.strokeWidth = 0.9f; c.drawLines(lines.thin, p); c.restore()
-        c.saveLayerAlpha(null, 107); p.strokeWidth = 1.5f; c.drawLines(lines.strong, p); c.restore()
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+        val from = if (top) 0 else (LOWER_Y / PITCH).toInt()
+        val to = if (top) (540f / PITCH).toInt() else (H / PITCH).toInt()
+        for (j in from..to) for (i in -12..(W / PITCH).toInt() + 12) {
+            val x = (i + 0.5f) * PITCH; val y = (j + 0.5f) * PITCH
+            val dx = (x - W / 2f) / 760f; val dy = (y - H / 2f) / 620f
+            val far = kotlin.math.sqrt(dx * dx + dy * dy)
+            val on = when { far < 0.2f -> 1f; far < 0.7f -> 1f - 0.67f * (far - 0.2f) / 0.5f; else -> (0.33f - 0.20f * (far - 0.7f) / 0.3f).coerceAtLeast(0.13f) }
+            p.alpha = (DOTS * on).toInt()
+            c.drawCircle(x, y, 1.05f, p)
+        }
         c.restore()
-        val keep = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
-        fun a(v: Float) = (v * 255).toInt() shl 24
-        if (!words) { plain[key] = b; return b }
-        if (top) {
-            // (Nearly gone behind the game's name and description.)
-            keep.shader = android.graphics.RadialGradient(0f, 0f, 1f, intArrayOf(a(0.18f), a(0.18f), a(1f)), floatArrayOf(0f, 0.62f, 1f), android.graphics.Shader.TileMode.CLAMP).apply {
-                setLocalMatrix(android.graphics.Matrix().apply { setScale(350f * k, 235f * k); postTranslate(w * 0.735f, 285f * k) })
-            }
+        if (words) {
+            // (Gone before the line of buttons, or the name, along the bottom.)
+            fun a(v: Float) = (v * 255).toInt() shl 24
+            val keep = Paint().apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
+            keep.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(a(1f), a(1f), a(if (top) 0.25f else 0f)), floatArrayOf(0f, if (top) 0.80f else 0.68f, 0.92f), android.graphics.Shader.TileMode.CLAMP)
             c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), keep)
         }
-        // (And before the line of buttons, or the name, along the bottom.)
-        keep.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(a(1f), a(1f), a(if (top) 0.25f else 0f)), floatArrayOf(0f, if (top) 0.80f else 0.68f, 0.92f), android.graphics.Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), keep)
         plain[key] = b
         return b
     }
+
+    /** How strong the dots and the grain are at their strongest, of 255, and how far apart the dots are. */
+    private const val DOTS = 33f
+    private const val GRAIN = 20f
+    private const val PITCH = 16f
 }
 
 /** The map, on this screen. [alpha] is read as it's drawn. */
@@ -189,16 +172,17 @@ internal fun TrailMap(top: Boolean, modifier: Modifier = Modifier, alpha: () -> 
 }
 
 /**
- * Settings' map lines, throughout WalkThor: over the art and under everything else, in [color]. The same ones in the same place on every page, so they stay put as the rest changes.
+ * WalkThor's texture: tiny dots and a fine grain, over the art and under everything else, in
+ * [color]. The same in the same place on every page, so it stays put as the rest changes.
  */
 @Composable
-internal fun MapLines(top: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, strength: Float = 1f, words: Boolean = true) {
+internal fun FineTexture(top: Boolean, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier, strength: Float = 1f, words: Boolean = true) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
-        var picture by remember(w, h) { mutableStateOf(TrailArt.linesReady(top, w, h, words)) }
+        var picture by remember(w, h) { mutableStateOf(TrailArt.textureReady(top, w, h, words)) }
         val up = remember(w, h) { Animatable(if (picture != null) 1f else 0f) }
         LaunchedEffect(w, h) {
-            if (picture == null) picture = withContext(Dispatchers.Default) { TrailArt.lines(top, w, h, words) }
+            if (picture == null) picture = withContext(Dispatchers.Default) { TrailArt.texture(top, w, h, words) }
             up.animateTo(1f, tween(300))
         }
         picture?.let {
@@ -211,14 +195,16 @@ internal fun MapLines(top: Boolean, color: androidx.compose.ui.graphics.Color, m
     }
 }
 
-/** The map lines' silver, everywhere but Settings: the colour on screen is your games' own. */
-internal val MapSilver = androidx.compose.ui.graphics.Color(0xFFCFD3DA)
-internal const val MAP_LINES = 0.6f
+/** What it's drawn in: near white, so the colour on screen is your games' own. */
+internal val TextureInk = androidx.compose.ui.graphics.Color(0xFFCFD3DA)
 
-/** The lines on the bottom screen. */
+/** How strong the texture is everywhere: turn it up or down here. */
+internal const val TEXTURE = 1f
+
+/** The texture on the bottom screen. */
 @Composable
-internal fun BottomMapLines() {
-    MapLines(top = false, MapSilver, strength = MAP_LINES)
+internal fun BottomTexture() {
+    FineTexture(top = false, TextureInk, strength = TEXTURE)
 }
 
 /**
@@ -237,7 +223,7 @@ internal fun SettingsBehind(open: Boolean, fromGames: Boolean, away: () -> Float
     if (art != null) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (open) 1f - map.value else away() * (1f - map.value) }) {
         ArtLayer(art, top = false, null) { BACKDROP_ART }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f), 0.5f to Color.Black.copy(alpha = 0.10f), 0.92f to Color.Black)))
-        MapLines(top = false, MapSilver, strength = MAP_LINES)
+        FineTexture(top = false, TextureInk, strength = TEXTURE)
     }
     if (open || map.value > 0f) TrailMap(top = false) { map.value }
 }

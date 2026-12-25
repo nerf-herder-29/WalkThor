@@ -1235,7 +1235,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     val backdrop: Any? = if (!onGamesHalf) null else spotForBackdrop?.let { sp -> sp.hero ?: sp.cover }
                     // Tilting the Thor: the art here moves with the top screen's, the games in front of it the other way.
                     val bottomTilt = com.nerfherder.walkthor.ui.rememberTilt(enabled = backdrop != null)
-                    Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt); com.nerfherder.walkthor.ui.BottomMapLines() }
+                    Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt); com.nerfherder.walkthor.ui.BottomTexture() }
                     // Starting a game: its art comes up to full brightness, on both screens.
                     LightsUp(backdrop, top = false)
                     // Otherwise (the apps side, or no picture yet): plain true black, no dots.
