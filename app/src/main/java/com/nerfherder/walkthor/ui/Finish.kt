@@ -132,6 +132,11 @@ internal fun gameColor(): Color {
     return rememberArtColor(s.hero ?: s.cover, s.folder?.let { Color(it.color) } ?: SystemColors.color(s.rom.look))
 }
 
+/** A fine rule across the screen, [y] down and [inset] in from each side: under the header, over the name along the bottom, and over the line of buttons up top. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.fineRule(y: androidx.compose.ui.unit.Dp, inset: androidx.compose.ui.unit.Dp) = drawRect(
+    Color.White.copy(alpha = 0.22f), topLeft = Offset(inset.toPx(), y.toPx()), size = Size(size.width - 2 * inset.toPx(), 1.dp.toPx()),
+)
+
 /** The one colour over a picture that's behind everything (null: as it is). */
 @Composable
 internal fun backdropTint(color: Color): androidx.compose.ui.graphics.ColorFilter? {

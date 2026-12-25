@@ -408,7 +408,7 @@ fun GameLayout(
                 GamesLayout.GRID -> {
                     val size by GamesLayout.gridSize.collectAsState()
                     // As many rows as the setting asks, or as fit (searching leaves less room).
-                    val padTop = if (compact) 14.dp else 56.dp
+                    val padTop = if (compact) 14.dp else 65.dp
                     val padBottom = if (compact) 54.dp else 94.dp
                     // (Squares down to 60dp, with the 14dp gaps four rows use, so Small keeps its four rows on the
                     // Thor's bottom screen, 470dp tall; searching, with the keyboard up, still drops to what fits.)
@@ -449,7 +449,7 @@ fun GameLayout(
                     LaunchedEffect(selected) { state.animateScrollToItem((selected - 3).coerceAtLeast(0)) }
                     LazyColumn(
                         state = state,
-                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = if (compact) 10.dp else 54.dp, bottom = if (compact) 12.dp else 64.dp),
+                        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = if (compact) 10.dp else 60.dp, bottom = if (compact) 12.dp else 64.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -813,8 +813,13 @@ fun FloorLine(title: String, system: String?, right: String?, modifier: Modifier
         // ([detail] under it: its system and how long you've played it; [place] on the right: which of how many.)
         Row(
             modifier.fillMaxWidth()
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 0.36f to Color(0xD9000000), 0.7f to Color.Black, 1f to Color.Black))
-                .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 16.dp),
+                .drawBehind {
+                    // Whatever's behind fades out just before the rule; all black under it.
+                    val at = 18.dp.toPx() / size.height
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, at to Color.Black.copy(alpha = 0.92f), (at + 0.12f).coerceAtMost(1f) to Color.Black, 1f to Color.Black))
+                    fineRule(18.dp, 20.dp)
+                }
+                .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 14.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             Column(Modifier.weight(1f)) {

@@ -2,6 +2,7 @@
 
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,6 +96,9 @@ fun KeyChip(name: String, color: Color = Quiet) {
     }
 }
 
+/** How far down the rule under the header is. */
+internal val HEADER_RULE = 47.dp
+
 /**
  * The one quiet line under the cloud: Games or Apps (and L1 / R1 to switch), search, how the
  * cloud's arranged, and Settings. Everything else on the bottom screen is bubbles. The one
@@ -125,6 +129,8 @@ fun QuietLine(
         Box(Modifier.width(4.dp))
         Text(text, color = Color.White.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false)
     }
+    // (A fine rule under it, always at the same height.)
+    if (quiet) Box(Modifier.fillMaxWidth().height(HEADER_RULE + 1.dp).drawBehind { fineRule(HEADER_RULE, 20.dp) })
     Row(modifier.padding(start = 16.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         // Where you are and the other, small, with the keys that switch between them (L1 / R1, or tap).
         Row(

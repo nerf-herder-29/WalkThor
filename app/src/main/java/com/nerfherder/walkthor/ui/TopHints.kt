@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.ui.draw.drawBehind
 import android.app.Activity
 import android.view.KeyEvent
 import androidx.compose.foundation.background
@@ -88,6 +89,7 @@ internal fun BoxScope.TopHintLine(usual: List<HintKey>, modifier: Modifier = Mod
     Row(
         modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .background(Brush.verticalGradient(0f to Color.Transparent, 0.62f to Color.Black.copy(alpha = 0.86f), 1f to Color.Black))
+            .drawBehind { fineRule(34.dp, 55.dp) }
             .padding(start = 47.dp, end = 47.dp, top = 42.dp, bottom = 18.dp),
         // A full set runs from edge to edge; a couple sit together on the right.
         horizontalArrangement = if (keys.size >= 5) Arrangement.SpaceBetween else Arrangement.spacedBy(14.dp, Alignment.End),
