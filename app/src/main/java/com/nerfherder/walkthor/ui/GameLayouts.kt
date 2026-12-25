@@ -489,7 +489,8 @@ fun GameLayout(
                     val pos by animateFloatAsState(selected.toFloat(), spring(0.86f, 260f), label = "wheel")
                     val big = if (compact) 78.dp else 104.dp
                     val small = if (compact) 46.dp else 62.dp
-                    val radius = (h * 0.40f).coerceAtMost(w * 0.40f)
+                    // (Small enough that the lowest picture clears the rule over the name.)
+                    val radius = (h * (if (compact) 0.40f else 0.355f)).coerceAtMost(w * 0.40f)
                     val cx = w * 0.06f
                     // (Higher than the middle: the name's along the bottom left, under it.)
                     val cy = if (compact) (h + 24.dp) / 2f else (h - 32.dp) / 2f

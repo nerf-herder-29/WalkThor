@@ -709,7 +709,7 @@ fun FrontendScreen(
     // How the games are laid out: the bubbles, or a shelf, grid, list or wheel.
     LaunchedEffect(Unit) { GamesLayout.load(context) }
     val layout by GamesLayout.current.collectAsState()
-    val bubbleScale = GamesLayout.bubbleSize.collectAsState().value.scale
+    val bubbleScale = GamesLayout.bubbleSize.collectAsState().value.scale * bubblesFit()
 
     // How wide this screen is, for placing sounds between the speakers where the game sits.
     val screenPx = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() }

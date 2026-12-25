@@ -537,3 +537,7 @@ object TriggerKeys {
         edge(1, r, android.view.KeyEvent.KEYCODE_BUTTON_R2)
     }
 }
+
+/** A touch smaller on a screen as tall as the Thor's bottom one, so the cloud's top and bottom rows stay between the two rules. */
+@Composable
+internal fun bubblesFit(): Float = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / 500f).coerceIn(0.92f, 1f)

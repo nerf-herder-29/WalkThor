@@ -436,7 +436,7 @@ fun AppsScreen(
         } else if (askWhere) {
             // ---- the Apps tab: your apps in the same layout as your games (pinned ones first) ----
             val layout by GamesLayout.current.collectAsState()
-            val bubbleScale = GamesLayout.bubbleSize.collectAsState().value.scale
+            val bubbleScale = GamesLayout.bubbleSize.collectAsState().value.scale * bubblesFit()
             LaunchedEffect(Unit) { GamesLayout.load(context) }
             val byPkg = remember(all) { all.associateBy { it.packageName } }
             val list = remember(all, pinnedIds) {
