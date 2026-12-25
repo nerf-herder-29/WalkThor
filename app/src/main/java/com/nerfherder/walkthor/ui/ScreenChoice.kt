@@ -1,5 +1,6 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.core.Animatable
@@ -253,7 +254,7 @@ fun ScreenChoice(
             // Swiped, anywhere: it follows your finger, then goes that way, or back to the middle.
             val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
             fun held() = !state.done && !enter.isRunning && enter.value >= 1f
-            androidx.compose.foundation.gestures.detectVerticalDragGestures(
+            detectVerticalDragGestures(
                 onDragStart = { tracker.resetTracking() },
                 onVerticalDrag = { change, dy ->
                     tracker.addPointerInputChange(change)
