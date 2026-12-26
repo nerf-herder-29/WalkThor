@@ -1805,16 +1805,17 @@ fun TopSpotlight(spot: Spotlight?) = Box(Modifier.fillMaxSize()) {
             }
         }
     }
-    // Your avatar beside the clock (outside the fade between games, so it can glance as you move,
-    // and smiles as a game starts).
-    val topContext = LocalContext.current
-    LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(topContext) }
-    val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
-    val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-    if (spot != null && meShown) LiveAvatar(
-        me, TOP_AVATAR, Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 24.dp),
-        ring = true, rest = 0.3f, place = spot.position, cheer = launching != null,
-    )
+    // The time and your avatar on their line (outside the fade between games, so it can look where you
+    // go, watch what you choose, and hop as it lands).
+    if (spot != null) {
+        val dropping by Frontend.dropping.collectAsState()
+        val clockShows by androidx.compose.animation.core.animateFloatAsState(if (launching == null) 1f else 0f, androidx.compose.animation.core.tween(240), label = "clock")
+        TopLine(
+            OnNow(spot.rom.id, favorite = spot.favorite, unplayed = spot.folder == null && spot.playTime == null && spot.lastPlayed == null),
+            going = launching?.let { if (it > 0.44f) Going.LANDED else Going.COMING } ?: if (dropping != null) Going.DOWN else Going.HERE,
+            place = spot.position,
+        ) { clockShows }
+    }
     // A game with a disc, cartridge or card: that goes in.
     val media = spot?.let { mediaFor(it.rom.look) }
     if (launching != null && spot != null) {
@@ -1905,9 +1906,8 @@ private fun TopSpotlightBody(spot: Spotlight?, tilt: Tilt) {
                     .graphicsLayer { logoMotion(this, clock.floatValue, drift, tilt); alpha *= 1f - (if (media != null) r else 0f) },
             )
         }
-        // (Moved along for your avatar, when it's showing.)
-        val avatarRoom by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-        ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (avatarRoom) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (avatarRoom) TOP_CLOCK else 40.dp))
+        // The days you've played it lately, on the left.
+        PlayMarks(remember(spot.rom.id) { listOf(spot.rom.id) })
         // Each screen's brightness, top right (as the time and battery are top left).
         if (!quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (r > 0f) RestedDetails(spot, media, r, dim = !quiet) { clock.floatValue }

@@ -48,9 +48,11 @@ import kotlin.math.sin
 /**
  * How it's holding itself, for its motion (see LiveAvatar): [turn] -1 (to its right, your left)
  * to 1, [tilt] -1 (looking up) to 1 (down), [blink] 0 open to 1 shut, [breath] 0 to 1, [smile] 0 to 1,
- * [bob] up (negative) or down.
+ * [bob] up (negative) or down. Standing (see drawBody): [wave] an arm up (0 to 1), waving as [swing] goes -1 to 1;
+ * [shrug] 0 to 1; [sleep] 0 awake, through heavy lids, to 1 asleep.
  */
-data class AvatarPose(val turn: Float = 0f, val blink: Float = 0f, val breath: Float = 0f, val smile: Float = 0f, val bob: Float = 0f, val tilt: Float = 0f, val energy: Float = 1f)
+data class AvatarPose(val turn: Float = 0f, val blink: Float = 0f, val breath: Float = 0f, val smile: Float = 0f, val bob: Float = 0f, val tilt: Float = 0f, val energy: Float = 1f,
+    val wave: Float = 0f, val swing: Float = 0f, val shrug: Float = 0f, val sleep: Float = 0f)
 
 /** The battery, for your avatar: [level] 0 (empty) to 1 (full), and whether it's [charging]. */
 data class AvatarPower(val level: Float, val charging: Boolean)
@@ -133,7 +135,8 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose, headOnly:
     val tilt = pose.tilt.coerceIn(-1f, 1f)
     /** Worn out (0, full of beans, to 1, the battery all but empty): its head sags and its eyes get heavy. */
     val tired = 1f - pose.energy.coerceIn(0f, 1f)
-    val cy = 96f - pose.breath * 1.5f + pose.bob + tilt * 2f + tired * 5f
+    val sleep = pose.sleep.coerceIn(0f, 1f)
+    val cy = 96f - pose.breath * 1.5f + pose.bob + tilt * 2f + tired * 5f + sleep * 5f + pose.shrug * 2f
     val fx = turn * 9f
     /** How far the face's features move up (looking up) or down (and down a little more, tired). */
     val fy = tilt * 6f + tired * 3f
@@ -235,10 +238,10 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose, headOnly:
     for (d in listOf(-1f, 1f)) {
         val x = cx + fx + d * ex * (1f - kotlin.math.abs(turn) * 0.12f)
         // (Heavy lids as the battery runs down.)
-        val open = (1f - pose.blink.coerceIn(0f, 1f)) * (1f - tired * 0.55f)
-        if (a.eyes == 2 || open < 0.16f) {
+        val open = (1f - pose.blink.coerceIn(0f, 1f)) * (1f - tired * 0.55f) * (1f - sleep)
+        if ((a.eyes == 2 && sleep < 0.8f) || open < 0.16f) {
             // Happy eyes, or shut for a blink.
-            if (a.eyes == 2) drawPath(path { moveTo(x - 9, ey + 2); quadraticBezierTo(x, ey - 7, x + 9, ey + 2) }, ink, style = Stroke(3.2f, cap = StrokeCap.Round))
+            if (a.eyes == 2 && sleep < 0.8f) drawPath(path { moveTo(x - 9, ey + 2); quadraticBezierTo(x, ey - 7, x + 9, ey + 2) }, ink, style = Stroke(3.2f, cap = StrokeCap.Round))
             else drawPath(path { moveTo(x - 10, ey); quadraticBezierTo(x, ey + 3, x + 10, ey) }, ink, style = Stroke(2.6f, cap = StrokeCap.Round))
         } else {
             val h = when (a.eyes) { 1 -> 5f; 3 -> 9f; else -> 7.5f } * open
@@ -289,6 +292,7 @@ private fun DrawScope.portrait(a: Avatar, bg: Color, pose: AvatarPose, headOnly:
     // (Running low: no grin, and near empty, a flat line.)
     val mouthShape = when {
         smile > 0.6f -> 1
+        sleep > 0.8f && (a.mouth == 1 || a.mouth == 4) -> 0
         pose.energy < 0.2f && smile < 0.3f -> 2
         pose.energy < 0.45f && a.mouth == 1 -> 0
         else -> a.mouth
@@ -601,6 +605,8 @@ fun LiveAvatar(
     battery: Boolean = true,
     power: AvatarPower? = null,
     body: Boolean = false,
+    /** What it's doing, standing on the top screen (see StandingAvatar), on top of all that. */
+    acts: AvatarActs? = null,
 ) {
     val motion by Frontend.topMotion.collectAsState()
     val live = if (battery && power == null) rememberAvatarPower() else null
@@ -611,7 +617,7 @@ fun LiveAvatar(
     )
     val ringBase = now?.let { powerColor(it.level) } ?: Color.White.copy(alpha = 0.75f)
     if (!motion) {
-        if (body) AvatarBody(avatar, size, modifier, pose = AvatarPose(turn = rest, energy = energy))
+        if (body) AvatarBody(avatar, size, modifier, pose = AvatarPose(turn = rest, energy = energy, sleep = acts?.sleep?.value ?: 0f), panel = acts == null)
         else AvatarFace(avatar, size, modifier, ring = ring, pose = AvatarPose(turn = rest, energy = energy), ringColor = ringBase)
         return
     }
@@ -682,12 +688,13 @@ fun LiveAvatar(
         if (hopOnChange && was != avatar) hop()
     }
     val livePose = AvatarPose(
-            turn = if (sway) swayTurn else turn.value, tilt = if (sway) swayTilt else tilt.value, blink = blink.value,
+            turn = if (sway) swayTurn else turn.value, tilt = if (sway) swayTilt else tilt.value + (acts?.look?.value ?: 0f), blink = blink.value,
             // (Shallower breaths as it tires.)
             breath = breath * (0.35f + 0.65f * energy),
-            smile = smile.value, bob = bob.value, energy = energy,
+            smile = maxOf(smile.value, acts?.smile?.value ?: 0f), bob = bob.value + (acts?.bob?.value ?: 0f), energy = energy,
+            wave = acts?.wave?.value ?: 0f, swing = acts?.swing?.value ?: 0f, shrug = acts?.shrug?.value ?: 0f, sleep = acts?.sleep?.value ?: 0f,
         )
-    if (body) AvatarBody(avatar, size, modifier, pose = livePose)
+    if (body) AvatarBody(avatar, size, modifier, pose = livePose, panel = acts == null)
     else AvatarFace(
         avatar, size, modifier, ring = ring, pose = livePose,
         // Charging: the ring glows a little brighter and back with each breath.
@@ -910,12 +917,13 @@ private fun DrawScope.effect(kind: Int, cx: Float, top: Float, breath: Float) {
  * (or outfit) and arms, trousers and trainers, its buddy at its feet.
  */
 @Composable
-fun AvatarBody(avatar: Avatar, height: Dp, modifier: Modifier = Modifier, background: Color = lightsAccent(), pose: AvatarPose = AvatarPose()) {
-    Canvas(modifier.sizeIn(maxWidth = height / 2, maxHeight = height).aspectRatio(0.5f)) { drawBody(avatar, background, pose) }
+fun AvatarBody(avatar: Avatar, height: Dp, modifier: Modifier = Modifier, background: Color = lightsAccent(), pose: AvatarPose = AvatarPose(), panel: Boolean = true) {
+    // (Without the [panel]: just standing there.)
+    Canvas(modifier.sizeIn(maxWidth = height / 2, maxHeight = height).aspectRatio(0.5f)) { drawBody(avatar, background, pose, panel) }
 }
 
 /** Draws it in a 200 × 400 space, scaled to fit. */
-private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose) {
+private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: Boolean = true) {
     val s = size.height / 400f
     withTransform({ scale(s, s, pivot = Offset.Zero) }) {
         // The panel behind: arched at the top, darker towards the floor.
@@ -926,7 +934,7 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose) {
                 bottomLeft = androidx.compose.ui.geometry.CornerRadius(18f), bottomRight = androidx.compose.ui.geometry.CornerRadius(18f),
             ))
         }
-        clipPath(panel) {
+        if (onPanel) clipPath(panel) {
             // (The backdrop at twice the size, so one of it fills the tall panel without a seam.)
             withTransform({ scale(2f, 2f, pivot = Offset(100f, 0f)) }) { backdrop(a.backdrop, bg) }
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f)), startY = 260f, endY = 394f), Offset(0f, 260f), Size(200f, 140f))
@@ -960,10 +968,22 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose) {
             // Arms, hanging, a little forward with each breath; hands.
             val arm = Brush.verticalGradient(listOf(sleeve.shade(0.15f), sleeve.shade(-0.4f)), startY = 185f, endY = 285f)
             val b = pose.breath * 2f
-            drawPath(path { moveTo(62f, 190f); quadraticBezierTo(44f, 234f, 48f, 276f - b) }, arm, style = Stroke(20f, cap = StrokeCap.Round))
-            drawPath(path { moveTo(138f, 190f); quadraticBezierTo(156f, 234f, 152f, 276f - b) }, arm, style = Stroke(20f, cap = StrokeCap.Round))
-            if (a.outfit == 3) for (x in listOf(51f, 149f)) drawLine(Color.White.copy(alpha = 0.85f), Offset(x - 10f, 214f), Offset(x + 10f, 214f), 4f)
-            for (x in listOf(48f, 152f)) drawCircle(Brush.radialGradient(listOf(sk.shade(0.15f), sk.shade(-0.15f)), center = Offset(x - 3f, 276f - b), radius = 14f), 9.5f, Offset(x, 280f - b))
+            // (Shrugging, both come up with the hands out; waving, the one on the right goes up beside its head.)
+            val shrug = pose.shrug.coerceIn(0f, 1f); val wave = pose.wave.coerceIn(0f, 1f)
+            fun mix(p: Float, q: Float, k: Float) = p + (q - p) * k
+            for (d in listOf(-1f, 1f)) {
+                val up = if (d > 0f) wave else 0f
+                // From the shoulder, by the elbow, to the hand (from the middle, for either side).
+                val sx = 38f; val sy = 190f - 5f * shrug - 2f * up
+                val ex = mix(mix(56f, 66f, shrug), 80f, up); val ey = mix(mix(234f, 266f, shrug), 214f, up)
+                val hx = mix(mix(52f, 80f, shrug), 76f + 9f * pose.swing, up); val hy = mix(mix(276f - b, 226f, shrug), 142f + 3f * kotlin.math.abs(pose.swing), up)
+                drawPath(path { moveTo(100f + d * sx, sy); quadraticBezierTo(100f + d * ex, ey, 100f + d * hx, hy) }, arm, style = Stroke(20f, cap = StrokeCap.Round))
+                if (a.outfit == 3) (1f - maxOf(up, shrug) * 2f).let { if (it > 0f) drawLine(Color.White.copy(alpha = 0.85f * it), Offset(100f + d * 49f - 10f, 214f), Offset(100f + d * 49f + 10f, 214f), 4f) }
+                // The hand, just past the cuff.
+                val dx = hx - ex; val dy = hy - ey; val l = kotlin.math.hypot(dx, dy).coerceAtLeast(1f); val on = 4f + 4f * maxOf(up, shrug)
+                val hand = Offset(100f + d * (hx + dx / l * on), hy + dy / l * on)
+                drawCircle(Brush.radialGradient(listOf(sk.shade(0.15f), sk.shade(-0.15f)), center = hand - Offset(3f, 4f), radius = 14f), 9.5f, hand)
+            }
         }
         // The head (and neck), as in the portrait, a little larger.
         withTransform({ translate(0f, 24f); scale(1.1f, 1.1f, pivot = Offset(100f, 96f)) }) { portrait(a, bg, pose, headOnly = true) }

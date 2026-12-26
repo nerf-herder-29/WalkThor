@@ -2396,6 +2396,62 @@ class StoreScreenshots {
         shot("check-backdrop-apps")
     }
 
+    /** Everything your avatar does standing up, side by side, in a few outfits. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun avatarActs() {
+        val P = { t: Float, w: Float, sw: Float, sh: Float, sl: Float, l: Float, sm: Float, e: Float -> com.nerfherder.walkthor.ui.AvatarPose(turn = t, wave = w, swing = sw, shrug = sh, sleep = sl, tilt = l, smile = sm, energy = e) }
+        val poses = listOf(P(-0.3f, 0f, 0f, 0f, 0f, 0f, 0f, 1f), P(-0.3f, 0f, 0f, 0f, 0f, 0f, 1f, 1f), P(-0.3f, 0f, 0f, 1f, 0f, 0f, 0f, 1f), P(-0.3f, 1f, 1f, 0f, 0f, 0f, 1f, 1f),
+            P(-0.3f, 1f, -1f, 0f, 0f, 0f, 1f, 1f), P(-0.3f, 0f, 0f, 0f, 0f, 1f, 0f, 1f), P(-0.3f, 0f, 0f, 0f, 0.62f, 0f, 0f, 1f), P(-0.15f, 0f, 0f, 0f, 1f, 0f, 0f, 1f))
+        val A = { o: Int, h: Int, x: Int -> com.nerfherder.walkthor.data.Avatar(outfit = o, hair = h, extra = x) }
+        content {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF101014))) {
+                for (who in listOf(com.nerfherder.walkthor.data.Avatar(), A(3, 2, 0).copy(buddy = 3), A(6, 4, 6).copy(eyes = 2)))
+                    androidx.compose.foundation.layout.Row { poses.forEach { com.nerfherder.walkthor.ui.AvatarBody(who, 176.dp, androidx.compose.ui.Modifier.padding(horizontal = 14.dp), pose = it, panel = false) } }
+            }
+        }
+        settle()
+        shot("check-avatar-acts")
+    }
+
+    /** Landing on a game you've never played: a shrug, once you've stopped. On a favorite: a smile. Left alone: asleep on its feet. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun avatarStands() {
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, true)
+        val spot = artSpot(); preload(spot.hero!!); preload(spot.cover!!)
+        seedSessions(spot.rom.id)
+        val now = androidx.compose.runtime.mutableStateOf(spot)
+        compose.mainClock.autoAdvance = false
+        content { com.nerfherder.walkthor.ui.TopSpotlight(now.value) }
+        step(1500); shot("check-avatar-stands-1")
+        now.value = spot.copy(rom = spot.rom.copy(file = "never.iso", title = "Copper Tide"), playTime = null, lastPlayed = null)
+        step(1700); shot("check-avatar-stands-2")
+        now.value = spot.copy(favorite = true)
+        step(1900); shot("check-avatar-stands-3")
+        com.nerfherder.walkthor.ui.Lights.cameBack()
+        step(1500); shot("check-avatar-stands-4")
+        compose.mainClock.autoAdvance = true
+        com.nerfherder.walkthor.ui.Lights.backAt.value = 0L
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
+    }
+
+    /** The days a game was played: from the sessions kept before, then every day of the last sixty. */
+    @Test
+    fun playDays() {
+        val g = com.nerfherder.walkthor.data.GamePlays
+        val id = "days-test"
+        seedSessions(id)
+        val before = g.lately(app, listOf(id))
+        org.junit.Assert.assertEquals(60, before.size)
+        org.junit.Assert.assertEquals(10, before.count { it > 0L })
+        val today = Math.floorDiv(System.currentTimeMillis() + java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()), 86_400_000L)
+        app.getSharedPreferences("game_plays", android.content.Context.MODE_PRIVATE).edit().putString("days:$id", "${today - 59}:60000,${today - 60}:60000,$today:7200000").commit()
+        val after = g.lately(app, listOf(id, "nothing"))
+        org.junit.Assert.assertEquals(2, after.count { it > 0L })
+        org.junit.Assert.assertEquals(60_000L, after.first()); org.junit.Assert.assertEquals(7_200_000L, after.last())
+    }
+
     /** Swiping an app up or down on the bottom screen: it follows, then goes, over the wall lit up. */
     @Test
     @Config(qualifiers = "w540dp-h470dp-land-xhdpi")

@@ -37,6 +37,34 @@ object GamePlays {
             Session(a.toLongOrNull() ?: return@mapNotNull null, b.toLongOrNull() ?: return@mapNotNull null)
         }
 
+    /** How far back the top screen's play marks go. */
+    const val DAYS = 60
+    private const val DAY_MS = 86_400_000L
+    /** Which day [t] fell on here, counted in days. */
+    private fun dayOf(t: Long): Long = Math.floorDiv(t + java.util.TimeZone.getDefault().getOffset(t), DAY_MS)
+
+    /** How long [id] was played on each day it was (day to ms). What was kept before this was: its last few sessions. */
+    private fun dayMap(c: Context, id: String): Map<Long, Long> {
+        val kept = prefs(c).getString("days:$id", null)
+            ?: return sessions(c, id).groupBy { dayOf(it.startedAt) }.mapValues { (_, s) -> s.sumOf { it.ms } }
+        return kept.split(',').mapNotNull { e ->
+            val (a, b) = e.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            (a.toLongOrNull() ?: return@mapNotNull null) to (b.toLongOrNull() ?: return@mapNotNull null)
+        }.toMap()
+    }
+
+    /** How long [ids] were played on each of the last [DAYS] days, today last. */
+    fun lately(c: Context, ids: List<String>, now: Long = System.currentTimeMillis()): LongArray {
+        val out = LongArray(DAYS)
+        val first = dayOf(now) - (DAYS - 1)
+        for (id in ids) for ((day, ms) in dayMap(c, id)) (day - first).let { if (it in 0 until DAYS) out[it.toInt()] += ms }
+        return out
+    }
+
+    /** The session that's just ended: when, and how long it was (for your avatar, as you come back). */
+    @Volatile var justPlayed: Session? = null
+        private set
+
     /** [rom] was just started, in the app [pkg] (when known). */
     fun started(c: Context, rom: Rom, pkg: String? = null) {
         // (For the achievements: a start, and whether it's a game you'd left a long while.)
@@ -72,6 +100,11 @@ object GamePlays {
                 runCatching { AvatarUnlocks.played(c, start, now) }
                 runCatching { Achievements.session(c, id, start, now) }
                 val kept = (sessions(c, id) + Session(start, now - start)).takeLast(KEEP_SESSIONS)
+                val today = dayOf(start)
+                val days = dayMap(c, id).toMutableMap()
+                days[today] = (days[today] ?: 0L) + (now - start)
+                e.putString("days:$id", days.filterKeys { it > today - DAYS }.entries.sortedBy { it.key }.joinToString(",") { "${it.key}:${it.value}" })
+                justPlayed = Session(start, now - start)
                 e.putString("sessions:$id", kept.joinToString(",") { "${it.startedAt}:${it.ms}" })
             }
             e.apply()
@@ -88,6 +121,8 @@ object GamePlays {
         _changed.value++
     }
 
+    /** Whether any of [ids] has been played from here, however long ago. */
+    fun everPlayed(c: Context, ids: List<String>) = ids.any { prefs(c).getLong("last:$it", 0L) > 0L || prefs(c).getLong("time:$it", 0L) > 0L }
     fun lastPlayed(c: Context, rom: Rom): Long = prefs(c).getLong("last:${rom.id}", 0L)
     fun playTime(c: Context, rom: Rom): Long = prefs(c).getLong("time:${rom.id}", 0L)
 

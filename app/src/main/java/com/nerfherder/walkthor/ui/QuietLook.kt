@@ -144,15 +144,17 @@ internal fun playedLine(playTime: String?, last: GamePlays.Session?): String? {
 @Composable
 internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?, description: String?, below: String?, color: Color, modifier: Modifier = Modifier, logo: Uri? = null, facts: List<Pair<String, String>>? = null) {
     val ink = rememberLogoInk(logo)
+    // (A list under it needs the room.)
+    val tall = if (facts != null) 124.dp else 148.dp
     // Its logo or name comes on first, then the rest (see Entrance); between games and apps, they tip over (see Turn).
     val entrance = LocalEntrance.current
     val turning = LocalTurn.current != null
-    val logoH = with(androidx.compose.ui.platform.LocalDensity.current) { 148.dp.toPx() }
+    val logoH = with(androidx.compose.ui.platform.LocalDensity.current) { tall.toPx() }
     var wide by remember(logo, title) { androidx.compose.runtime.mutableFloatStateOf(0f) }
     LaunchedEffect(ink, wide) { if (ink == LogoInk.NAME || (ink != null && wide > 0f)) entrance?.ready = true }
     Column(
-        modifier.align(Alignment.CenterEnd).padding(end = 44.dp, top = 76.dp, bottom = 76.dp).fillMaxHeight().fillMaxWidth(0.435f),
-        verticalArrangement = Arrangement.Center,
+        modifier.align(Alignment.CenterEnd).padding(end = 44.dp, top = TOP_LINE + 12.dp, bottom = 72.dp).fillMaxHeight().fillMaxWidth(0.435f),
+        verticalArrangement = BelowTheLine,
     ) {
         if (logo != null && ink != LogoInk.NAME) {
             coil.compose.AsyncImage(
@@ -161,11 +163,11 @@ internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?,
                 colorFilter = if (ink == LogoInk.WHITE) androidx.compose.ui.graphics.ColorFilter.tint(Color.White) else null,
                 onSuccess = { s -> s.painter.intrinsicSize.let { if (it.height > 0f) wide = it.width / it.height } },
                 // (Held back the moment it takes to know how it should be shown.)
-                modifier = Modifier.fillMaxWidth(0.94f).height(148.dp).topTitle { wide * logoH }.graphicsLayer { alpha = if (ink == null) 0f else 1f },
+                modifier = Modifier.fillMaxWidth(0.94f).height(tall).topTitle { wide * logoH }.graphicsLayer { alpha = if (ink == null) 0f else 1f },
             )
         } else {
             Text(system, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.topLine(0))
-            val size = when { title.length > 34 -> 34.sp; title.length > 20 -> 42.sp; else -> 58.sp }
+            val size = when { title.length > 34 -> 34.sp; title.length > (if (facts != null) 13 else 20) -> 42.sp; else -> 58.sp }
             Text(
                 thinBold(title, if (entrance != null || turning) 1f else rememberBoldLanding(titleKey)),
                 color = Color.White, fontSize = size, lineHeight = size * 1.02f, letterSpacing = (-0.025).em,
@@ -183,12 +185,21 @@ internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?,
     }
 }
 
+/** In the middle of the screen where there's room, and never up over the line above (see TopLine). */
+private object BelowTheLine : Arrangement.Vertical {
+    override fun androidx.compose.ui.unit.Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        val tall = sizes.sum()
+        var y = ((282.dp - TOP_LINE - 12.dp).toPx() - tall / 2f).toInt().coerceIn(0, (totalSize - tall).coerceAtLeast(0))
+        sizes.forEachIndexed { i, h -> outPositions[i] = y; y += h }
+    }
+}
+
 /** What's known about a game without a description: how much you've played it first, in its [color]. */
 @Composable
 private fun FactList(facts: List<Pair<String, String>>, color: Color, modifier: Modifier) {
     Column(modifier.fillMaxWidth(0.96f)) {
         facts.forEachIndexed { i, (name, value) ->
-            androidx.compose.foundation.layout.Row(Modifier.topLine(i).fillMaxWidth().padding(vertical = 7.5.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Row(Modifier.topLine(i).fillMaxWidth().padding(vertical = 6.5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(name, color = Color.White.copy(alpha = 0.6f), fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Light, maxLines = 1, softWrap = false)
                 Text(
                     value, color = if (i == 0) color else Color.White, fontSize = 15.5.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,

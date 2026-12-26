@@ -213,7 +213,7 @@ internal fun BoxScope.AtRestTop() {
 internal fun AtRestClock(picture: Any?) {
     val context = LocalContext.current
     val (time, battery) = rememberClock()
-    val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
+    LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(context) }
     val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
     // It moves over a little every minute, so nothing stays lit in the same place for hours.
     val minute = (System.currentTimeMillis() / 60_000L).toInt()
@@ -253,7 +253,8 @@ internal fun AtRestClock(picture: Any?) {
             if (half.isNotEmpty()) Text(half, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 16.dp))
             Text(listOfNotNull(date, battery?.let { "$it% battery" }).joinToString(", "), color = Color.White.copy(alpha = 0.8f), fontSize = 19.sp, fontWeight = FontWeight.Light)
         }
-        if (meShown) LiveAvatar(me, 76.dp, Modifier.align(Alignment.BottomEnd).offset(dx.dp, dy.dp).padding(end = 55.dp, bottom = 44.dp), ring = true)
+        // Your avatar, asleep beside it.
+        if (meShown) SleepingAvatar(326.dp, Modifier.align(Alignment.BottomEnd).offset(dx.dp, dy.dp).padding(end = 34.dp, bottom = 22.dp))
     }
 }
 

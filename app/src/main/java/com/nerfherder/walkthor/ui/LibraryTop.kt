@@ -1,5 +1,7 @@
 package com.nerfherder.walkthor.ui
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.clipToBounds
@@ -384,13 +386,19 @@ fun AppsExplainer(app: InstalledApp?, count: Int) {
         // On its way to a screen: only the wall, lit up, and its icon landing in the middle.
         val lit = remember { androidx.compose.animation.core.Animatable(0f) }
         AppArrives(app, lit, displayId)
-        // Your avatar beside the clock (glancing as you move through your apps).
-        val me by com.nerfherder.walkthor.data.Avatars.current.collectAsState()
-        val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
-        val topContext = androidx.compose.ui.platform.LocalContext.current
-        LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(topContext) }
-        if (meShown) LiveAvatar(me, TOP_AVATAR, Modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 24.dp), ring = true, rest = 0.3f, place = appPosition)
-        ClockLine(Modifier.align(Alignment.TopStart).padding(start = if (meShown) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (meShown) TOP_CLOCK else 40.dp).graphicsLayer { alpha = 1f - lit.value })
+        // The time and your avatar on their line (it looks where you go, and watches what you open).
+        val appGoing by AppDrop.going.collectAsState()
+        var landed by remember { mutableStateOf(false) }
+        LaunchedEffect(appGoing) { landed = false; if (appGoing?.up == true) { kotlinx.coroutines.delay(AppDrop.ARRIVE_AT + AppDrop.ARRIVE_MS - 80); landed = true } }
+        if (app != null) TopLine(
+            OnNow(app.packageName),
+            going = when {
+                appGoing?.up == true -> if (landed) Going.LANDED else Going.COMING
+                appGoing != null || drop?.stage == AppDrop.Stage.FALL -> Going.DOWN
+                else -> Going.HERE
+            },
+            place = appPosition,
+        ) { 1f - lit.value }
         // Each screen's brightness, top right, as on the games screen.
         if (!quiet) BrightnessLine(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = 40.dp))
         if (app != null && quiet) androidx.compose.runtime.CompositionLocalProvider(LocalAccent provides readable(iconTint(app.icon))) {

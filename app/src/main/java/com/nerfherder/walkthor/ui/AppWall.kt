@@ -60,8 +60,6 @@ internal fun wallOrder(count: Int, icon: Boolean): IntArray {
         var light = (1 - up(x, 288.0, 557.0)) * (0.45 + 0.55 * up(y, 0.0, 151.0)) * (1 - 0.94 * up(y, 346.0, 513.0))
         light *= up(x, -58.0, 58.0) * up(y, -58.0, 58.0)
         if (icon) light *= if (far < 135) 0.0 else 0.18 + 0.82 * up(far, 79.0, 248.0)
-        // (Your avatar's there.)
-        if (kotlin.math.hypot(x - 92, y - 62) < 80) light *= 0.3
         val rank = when {
             light > 0.05 -> 0
             x in -40.0..1000.0 && y in -40.0..580.0 -> 1
@@ -184,14 +182,13 @@ internal fun FolderPage(spot: Spotlight, e: Entrance) {
     }
     val changed by GamePlays.changed.collectAsState()
     val facts = androidx.compose.runtime.remember(spot.folderGames, changed) { folderFacts(context, spot) }
-    val avatar by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
     val turning = LocalTurn.current != null
     Box(Modifier.fillMaxSize().background(if (turning) Color.Transparent else Color.Black)) {
         Box(Modifier.fillMaxSize().topArt()) {
             FineTexture(top = true, TextureInk, strength = TEXTURE)
             wall?.let { WallBehind(it, e, icon = false) { up.value } }
         }
-        ClockLine(Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(start = if (avatar) 55.dp + TOP_AVATAR + 16.dp else 55.dp, top = if (avatar) TOP_CLOCK else 40.dp))
+        PlayMarks(androidx.compose.runtime.remember(spot.folderGames) { spot.folderGames.map { it.id } })
         QuietColumn(
             spot.system, f.name, f.id, if (spot.folderGames.isEmpty()) spot.description else null, null, Color(f.color),
             facts = facts.takeIf { it.isNotEmpty() },
