@@ -50,7 +50,7 @@ private val STANDS = 130.dp
 private const val SOLES = 0.9625f
 
 /** What your avatar's doing, on top of breathing, blinking and looking where you go (see LiveAvatar). */
-internal class AvatarActs {
+class AvatarActs {
     val smile = Animatable(0f)
     val wave = Animatable(0f)
     val swing = Animatable(0f)
