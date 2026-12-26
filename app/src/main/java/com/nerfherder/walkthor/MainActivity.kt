@@ -1243,6 +1243,7 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(if (onGamesHalf) backdrop else appWall, bottomTilt); com.nerfherder.walkthor.ui.BottomTexture() }
                     // Starting a game: its art comes up to full brightness, on both screens.
                     LightsUp(backdrop, top = false)
+                    if (!onGamesHalf) com.nerfherder.walkthor.ui.AppsLightUp()
                     // Otherwise (the apps side, or no picture yet): plain true black, no dots.
                     run {
                     Box(Modifier.fillMaxSize()) {

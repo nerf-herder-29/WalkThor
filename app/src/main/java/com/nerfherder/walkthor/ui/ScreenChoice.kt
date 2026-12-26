@@ -235,7 +235,7 @@ fun ScreenChoice(
             enter.animateTo(1f, tween(AppDrop.LAND_MS, easing = AppDrop.Land))
         }
     }
-    // Your wall of apps, lit up once it's on its way.
+    // On its way: the wall lights up behind your apps (see AppsLightUp), and the words here go.
     val going by AppDrop.going.collectAsState()
     val mine = state.done && going != null && going?.pkg == state.pkg
     val lit = remember { Animatable(0f) }
@@ -277,7 +277,7 @@ fun ScreenChoice(
         },
     ) {
         // Your apps dim behind it as it lands, as your games do behind a disc or cartridge.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.62f * enter.value.coerceIn(0f, 1f) }.background(Color.Black))
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 0.6f * enter.value.coerceIn(0f, 1f) }.background(Color.Black))
         // (The texture stays, over the dark.)
         FineTexture(top = false, TextureInk, Modifier.graphicsLayer { alpha = enter.value.coerceIn(0f, 1f) }, strength = 0.6f * TEXTURE)
         // The two halves: tap one (hold it: for every app).
@@ -315,8 +315,6 @@ fun ScreenChoice(
             color = Color.White.copy(alpha = 0.4f), fontSize = 11.sp, textAlign = TextAlign.Center,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).graphicsLayer { alpha = words() },
         )
-        // (Over all of that: the wall, and nothing else.)
-        if (dropIn) LitWall(top = false) { lit.value }
         // The app, on its way to the screen you chose.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             with(androidx.compose.ui.platform.LocalDensity.current) {

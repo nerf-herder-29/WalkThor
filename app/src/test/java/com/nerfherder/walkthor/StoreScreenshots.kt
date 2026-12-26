@@ -2406,6 +2406,10 @@ class StoreScreenshots {
         val round = androidx.compose.runtime.mutableStateOf(0)
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.BackdropPicture(com.nerfherder.walkthor.ui.AppWall.picture.value)
+                com.nerfherder.walkthor.ui.BottomTexture()
+                com.nerfherder.walkthor.ui.AppsLightUp()
+                com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, preview = fakeApps(), onSwitch = {}, onSettings = {})
                 androidx.compose.runtime.key(round.value) {
                     com.nerfherder.walkthor.ui.ScreenChoice(one, androidx.compose.runtime.remember { com.nerfherder.walkthor.ui.ScreenChoiceState() }, pick = { top, _ -> picked += top }, cancel = {}, dropIn = true)
                 }

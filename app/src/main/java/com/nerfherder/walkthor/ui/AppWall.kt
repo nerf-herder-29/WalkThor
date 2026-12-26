@@ -265,7 +265,8 @@ internal fun LitWall(top: Boolean, amount: () -> Float) {
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = amount().coerceIn(0.004f, 1f) }.drawBehind { drawRect(Color.Black) }) {
         wall?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.92f }) }
         Box(Modifier.fillMaxSize().drawBehind {
-            drawRect(Brush.radialGradient(0.2f to Color.Black.copy(alpha = 0.62f), 1f to Color.Transparent, center = center, radius = size.height * 0.62f))
+            // (On the bottom screen your apps are in front of it, dimmed, so it needn't be darker there.)
+            if (top) drawRect(Brush.radialGradient(0.2f to Color.Black.copy(alpha = 0.62f), 1f to Color.Transparent, center = center, radius = size.height * 0.62f))
             drawRect(
                 if (top) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.4f to Color.Transparent)
                 else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
@@ -273,6 +274,27 @@ internal fun LitWall(top: Boolean, amount: () -> Float) {
         })
         FineTexture(top, Color.White, words = false)
     }
+}
+
+/**
+ * The bottom screen's half: the wall lights up behind your apps, which stay where they are, as your
+ * games do in front of a game's art (see LightsUp). It's back down as an app opens on the top screen.
+ */
+@Composable
+internal fun AppsLightUp() {
+    val going by AppDrop.going.collectAsState()
+    val lit = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(going) {
+        val ease = androidx.compose.animation.core.FastOutSlowInEasing
+        val g = going
+        if (g != null) {
+            lit.animateTo(1f, androidx.compose.animation.core.tween(AppDrop.LIT_MS, easing = ease))
+            if (!g.up) return@LaunchedEffect
+            kotlinx.coroutines.delay(AppDrop.OPEN_AT - AppDrop.LIT_MS)
+        }
+        if (lit.value > 0f) lit.animateTo(0f, androidx.compose.animation.core.tween(420, easing = ease))
+    }
+    if (going != null || lit.value > 0f) LitWall(top = false) { lit.value }
 }
 
 /** The top screen's half of opening an app: the wall lights up, and (going up) its icon comes in and lands in the middle. */
