@@ -43,7 +43,14 @@ internal const val BACKDROP_ART = 0.20f
 @Composable
 internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
     Crossfade(picture, animationSpec = tween(450), label = "backdrop") { p ->
-        if (p != null) Box(Modifier.fillMaxSize()) {
+        // Your wall of apps, behind them: as faint as a game's art, and just where it is when it lights up (see LitWall).
+        if (p is androidx.compose.ui.graphics.ImageBitmap) Box(Modifier.fillMaxSize()) {
+            androidx.compose.foundation.Image(
+                p, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = BACKDROP_ART },
+            )
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f), 0.5f to Color.Black.copy(alpha = 0.10f), 0.92f to Color.Black)))
+        } else if (p != null) Box(Modifier.fillMaxSize()) {
             // Black where the name is.
             var whole by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
             ArtLayer(

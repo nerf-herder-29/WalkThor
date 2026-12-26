@@ -1235,9 +1235,12 @@ private fun WalkThorApp(initialBookId: String?, boot: Boolean, host: WalkThorHos
                     LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.nerfherder.walkthor.ui.Backdrop.forgetOld(context) } }
                     val spotForBackdrop by com.nerfherder.walkthor.ui.Frontend.spotlight.collectAsState()
                     val backdrop: Any? = if (!onGamesHalf) null else spotForBackdrop?.let { sp -> sp.hero ?: sp.cover }
+                    // Behind your apps: the same wall of them as on the top screen.
+                    if (!onGamesHalf) com.nerfherder.walkthor.ui.AppWallWhile()
+                    val appWall by com.nerfherder.walkthor.ui.AppWall.picture.collectAsState()
                     // Tilting the Thor: the art here moves with the top screen's, the games in front of it the other way.
                     val bottomTilt = com.nerfherder.walkthor.ui.rememberTilt(enabled = backdrop != null)
-                    Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(backdrop, bottomTilt); com.nerfherder.walkthor.ui.BottomTexture() }
+                    Box(Modifier.fillMaxSize().behindGlass()) { com.nerfherder.walkthor.ui.BackdropPicture(if (onGamesHalf) backdrop else appWall, bottomTilt); com.nerfherder.walkthor.ui.BottomTexture() }
                     // Starting a game: its art comes up to full brightness, on both screens.
                     LightsUp(backdrop, top = false)
                     // Otherwise (the apps side, or no picture yet): plain true black, no dots.

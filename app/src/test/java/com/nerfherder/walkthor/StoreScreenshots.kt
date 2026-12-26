@@ -2355,8 +2355,10 @@ class StoreScreenshots {
     fun appChoiceOverApps() {
         val ui = com.nerfherder.walkthor.ui.GamesLayout
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
+        com.nerfherder.walkthor.ui.AppWall.make(fakeApps())
         content {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                com.nerfherder.walkthor.ui.BackdropPicture(com.nerfherder.walkthor.ui.AppWall.picture.value)
                 com.nerfherder.walkthor.ui.BottomTexture()
                 com.nerfherder.walkthor.ui.AppsScreen(askWhere = true, preview = fakeApps(), onSwitch = {}, onSettings = {})
             }
@@ -2365,6 +2367,7 @@ class StoreScreenshots {
         for (l in com.nerfherder.walkthor.ui.GamesLayout.entries) {
             ui.set(app, l)
             settle()
+            shot("check-app-backdrop-${l.name.lowercase()}")
             press(android.view.KeyEvent.KEYCODE_BUTTON_A)
             settle()
             shot("check-app-choice-over-${l.name.lowercase()}")
@@ -2374,6 +2377,7 @@ class StoreScreenshots {
         }
         ui.set(app, com.nerfherder.walkthor.ui.GamesLayout.BUBBLES)
         com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
+        com.nerfherder.walkthor.ui.AppWall.release()
     }
 
     /** Swiping an app up or down on the bottom screen: it follows, then goes, over the wall lit up. */
