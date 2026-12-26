@@ -122,7 +122,7 @@ private fun DrawScope.drawAvatar(a: Avatar, bg: Color, pose: AvatarPose) {
             val down = 165f - 194f * k
             if (a.effect == 6) aura(Offset(100f + pose.turn * 4f, down + 134f * k), pose.breath)
             softOval(Color.Black.copy(alpha = 0.3f), Offset(112f, down + 158f * k), 74f, 70f)
-            withTransform({ translate(100f, down); scale(k, k, pivot = Offset.Zero) }) { figure(a, bg, pose, legs = false) }
+            withTransform({ translate(100f, down); scale(k, k, pivot = Offset.Zero) }) { figure(a, bg, pose, legs = false, edge = size.minDimension > 110f) }
             // From the store: a buddy at its shoulder, and an effect around it.
             if (a.buddy != 0) buddy(a.buddy, bg, pose.breath)
             if (a.effect in 1..5) effect(a.effect, 100f + pose.turn * 4f, down + 66f * k, pose.breath)
@@ -326,67 +326,6 @@ private fun DrawScope.buddy(kind: Int, bg: Color, breath: Float) {
     withTransform({ scale(1.4f, 1.4f, pivot = Offset(x, y + 6f)) }) { buddyAt(kind, bg, x, y) }
 }
 
-private fun DrawScope.buddyAt(kind: Int, bg: Color, x: Float, y: Float) {
-    softOval(Color.Black.copy(alpha = 0.3f), Offset(x + 3f, y + 20f), 20f, 5f)
-    val eye = Color(0xFF16121A)
-    fun eyes(dy: Float = 0f, gap: Float = 6f, r: Float = 2.4f) {
-        drawCircle(eye, r, Offset(x - gap, y + dy)); drawCircle(eye, r, Offset(x + gap, y + dy))
-        drawCircle(Color.White, r * 0.4f, Offset(x - gap + r * 0.35f, y + dy - r * 0.35f)); drawCircle(Color.White, r * 0.4f, Offset(x + gap + r * 0.35f, y + dy - r * 0.35f))
-    }
-    when (kind) {
-        1 -> { // Slime.
-            val g = Color(0xFF5BD46A)
-            drawPath(path { moveTo(x - 20f, y + 18f); quadraticBezierTo(x - 22f, y - 16f, x, y - 18f); quadraticBezierTo(x + 22f, y - 16f, x + 20f, y + 18f); close() },
-                Brush.verticalGradient(listOf(g.shade(0.3f), g.shade(-0.3f)), startY = y - 18f, endY = y + 18f))
-            drawOval(Color.White.copy(alpha = 0.5f), Offset(x - 12f, y - 13f), Size(8f, 5f))
-            eyes(2f)
-        }
-        2 -> { // Duck.
-            val yl = Color(0xFFF7D046)
-            drawOval(yl.shade(-0.1f), Offset(x - 18f, y), Size(36f, 20f))
-            drawCircle(Brush.radialGradient(listOf(yl.shade(0.3f), yl.shade(-0.15f)), center = Offset(x - 4f, y - 12f), radius = 18f), 13f, Offset(x, y - 6f))
-            drawPath(path { moveTo(x + 8f, y - 6f); lineTo(x + 20f, y - 3f); lineTo(x + 8f, y); close() }, Color(0xFFF08A24))
-            drawCircle(eye, 2.2f, Offset(x + 3f, y - 10f))
-        }
-        3 -> { // Cat.
-            val o = Color(0xFFF0954A)
-            drawPath(path { moveTo(x - 14f, y - 6f); lineTo(x - 12f, y - 22f); lineTo(x - 2f, y - 12f); close() }, o.shade(-0.1f))
-            drawPath(path { moveTo(x + 14f, y - 6f); lineTo(x + 12f, y - 22f); lineTo(x + 2f, y - 12f); close() }, o.shade(-0.1f))
-            drawCircle(Brush.radialGradient(listOf(o.shade(0.25f), o.shade(-0.2f)), center = Offset(x - 5f, y - 6f), radius = 22f), 15f, Offset(x, y))
-            eyes(-1f, 6f, 2.2f)
-            drawPath(path { moveTo(x - 2f, y + 4f); lineTo(x + 2f, y + 4f); lineTo(x, y + 6f); close() }, Color(0xFFD9566E))
-            for (d in listOf(-1f, 1f)) for (k in 0..1) drawLine(Color.White.copy(alpha = 0.7f), Offset(x + d * 6f, y + 6f + k * 2f), Offset(x + d * 17f, y + 4f + k * 5f), 0.8f)
-        }
-        4 -> { // Ghost.
-            drawPath(path {
-                moveTo(x - 15f, y + 18f); lineTo(x - 15f, y - 4f); quadraticBezierTo(x - 15f, y - 20f, x, y - 20f); quadraticBezierTo(x + 15f, y - 20f, x + 15f, y - 4f); lineTo(x + 15f, y + 18f)
-                quadraticBezierTo(x + 10f, y + 12f, x + 5f, y + 18f); quadraticBezierTo(x, y + 12f, x - 5f, y + 18f); quadraticBezierTo(x - 10f, y + 12f, x - 15f, y + 18f); close()
-            }, Brush.verticalGradient(listOf(Color.White, Color(0xFFD5D8E6)), startY = y - 20f, endY = y + 18f))
-            drawOval(eye, Offset(x - 8f, y - 7f), Size(5f, 7f)); drawOval(eye, Offset(x + 3f, y - 7f), Size(5f, 7f))
-            softOval(Color(0xFFF29BB8).copy(alpha = 0.6f), Offset(x - 9f, y + 2f), 3.5f, 2f); softOval(Color(0xFFF29BB8).copy(alpha = 0.6f), Offset(x + 9f, y + 2f), 3.5f, 2f)
-        }
-        5 -> { // Robot, its eyes and the light on its aerial in your colour.
-            val m = Color(0xFFAEB4BE)
-            drawLine(m.shade(-0.3f), Offset(x, y - 16f), Offset(x, y - 25f), 2f)
-            drawCircle(bg.shade(0.3f), 3.5f, Offset(x, y - 26f))
-            drawRoundRect(Brush.verticalGradient(listOf(m.shade(0.25f), m.shade(-0.3f)), startY = y - 16f, endY = y + 16f), Offset(x - 16f, y - 16f), Size(32f, 30f), androidx.compose.ui.geometry.CornerRadius(7f))
-            drawRoundRect(Color(0xFF1A1D24), Offset(x - 12f, y - 10f), Size(24f, 12f), androidx.compose.ui.geometry.CornerRadius(4f))
-            drawRoundRect(bg.shade(0.35f), Offset(x - 9f, y - 7f), Size(6f, 6f), androidx.compose.ui.geometry.CornerRadius(1.5f))
-            drawRoundRect(bg.shade(0.35f), Offset(x + 3f, y - 7f), Size(6f, 6f), androidx.compose.ui.geometry.CornerRadius(1.5f))
-            for (k in 0 until 4) drawLine(m.shade(-0.4f), Offset(x - 7f + k * 4.6f, y + 6f), Offset(x - 7f + k * 4.6f, y + 10f), 1.4f)
-        }
-        6 -> { // Dragon, little and purple, with horns.
-            val pu = Color(0xFF8A5BD6)
-            drawPath(path { moveTo(x - 10f, y - 10f); lineTo(x - 15f, y - 24f); lineTo(x - 4f, y - 13f); close() }, Color(0xFFF2E2B0))
-            drawPath(path { moveTo(x + 10f, y - 10f); lineTo(x + 15f, y - 24f); lineTo(x + 4f, y - 13f); close() }, Color(0xFFF2E2B0))
-            drawCircle(Brush.radialGradient(listOf(pu.shade(0.3f), pu.shade(-0.25f)), center = Offset(x - 5f, y - 6f), radius = 22f), 15f, Offset(x, y))
-            drawOval(pu.shade(0.2f), Offset(x - 9f, y + 1f), Size(18f, 11f))
-            drawCircle(pu.shade(-0.4f), 1.3f, Offset(x - 3f, y + 5f)); drawCircle(pu.shade(-0.4f), 1.3f, Offset(x + 3f, y + 5f))
-            eyes(-5f, 6f, 2.3f)
-        }
-    }
-}
-
 /** An effect from the store around your head ([top]: the top of it), moving with your breath. */
 private fun DrawScope.effect(kind: Int, cx: Float, top: Float, breath: Float) {
     val spots = listOf(Offset(36f, 58f), Offset(166f, 46f), Offset(170f, 112f), Offset(28f, 122f), Offset(140f, 20f))
@@ -457,11 +396,12 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: 
             }
         }
         softOval(Color.Black.copy(alpha = 0.45f), Offset(100f, 386f), 66f, 9f)
-        val k = 1.065f; val down = 387f - 402f * k
+        // (In a tall hat it's drawn a little smaller, so the hat's all there under the top of the screen.)
+        val k = if (a.extra in TALL_EXTRAS) 0.93f else 1.065f; val down = 387f - 402f * k
         if (a.effect == 6) withTransform({ translate(100f, down + 134f * k); scale(0.92f, 0.92f, pivot = Offset.Zero) }) { aura(Offset(pose.turn * 4f, 0f), pose.breath) }
         withTransform({ translate(100f, down); scale(k, k, pivot = Offset.Zero) }) { figure(a, bg, pose, legs = true) }
         // Its effect round its head, and its buddy at its feet.
         if (a.effect in 1..5) withTransform({ translate(0f, 10f) }) { effect(a.effect, 100f + pose.turn * 4f, 22f, pose.breath) }
-        if (a.buddy != 0) withTransform({ scale(1.5f, 1.5f, pivot = Offset(160f, 386f)) }) { buddyAt(a.buddy, bg, 160f, 362f - pose.breath * 2f) }
+        if (a.buddy != 0) withTransform({ scale(1.5f, 1.5f, pivot = Offset(160f, 386f)) }) { buddyAt(a.buddy, bg, 163f, 368f - pose.breath * 0.8f) }
     }
 }

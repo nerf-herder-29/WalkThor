@@ -17,7 +17,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.draw
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.nativeCanvas
 import com.nerfherder.walkthor.data.Avatar
 import com.nerfherder.walkthor.data.Avatars
 import kotlin.math.abs
@@ -101,17 +103,28 @@ internal val TALL_EXTRAS = setOf(8, 16, 17)
  * The figure. [legs]: from the waist down too. The bright edge round it is its own outline, moved
  * over a little and taken away from itself (so it follows whatever it's wearing).
  */
-internal fun DrawScope.figure(a: Avatar, bg: Color, pose: AvatarPose, legs: Boolean) {
-    val all = Rect(-260f, -80f, 260f, 420f)
-    parts(a, bg, pose, legs)
+internal fun DrawScope.figure(a: Avatar, bg: Color, pose: AvatarPose, legs: Boolean, edge: Boolean = true) {
+    // (Worked out once, then used for the figure and for its edge.)
+    val picture = android.graphics.Picture()
+    val on = androidx.compose.ui.graphics.Canvas(picture.beginRecording(WIDE, HIGH))
+    draw(this, layoutDirection, on, Size(WIDE.toFloat(), HIGH.toFloat())) { withTransform({ translate(MID, OVER) }) { parts(a, bg, pose, legs) } }
+    picture.endRecording()
     val c = drawContext.canvas
-    c.saveLayer(all, Paint().apply { alpha = 0.78f; colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn) })
-    parts(a, bg, pose, legs)
-    c.saveLayer(all, Paint().apply { blendMode = BlendMode.DstOut })
-    withTransform({ translate(-1.5f, 1.8f) }) { parts(a, bg, pose, legs) }
-    c.restore()
-    c.restore()
+    withTransform({ translate(-MID, -OVER) }) {
+        val all = Rect(0f, 0f, WIDE.toFloat(), HIGH.toFloat())
+        c.nativeCanvas.drawPicture(picture)
+        // (Not in the header: too small for it to be anything but a smudge.)
+        if (!edge) return@withTransform
+        c.saveLayer(all, Paint().apply { alpha = 0.78f; colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn) })
+        c.nativeCanvas.drawPicture(picture)
+        c.saveLayer(all, Paint().apply { blendMode = BlendMode.DstOut })
+        c.save(); c.translate(-1.5f, 1.8f); c.nativeCanvas.drawPicture(picture); c.restore()
+        c.restore()
+        c.restore()
+    }
 }
+private const val WIDE = 520; private const val HIGH = 520
+private const val MID = 260f; private const val OVER = 90f
 
 private fun DrawScope.parts(a: Avatar, bg: Color, pose: AvatarPose, legs: Boolean) = withTransform({ translate(0f, pose.bob) }) {
     val sk = Color(Avatars.SKIN[a.skin])
@@ -145,6 +158,13 @@ private fun DrawScope.parts(a: Avatar, bg: Color, pose: AvatarPose, legs: Boolea
     // ---- the hood, behind ----
     if (a.outfit == 2) oval(shirt.lit(-0.35f), Offset(0f, 197f), 50f, 19f, CLOTH)
 
+    // ---- long hair, down its back ----
+    val s = HEADS[a.shape]
+    if (a.hair == 2) part(path {
+        val k = s.w / 56f
+        moveTo(-60f * k, 150f); cubicTo(-70f * k, 90f, 70f * k, 90f, 60f * k, 150f); lineTo(64f * k, 226f); quad(0f, 240f, -64f * k, 226f); close()
+    }, hair.lit(-0.4f), HAIR)
+
     // ---- arms and hands ----
     val lift = -b * 1.4f
     for (d in listOf(-1f, 1f)) {
@@ -161,7 +181,7 @@ private fun DrawScope.parts(a: Avatar, bg: Color, pose: AvatarPose, legs: Boolea
         part(arm, sleeveC)
         if (a.outfit == 1) clipPath(arm) { var y = 212f; while (y < 306f) { drawRect(Color.White.copy(alpha = 0.55f), Offset(-140f, y), Size(280f, 6f)); y += 15f } }
         if (a.outfit == 3) clipPath(arm) { val m = Offset(mix(from.x, by.x, 0.62f), mix(from.y, by.y, 0.55f)); drawLine(Color.White.copy(alpha = 0.9f), m + Offset(-26f, 0f), m + Offset(26f, 0f), 6f) }
-        shine(0.22f, 4.5f, path { moveTo(mix(from.x, by.x, 0.35f) - 8f, from.y + 4f); quad(mix(from.x, by.x, 0.8f) - 8f, mix(from.y, by.y, 0.6f), mix(from.x, by.x, 0.86f) - 6f, mix(from.y, by.y, 0.8f)) }.takeIf { up < 0.3f && shrug < 0.3f } ?: Path())
+        if (d < 0f && shrug < 0.3f) shine(0.22f, 4.5f, path { moveTo(mix(from.x, by.x, 0.35f) - 8f, from.y + 4f); quad(mix(from.x, by.x, 0.8f) - 8f, mix(from.y, by.y, 0.6f), mix(from.x, by.x, 0.86f) - 6f, mix(from.y, by.y, 0.8f)) })
     }
 
     // ---- the body, in its shirt or outfit ----
@@ -188,7 +208,6 @@ private fun DrawScope.parts(a: Avatar, bg: Color, pose: AvatarPose, legs: Boolea
     }
 
     // ---- the head ----
-    val s = HEADS[a.shape]
     val tired = 1f - pose.energy.coerceIn(0f, 1f); val sleep = pose.sleep.coerceIn(0f, 1f)
     val turn = pose.turn.coerceIn(-1f, 1f); val tilt = pose.tilt.coerceIn(-1f, 1f)
     val hy = 194f - s.h - b * 1.8f + tired * 4f + sleep * 5f + tilt * 2f + shrug * 2f
@@ -256,7 +275,10 @@ private fun DrawScope.head(a: Avatar, s: HeadShape, bg: Color, pose: AvatarPose,
     // Its shadow on the shoulders, hair hanging behind, ears.
     drawOval(Color.Black.copy(alpha = 0.3f), Offset(-w * 0.62f, h * 0.84f), Size(w * 1.24f, h * 0.3f))
     if (a.hair == 2) fitted {
-        part(path { moveTo(-63f, -10f); cubicTo(-72f, -72f, 72f, -72f, 63f, -10f); cubicTo(66f, 30f, 72f, 58f, 66f, 82f); quad(40f, 98f, 0f, 90f); quad(-40f, 98f, -66f, 82f); cubicTo(-72f, 58f, -66f, 30f, -63f, -10f); close() }, hair.lit(-0.22f), HAIR)
+        for (d in listOf(-1f, 1f)) part(path {
+            moveTo(d * 40f, -44f); cubicTo(d * 66f, -30f, d * 67f, 24f, d * 66f, 56f); cubicTo(d * 66f, 80f, d * 58f, 98f, d * 44f, 104f)
+            cubicTo(d * 46f, 86f, d * 40f, 66f, d * 34f, 44f); close()
+        }, hair.lit(-0.08f), HAIR)
     }
     if (a.hair == 3 && !covered) fitted { ball(hair, 21f, Offset(0f, -90f), HAIR) }
     if (a.hair == 4 && !covered) fitted {
@@ -450,7 +472,11 @@ private fun DrawScope.extras(kind: Int, c: Color, s: HeadShape, bg: Color, pose:
                 4 -> { // Cap.
                     part(dome(-88f, -27f, 16f), c); drawCircle(c.lit(-0.2f), 5f, Offset(0f, -88f))
                     for (d in listOf(-1f, 1f)) line(c.lit(-0.45f).copy(alpha = 0.6f), 1.6f, path { moveTo(0f, -88f); quad(d * 28f, -74f, d * 30f, -34f) })
-                    part(path { moveTo(-50f + fx, -33f); quad(fx, -51f, 50f + fx, -33f); cubicTo(66f + fx, -20f, 44f + fx, -13f, fx, -17f); cubicTo(-44f + fx, -13f, -66f + fx, -20f, -50f + fx, -33f); close() }, c.lit(-0.18f))
+// Its peak, out over the forehead, with its shadow under it.
+                    drawPath(path { moveTo(-52f, -24f); quad(fx, -34f, 52f, -24f); quad(fx, -2f, -52f, -24f); close() }, Color.Black.copy(alpha = 0.28f))
+                    val peak = path { moveTo(-53f + fx * 0.5f, -31f); cubicTo(-34f + fx, -44f, 34f + fx, -44f, 53f + fx * 0.5f, -31f); cubicTo(60f + fx, -22f, 40f + fx, -12f, fx, -11f); cubicTo(-40f + fx, -12f, -60f + fx, -22f, -53f + fx * 0.5f, -31f); close() }
+                    part(peak, c.lit(-0.3f)); line(c.lit(0.3f).copy(alpha = 0.8f), 2.2f, path { moveTo(-51f + fx * 0.5f, -31f); cubicTo(-34f + fx, -43f, 34f + fx, -43f, 51f + fx * 0.5f, -31f) })
+                    ball(Color(0xFFF4F1EC), 10.5f, Offset(fx * 0.8f, -58f), WHITE)
                     shine(0.32f, 6f, path { moveTo(-40f, -56f); quad(-28f, -76f, -6f, -79f) })
                 }
                 5 -> { // Beanie, with a bobble.
@@ -519,6 +545,65 @@ private fun DrawScope.extras(kind: Int, c: Color, s: HeadShape, bg: Color, pose:
                     shine(0.3f, 6f, path { moveTo(-42f, -60f); quad(-28f, -84f, 0f, -88f) })
                 }
             }
+        }
+    }
+}
+
+/**
+ * A buddy from the store, sitting there: finished as your avatar is. About 40 across, its middle
+ * at ([x], [y]) and its feet at [y] + 18.
+ */
+internal fun DrawScope.buddyAt(kind: Int, bg: Color, x: Float, y: Float) = withTransform({ translate(x, y) }) {
+    val eye = Color(0xFF16121A)
+    val floor = 18f
+    drawOval(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent), center = Offset(1f, floor), radius = 22f), Offset(-21f, floor - 4f), Size(44f, 8f))
+    fun eyes(at: Float, gap: Float, r: Float) { for (d in listOf(-1f, 1f)) { drawOval(eye, Offset(d * gap - r, at - r * 1.25f), Size(r * 2, r * 2.5f)); drawCircle(Color.White, r * 0.42f, Offset(d * gap + r * 0.35f, at - r * 0.5f)) } }
+    fun rim(p: Path) = clipPath(p) { drawPath(p, Color.White.copy(alpha = 0.75f), style = Stroke(1.1f)) }
+    when (kind) {
+        1 -> { // Slime.
+            val p = path { moveTo(-21f, 13f); cubicTo(-23f, -8f, -12f, -21f, 0f, -21f); cubicTo(12f, -21f, 23f, -8f, 21f, 13f); quad(20f, floor + 1, 11f, floor); quad(0f, floor + 2, -11f, floor); quad(-20f, floor + 1, -21f, 13f); close() }
+            part(p, Color(0xFF4FCB60)); rim(p); shine(0.55f, 3.4f, path { moveTo(-13f, -4f); quad(-11f, -13f, -4f, -15.5f) })
+            eyes(1f, 7f, 2.6f); line(eye, 1.5f, path { moveTo(-2.6f, 6f); quad(0f, 8.4f, 2.6f, 6f) })
+        }
+        2 -> { // Duck.
+            val yl = Color(0xFFF5C832); val body = path { moveTo(-19f, 2f); quad(-22f, -4f, -16f, -3f); cubicTo(-6f, 3f, 20f, -4f, 18f, 9f); cubicTo(16f, floor + 1, -14f, floor + 2, -19f, 2f); close() }
+            part(body, yl); rim(body); val head = path { addOval(Rect(Offset(5f, -9f), 11.5f)) }; part(head, yl); rim(head)
+            part(path { moveTo(12f, -9f); quad(22f, -9f, 23f, -5.5f); quad(18f, -2f, 11f, -3f); close() }, Color(0xFFF08A24))
+            line(yl.lit(-0.35f), 1.8f, path { moveTo(-10f, 6f); quad(-2f, 13f, 7f, 6f) })
+            drawOval(eye, Offset(6f, -14.6f), Size(4f, 5.2f)); drawCircle(Color.White, 0.9f, Offset(8.8f, -13.2f))
+        }
+        3 -> { // Cat.
+            val o = Color(0xFFEE8B3C)
+            line(o.lit(-0.2f), 4.6f, path { moveTo(12f, 14f); cubicTo(24f, 15f, 23f, 3f, 18f, 1f) })
+            val body = path { moveTo(-10f, floor); cubicTo(-14f, 4f, -8f, -2f, 0f, -2f); cubicTo(8f, -2f, 14f, 4f, 10f, floor); close() }; part(body, o); rim(body)
+            for (d in listOf(-1f, 1f)) { part(path { moveTo(d * 14f, -9f); lineTo(d * 13.5f, -26f); lineTo(d * 2f, -18f); close() }, o); drawPath(path { moveTo(d * 11.5f, -14f); lineTo(d * 11.5f, -21f); lineTo(d * 6.5f, -17.5f); close() }, Color(0xFFF2A3A0)); oval(o.lit(0.3f), Offset(d * 5.4f, floor - 1.5f), 4.6f, 3f, CLOTH) }
+            val head = path { addOval(Rect(-15.5f, -21f, 15.5f, 5f)) }; part(head, o); rim(head)
+            for (k in -1..1) line(o.lit(-0.4f), 1.6f, path { moveTo(k * 3.6f, -19.5f); lineTo(k * 3f, -15.5f) })
+            eyes(-8f, 6.4f, 2.4f); drawPath(path { moveTo(-1.8f, -3.6f); lineTo(1.8f, -3.6f); lineTo(0f, -1.6f); close() }, Color(0xFFD9566E))
+            for (d in listOf(-1f, 1f)) for (k in 0..1) drawLine(Color.White.copy(alpha = 0.75f), Offset(d * 7f, -2.4f + k * 2f), Offset(d * 18f, -4f + k * 4.4f), 0.8f)
+        }
+        4 -> { // Ghost.
+            val p = path { moveTo(-15.5f, floor); lineTo(-15.5f, -5f); cubicTo(-15.5f, -29f, 15.5f, -29f, 15.5f, -5f); lineTo(15.5f, floor); quad(10.3f, 11f, 5.2f, floor); quad(0f, 11f, -5.2f, floor); quad(-10.3f, 11f, -15.5f, floor); close() }
+            part(p, Color(0xFFDDE0EE), WHITE); rim(p); eyes(-7f, 5.4f, 2.8f); drawOval(eye, Offset(-2.2f, 0f), Size(4.4f, 5f))
+            for (d in listOf(-1f, 1f)) drawOval(Color(0xFFF29BB8).copy(alpha = 0.7f), Offset(d * 9.6f - 2.8f, -2.6f), Size(5.6f, 3.4f))
+        }
+        5 -> { // Robot, its eyes and the light on its aerial in your colour.
+            val m = Color(0xFFA4ABB8); val glow = bg.lit(0.3f)
+            drawLine(m.lit(-0.3f), Offset(0f, -20f), Offset(0f, -27f), 2f); ball(glow, 3.6f, Offset(0f, -29f), CLOTH)
+            fun box(l: Float, t: Float, r: Float, b: Float, k: Float) = path { addRoundRect(androidx.compose.ui.geometry.RoundRect(Rect(l, t, r, b), CornerRadius(k))) }
+            for (d in listOf(-1f, 1f)) { part(box(d * 6f - 4f, 12f, d * 6f + 4f, floor, 2.4f), m.lit(-0.35f)); ball(m.lit(-0.2f), 3.4f, Offset(d * 14.5f, 6f), CLOTH) }
+            val body = box(-11.5f, 0f, 11.5f, 14f, 4f); part(body, m); rim(body); val head = box(-16f, -20f, 16f, 1f, 7f); part(head, m); rim(head)
+            part(box(-12.5f, -15.5f, 12.5f, -3f, 5f), Color(0xFF1A1D24)); for (d in listOf(-1f, 1f)) drawPath(box(d * 5.6f - 2.6f, -12.6f, d * 5.6f + 2.6f, -6f, 2f), glow)
+            for (k in 0..2) drawCircle(m.lit(-0.5f), 1.1f, Offset(-4f + k * 4f, 7f))
+        }
+        6 -> { // Dragon, little and purple.
+            val pu = Color(0xFF7E4FD0)
+            line(pu.lit(-0.1f), 5.4f, path { moveTo(9f, 14f); cubicTo(22f, 17f, 25f, 8f, 20f, 3f) }); part(path { moveTo(24.5f, 4f); lineTo(20f, -5f); lineTo(15.5f, 4.5f); close() }, Color(0xFFF2B84B))
+            for (d in listOf(-1f, 1f)) part(path { moveTo(d * 7f, 4f); lineTo(d * 23f, -6f); quad(d * 21f, 2f, d * 20f, 6f); quad(d * 15f, 4f, d * 8f, 10f); close() }, pu.lit(-0.25f))
+            val body = path { moveTo(-11f, floor); cubicTo(-15f, 4f, -8f, -2f, 0f, -2f); cubicTo(8f, -2f, 15f, 4f, 11f, floor); close() }; part(body, pu); rim(body); oval(Color(0xFFE7D5A6), Offset(0f, 11f), 6.4f, 7f, CLOTH)
+            for (d in listOf(-1f, 1f)) { part(path { moveTo(d * 5f, -18f); quad(d * 9f, -28f, d * 14f, -28f); quad(d * 14f, -20f, d * 11f, -14f); close() }, Color(0xFFF2E2B0)); oval(pu.lit(0.15f), Offset(d * 6.4f, floor - 1.4f), 5f, 3f, CLOTH) }
+            val head = path { addOval(Rect(-15f, -21f, 15f, 4f)) }; part(head, pu); rim(head); oval(pu.lit(0.25f), Offset(0f, -2.6f), 9f, 5.6f, CLOTH)
+            for (d in listOf(-1f, 1f)) drawCircle(pu.lit(-0.6f), 1.1f, Offset(d * 3f, -3.6f)); eyes(-11f, 6.6f, 2.5f)
         }
     }
 }
