@@ -987,13 +987,16 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: 
                 // From the shoulder, by the elbow, to the hand (from the middle, for either side).
                 val sx = 38f; val sy = 190f - 5f * shrug - 2f * up
                 val ex = mix(mix(56f, 66f, shrug), 86f, up); val ey = mix(mix(234f, 266f, shrug), 214f, up)
-                val hx = mix(mix(52f, 80f, shrug), 86f + 8f * pose.swing, up); val hy = mix(mix(276f - b, 226f, shrug), 142f + 3f * kotlin.math.abs(pose.swing), up)
+                val hx = mix(mix(52f, 80f, shrug), 86f + 8f * pose.swing + 120f * (build.head - build.wide).coerceAtLeast(0f), up); val hy = mix(mix(276f - b, 226f, shrug), 142f + 3f * kotlin.math.abs(pose.swing), up)
                 drawPath(path { moveTo(100f + d * sx, sy); quadraticBezierTo(100f + d * ex, ey, 100f + d * hx, hy) }, arm, style = Stroke(20f, cap = StrokeCap.Round))
                 if (a.outfit == 3) (1f - maxOf(up, shrug) * 2f).let { if (it > 0f) drawLine(Color.White.copy(alpha = 0.85f * it), Offset(100f + d * 49f - 10f, 214f), Offset(100f + d * 49f + 10f, 214f), 4f) }
                 // The hand, just past the cuff.
                 val dx = hx - ex; val dy = hy - ey; val l = kotlin.math.hypot(dx, dy).coerceAtLeast(1f); val on = 4f + 4f * maxOf(up, shrug)
                 val hand = Offset(100f + d * (hx + dx / l * on), hy + dy / l * on)
-                drawCircle(Brush.radialGradient(listOf(sk.shade(0.15f), sk.shade(-0.15f)), center = hand - Offset(3f, 4f), radius = 14f), 9.5f, hand)
+                // (Round, however wide or tall it is.)
+                withTransform({ scale(1f / build.wide, 1f / build.torso, pivot = hand) }) {
+                    drawCircle(Brush.radialGradient(listOf(sk.shade(0.15f), sk.shade(-0.15f)), center = hand - Offset(3f, 4f), radius = 14f), 9.5f, hand)
+                }
             }
             }
         }

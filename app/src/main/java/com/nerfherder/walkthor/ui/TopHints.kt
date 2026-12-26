@@ -86,11 +86,14 @@ internal fun BoxScope.TopHintLine(usual: List<HintKey>, modifier: Modifier = Mod
     val keys = instead ?: usual
     if (editing || keys.isEmpty()) return
     val activity = LocalContext.current as? Activity
+    // (Closer together where there's less room, as on the Thor itself, so the last one's never cut off.)
+    val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 900
+    val pad = if (tight) 3.dp else 8.dp
     Row(
         modifier.align(Alignment.BottomCenter).fillMaxWidth()
             .background(Brush.verticalGradient(0f to Color.Transparent, 0.62f to Color.Black.copy(alpha = 0.86f), 1f to Color.Black))
             .drawBehind { fineRule(34.dp, 55.dp) }
-            .padding(start = 47.dp, end = 47.dp, top = 42.dp, bottom = 18.dp),
+            .padding(start = 55.dp - pad, end = 55.dp - pad, top = 42.dp, bottom = 18.dp),
         // A full set runs from edge to edge; a couple sit together on the right.
         horizontalArrangement = if (keys.size >= 5) Arrangement.SpaceBetween else Arrangement.spacedBy(14.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
@@ -103,8 +106,8 @@ internal fun BoxScope.TopHintLine(usual: List<HintKey>, modifier: Modifier = Mod
                     val at = android.os.SystemClock.uptimeMillis()
                     activity?.dispatchKeyEvent(KeyEvent(at, at, KeyEvent.ACTION_DOWN, code, 0))
                     activity?.dispatchKeyEvent(KeyEvent(at, at + 40, KeyEvent.ACTION_UP, code, 0))
-                }.padding(horizontal = 8.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                }.padding(horizontal = pad, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (tight) 6.dp else 8.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
                 var pressed = 0f
                 h.keys.forEach { k ->

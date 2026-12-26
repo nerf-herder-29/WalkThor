@@ -184,7 +184,7 @@ internal fun BoxScope.PlayMarks(ids: List<String>, modifier: Modifier = Modifier
     // (Nothing under an hour looks like a long day, however short the others were.)
     val most = maxOf(days.maxOrNull() ?: 0L, 3_600_000L)
     val ever = remember(ids, changed) { count > 0 || GamePlays.everPlayed(context, ids) }
-    Column(modifier.align(Alignment.TopStart).padding(start = 55.dp, top = TOP_LINE - 65.dp).topLine(1)) {
+    Column(modifier.align(Alignment.TopStart).padding(start = 55.dp, top = TOP_LINE - 51.dp).topLine(1)) {
         Box(Modifier.width(290.dp).height(52.dp).drawBehind {
             val floor = size.height - 1.dp.toPx()
             drawRect(Color.White.copy(alpha = 0.3f), Offset(0f, floor), Size(size.width, 1.dp.toPx()))
