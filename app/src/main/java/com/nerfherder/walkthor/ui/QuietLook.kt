@@ -145,7 +145,8 @@ internal fun playedLine(playTime: String?, last: GamePlays.Session?): String? {
 internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?, description: String?, below: String?, color: Color, modifier: Modifier = Modifier, logo: Uri? = null, facts: List<Pair<String, String>>? = null) {
     val ink = rememberLogoInk(logo)
     // (A list under it needs the room.)
-    val tall = if (facts != null) 124.dp else 148.dp
+    val high = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val tall = if (facts != null) (if (high < 500) 108.dp else 124.dp) else if (high < 500) 132.dp else 148.dp
     // Its logo or name comes on first, then the rest (see Entrance); between games and apps, they tip over (see Turn).
     val entrance = LocalEntrance.current
     val turning = LocalTurn.current != null
@@ -178,7 +179,10 @@ internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?,
         }
         if (description != null) ScrollingDescription(description, Modifier.weight(1f, fill = false).topLine(1).padding(top = 18.dp).fillMaxWidth(0.94f), start = true, maxHeight = 92.dp)
         // No description: what WalkThor knows about it, in a short list.
-        if (facts != null) FactList(facts, color, Modifier.padding(top = 18.dp))
+        // (As many as there's room for, whatever the screen: each is 34 tall.)
+        if (facts != null) FactList(facts.take(
+            ((high - TOP_LINE.value - 12 - 72 - 18 - (if (logo != null && ink != LogoInk.NAME) tall.value else 31f + when { title.length > 34 -> 105f; title.length > 13 -> 87f; else -> 60f })) / 34f).toInt().coerceIn(2, 5),
+        ), color, Modifier.padding(top = 18.dp))
         if (below != null && facts == null) Text(below, color = color, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, modifier = Modifier.topLine(2).padding(top = 18.dp))
         // (Its system last, under a logo.)
         if (logo != null && ink != LogoInk.NAME && facts == null) Text(system, color = Color.White.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Light, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.topLine(3).padding(top = 12.dp))
@@ -189,7 +193,7 @@ internal fun BoxScope.QuietColumn(system: String, title: String, titleKey: Any?,
 private object BelowTheLine : Arrangement.Vertical {
     override fun androidx.compose.ui.unit.Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
         val tall = sizes.sum()
-        var y = ((282.dp - TOP_LINE - 12.dp).toPx() - tall / 2f).toInt().coerceIn(0, (totalSize - tall).coerceAtLeast(0))
+        var y = (totalSize * 0.47f - tall / 2f).toInt().coerceIn(0, (totalSize - tall).coerceAtLeast(0))
         sizes.forEachIndexed { i, h -> outPositions[i] = y; y += h }
     }
 }

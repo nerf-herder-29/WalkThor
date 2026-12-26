@@ -210,9 +210,10 @@ internal fun BoxScope.AtRestTop() {
 }
 
 @Composable
-internal fun AtRestClock(picture: Any?) {
+internal fun AtRestClock(picture: Any?, showing: String? = null) {
     val context = LocalContext.current
-    val (time, battery) = rememberClock()
+    val (clock, battery) = rememberClock()
+    val time = showing ?: clock
     LaunchedEffect(Unit) { com.nerfherder.walkthor.data.Avatars.load(context) }
     val meShown by com.nerfherder.walkthor.data.Avatars.shown.collectAsState()
     // It moves over a little every minute, so nothing stays lit in the same place for hours.
@@ -253,8 +254,17 @@ internal fun AtRestClock(picture: Any?) {
             if (half.isNotEmpty()) Text(half, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 16.dp))
             Text(listOfNotNull(date, battery?.let { "$it% battery" }).joinToString(", "), color = Color.White.copy(alpha = 0.8f), fontSize = 19.sp, fontWeight = FontWeight.Light)
         }
-        // Your avatar, asleep beside it.
-        if (meShown) SleepingAvatar(326.dp, Modifier.align(Alignment.BottomEnd).offset(dx.dp, dy.dp).padding(end = 34.dp, bottom = 22.dp))
+        // Your avatar, asleep beside it; or, with four digits filling the screen, smaller under the end of them.
+        if (meShown) {
+            val screen = androidx.compose.ui.platform.LocalConfiguration.current
+            val large = screen.screenHeightDp.dp * 0.6f
+            val left = screen.screenWidthDp.dp - 46.dp - with(androidx.compose.ui.platform.LocalDensity.current) { written.size.width.toDp() }
+            val beside = left > large / 2 + 44.dp
+            SleepingAvatar(
+                if (beside) large else screen.screenHeightDp.dp * 0.28f,
+                Modifier.align(Alignment.BottomEnd).offset(dx.dp, dy.dp).padding(end = if (beside) 26.dp else 48.dp, bottom = 22.dp),
+            )
+        }
     }
 }
 

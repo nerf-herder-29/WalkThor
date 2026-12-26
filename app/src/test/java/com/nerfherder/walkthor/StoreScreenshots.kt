@@ -2396,6 +2396,57 @@ class StoreScreenshots {
         shot("check-backdrop-apps")
     }
 
+    // The top screen at the size it really is on the Thor (the others are roomier than that).
+    @Test @Config(qualifiers = "w835dp-h470dp-land-xhdpi") fun thorTopGame() = topShot("check-thortop-game", artSpot())
+    @Test @Config(qualifiers = "w835dp-h470dp-land-xhdpi") fun thorTopLogo() = topShot("check-thortop-logo", artSpot().copy(logo = fakeLogo("logo")))
+    @Test @Config(qualifiers = "w835dp-h470dp-land-xhdpi") fun thorTopFacts() = topShot("check-thortop-facts", artSpot().copy(
+        logo = fakeLogo("logo"), description = null, guide = "Lanterns of Emberfall",
+        details = listOf("System" to "Nintendo GameCube", "Opens in" to "Dolphin", "File" to "Ember Hollow.iso · 1.4 GB", "Added" to "2 October"),
+    ))
+    @Test @Config(qualifiers = "w835dp-h470dp-land-xhdpi") fun thorTopLong() = topShot("check-thortop-long", artSpot().let { a -> a.copy(
+        rom = a.rom.copy(title = "The Legend of Copper Tide: Echoes of the Deep"), description = null,
+        details = listOf("System" to "Nintendo GameCube", "Opens in" to "Dolphin", "File" to "Copper Tide.iso · 1.4 GB", "Added" to "2 October"),
+    ) })
+    @Test @Config(qualifiers = "w835dp-h470dp-land-xhdpi")
+    fun thorTopApps() {
+        com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, true)
+        val apps = fakeApps(); val now = androidx.compose.runtime.mutableStateOf(apps[1])
+        com.nerfherder.walkthor.ui.AppWall.make(apps)
+        content { com.nerfherder.walkthor.ui.AppsExplainer(now.value, 24) }
+        settle(); settle()
+        compose.mainClock.autoAdvance = false
+        now.value = apps[0]
+        step(340); shot("check-thortop-apps-browsing")
+        step(1600); shot("check-thortop-apps")
+        compose.mainClock.autoAdvance = true
+        com.nerfherder.walkthor.ui.AppWall.release(); com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
+    }
+    @Test @Config(qualifiers = "w835dp-h470dp-land-xhdpi")
+    fun thorTopAtRest() {
+        val art = fakeArt("hero", 960, 540); preload(art)
+        val time = androidx.compose.runtime.mutableStateOf("3:47 PM")
+        content { com.nerfherder.walkthor.ui.AtRestClock(art, showing = time.value) }
+        settle(); settle(); shot("check-thortop-rest-3")
+        time.value = "10:08 PM"
+        settle(); shot("check-thortop-rest-4")
+    }
+
+    /** Your avatar in other proportions, standing and waving. */
+    @Test
+    @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
+    fun avatarBuilds() {
+        val b = { h: Float, w: Float, t: Float, l: Float -> com.nerfherder.walkthor.ui.AvatarBuild(h, w, t, l) }
+        val builds = listOf(b(1f, 1f, 1f, 1f), b(1.08f, 1.12f, 0.8f, 0.6f), b(0.85f, 1.2f, 1.05f, 1.1f), b(0.8f, 0.92f, 1.08f, 1.35f), b(0.86f, 0.76f, 1.1f, 1.25f), b(0.6f, 0.84f, 1.1f, 1.6f))
+        content {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                for (wave in listOf(0f, 1f)) androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.padding(top = 4.dp)) {
+                    builds.forEach { com.nerfherder.walkthor.ui.AvatarBody(com.nerfherder.walkthor.data.Avatar(), 262.dp, androidx.compose.ui.Modifier.padding(horizontal = 14.dp), pose = com.nerfherder.walkthor.ui.AvatarPose(turn = -0.2f, wave = wave, smile = wave), panel = false, build = it) }
+                }
+            }
+        }
+        settle(); shot("check-avatar-builds")
+    }
+
     /** Everything your avatar does standing up, side by side, in a few outfits. */
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")

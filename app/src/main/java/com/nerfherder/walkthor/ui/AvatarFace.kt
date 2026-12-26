@@ -917,13 +917,16 @@ private fun DrawScope.effect(kind: Int, cx: Float, top: Float, breath: Float) {
  * (or outfit) and arms, trousers and trainers, its buddy at its feet.
  */
 @Composable
-fun AvatarBody(avatar: Avatar, height: Dp, modifier: Modifier = Modifier, background: Color = lightsAccent(), pose: AvatarPose = AvatarPose(), panel: Boolean = true) {
+fun AvatarBody(avatar: Avatar, height: Dp, modifier: Modifier = Modifier, background: Color = lightsAccent(), pose: AvatarPose = AvatarPose(), panel: Boolean = true, build: AvatarBuild = AvatarBuild()) {
     // (Without the [panel]: just standing there.)
-    Canvas(modifier.sizeIn(maxWidth = height / 2, maxHeight = height).aspectRatio(0.5f)) { drawBody(avatar, background, pose, panel) }
+    Canvas(modifier.sizeIn(maxWidth = height / 2, maxHeight = height).aspectRatio(0.5f)) { drawBody(avatar, background, pose, panel, build) }
 }
 
+/** Its proportions: its [head]'s size, how [wide] it is, and how long its [torso] and [legs] are (1: as it always was). */
+data class AvatarBuild(val head: Float = 1f, val wide: Float = 1f, val torso: Float = 1f, val legs: Float = 1f)
+
 /** Draws it in a 200 × 400 space, scaled to fit. */
-private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: Boolean = true) {
+private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: Boolean = true, build: AvatarBuild = AvatarBuild()) {
     val s = size.height / 400f
     withTransform({ scale(s, s, pivot = Offset.Zero) }) {
         // The panel behind: arched at the top, darker towards the floor.
@@ -948,17 +951,24 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: 
         // (On its own, against the dark: a tux a little less black, so it doesn't vanish.)
         val pants = when (a.outfit) { 6 -> if (onPanel) Color(0xFF15151A) else Color(0xFF3A3A46); 4 -> Color(0xFF3B5B8C); else -> Color(0xFF34405E) }
         val shoes = if (tux) (if (onPanel) Color(0xFF111114) else Color(0xFF4A4A56)) else Color(0xFFF4F1EA)
+        // Its proportions: its hips and shoulders move with its legs and torso, and all of it still fits its height.
+        val hips = 93f * (1f - build.legs)
+        val neck = 292f + hips - 112.6f * build.torso
+        val crown = neck - 1.1f * build.head * 141f
+        val fit = minOf(1f, 361.5f / (386f - crown))
+        withTransform({ scale(fit, fit, pivot = Offset(100f, 386f)) }) {
         withTransform({ translate(0f, pose.bob) }) {
             // Legs and trainers.
-            val legs = Brush.verticalGradient(listOf(pants.shade(0.15f), pants.shade(-0.4f)), startY = 290f, endY = 370f)
-            drawLine(legs, Offset(88f, 292f), Offset(87f, 364f), 22f, cap = StrokeCap.Round)
-            drawLine(legs, Offset(112f, 292f), Offset(113f, 364f), 22f, cap = StrokeCap.Round)
-            for (x in listOf(84f, 116f)) {
+            val legs = Brush.verticalGradient(listOf(pants.shade(0.15f), pants.shade(-0.4f)), startY = 290f + hips, endY = 370f)
+            val wd = build.wide
+            for (d in listOf(-1f, 1f)) drawLine(legs, Offset(100f + d * 12f * wd, 292f + hips), Offset(100f + d * 13f * wd, 364f), 22f * wd, cap = StrokeCap.Round)
+            for (x in listOf(100f - 16f * wd, 100f + 16f * wd)) {
                 drawOval(Brush.verticalGradient(listOf(shoes, shoes.shade(-0.15f)), startY = 368f, endY = 386f), Offset(x - 17f, 367f), Size(34f, 18f))
                 drawRoundRect(if (tux) (if (onPanel) Color(0xFF2A2A30) else Color(0xFF5A5A66)) else Color(0xFFC9C3B8), Offset(x - 17f, 380f), Size(34f, 5f), androidx.compose.ui.geometry.CornerRadius(2.5f))
                 if (!tux) drawLine(bg.shade(0.15f), Offset(x - 12f, 375f), Offset(x - 2f, 375f), 2.5f)
             }
             // The body, in its shirt (or outfit).
+            withTransform({ translate(0f, hips); scale(build.wide, build.torso, pivot = Offset(100f, 292f)) }) {
             val torso = path {
                 moveTo(54f, 200f); quadraticBezierTo(56f, 181f, 84f, 178f); lineTo(116f, 178f); quadraticBezierTo(144f, 181f, 146f, 200f)
                 lineTo(150f, 292f); quadraticBezierTo(100f, 305f, 50f, 292f); close()
@@ -985,15 +995,17 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: 
                 val hand = Offset(100f + d * (hx + dx / l * on), hy + dy / l * on)
                 drawCircle(Brush.radialGradient(listOf(sk.shade(0.15f), sk.shade(-0.15f)), center = hand - Offset(3f, 4f), radius = 14f), 9.5f, hand)
             }
+            }
         }
         // The head (and neck), as in the portrait, a little larger.
-        withTransform({ translate(0f, 24f); scale(1.1f, 1.1f, pivot = Offset(100f, 96f)) }) { portrait(a, bg, pose, headOnly = true) }
+        withTransform({ translate(0f, neck - 150f); scale(1.1f * build.head, 1.1f * build.head, pivot = Offset(100f, 150f)) }) { portrait(a, bg, pose, headOnly = true) }
         // A tux's bow tie, over the collar.
-        if (tux) withTransform({ translate(0f, pose.bob) }) {
+        if (tux) withTransform({ translate(0f, pose.bob + hips); scale(build.wide, build.torso, pivot = Offset(100f, 292f)) }) {
             val bt = Color(0xFFC0262C)
             drawPath(path { moveTo(100f, 191f); lineTo(87f, 184f); lineTo(87f, 198f); close() }, bt)
             drawPath(path { moveTo(100f, 191f); lineTo(113f, 184f); lineTo(113f, 198f); close() }, bt)
             drawCircle(bt.shade(-0.2f), 3.5f, Offset(100f, 191f))
+        }
         }
         // Its buddy at its feet.
         if (a.buddy != 0) withTransform({ scale(1.5f, 1.5f, pivot = Offset(160f, 386f)) }) { buddyAt(a.buddy, bg, 160f, 362f - pose.breath * 2f) }

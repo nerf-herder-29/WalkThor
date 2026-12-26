@@ -42,10 +42,13 @@ import kotlinx.coroutines.launch
 // The top screen's upper line, above the words: the time and the battery at one end of it, your
 // avatar standing at the other. And, on the left, the days you've played the game you're on.
 
-/** How far down the line above the words is. */
-internal val TOP_LINE = 134.dp
+/**
+ * How far down the line above the words is: clear of an app's icon waiting in the middle, on the Thor's
+ * own top screen (about 470 dp tall, so the icon's top is near 130).
+ */
+internal val TOP_LINE = 98.dp
 /** How tall your avatar's picture is, standing on it (it stands a little shorter than that). */
-private val STANDS = 130.dp
+private val STANDS = 99.dp
 /** Where its soles are, down its picture. */
 private const val SOLES = 0.9625f
 
@@ -162,7 +165,7 @@ internal fun BoxScope.TopLine(on: OnNow?, going: Going, place: Int?, clock: () -
         // As wide as the words below it (see QuietColumn), and ending where the lower line does.
         val w = (maxWidth - 44.dp) * 0.435f - 11.dp
         Box(Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = TOP_LINE).width(w).height(1.dp).topHints().background(Color.White.copy(alpha = 0.22f)))
-        ClockLine(Modifier.align(Alignment.TopStart).padding(start = maxWidth - 55.dp - w, top = TOP_LINE - 32.dp).topHints().graphicsLayer { alpha = clock() })
+        ClockLine(Modifier.align(Alignment.TopStart).padding(start = maxWidth - 55.dp - w, top = TOP_LINE - 30.dp).topHints().graphicsLayer { alpha = clock() })
         if (meShown) StandingAvatar(on, going, place, STANDS, Modifier.align(Alignment.TopEnd).padding(end = 55.dp, top = TOP_LINE - STANDS * SOLES))
     }
 }
@@ -181,7 +184,7 @@ internal fun BoxScope.PlayMarks(ids: List<String>, modifier: Modifier = Modifier
     // (Nothing under an hour looks like a long day, however short the others were.)
     val most = maxOf(days.maxOrNull() ?: 0L, 3_600_000L)
     val ever = remember(ids, changed) { count > 0 || GamePlays.everPlayed(context, ids) }
-    Column(modifier.align(Alignment.TopStart).padding(start = 55.dp, top = 44.dp).topLine(1)) {
+    Column(modifier.align(Alignment.TopStart).padding(start = 55.dp, top = TOP_LINE - 65.dp).topLine(1)) {
         Box(Modifier.width(290.dp).height(52.dp).drawBehind {
             val floor = size.height - 1.dp.toPx()
             drawRect(Color.White.copy(alpha = 0.3f), Offset(0f, floor), Size(size.width, 1.dp.toPx()))
@@ -196,7 +199,7 @@ internal fun BoxScope.PlayMarks(ids: List<String>, modifier: Modifier = Modifier
             when { count == 1 -> "Played 1 of the last ${GamePlays.DAYS} days"; count > 1 -> "Played $count of the last ${GamePlays.DAYS} days"; ever -> "Not played lately"; else -> "Not played yet" },
             color = Color.White.copy(alpha = 0.78f), fontSize = 14.sp, fontWeight = FontWeight.Light, maxLines = 1,
             style = androidx.compose.ui.text.TextStyle(fontFamily = AppFont.family, shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), blurRadius = 8f)),
-            modifier = Modifier.padding(top = 9.dp),
+            modifier = Modifier.padding(top = 7.dp),
         )
     }
 }
