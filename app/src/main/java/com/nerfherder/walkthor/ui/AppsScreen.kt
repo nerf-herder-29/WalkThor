@@ -742,13 +742,16 @@ fun AppsScreen(
                 }
                 SelectionRing("apps", layout, ring = frontAccent(), visible = whereFor == null && !CloudSwap.moving.value)
                 // Everything else, in one quiet line along the top (not while moving between islands).
-                if (onSwitch != null && onSettings != null && !CloudSwap.moving.value && !voiceOpen && whereFor == null) QuietLine(
-                    onApps = true, onSwitch = onSwitch, onSettings = onSettings, onSayIt = { startVoice() },
-                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
-                )
+                if (onSwitch != null && onSettings != null && !CloudSwap.moving.value && !voiceOpen && whereFor == null) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().graphicsLayer { alpha = 1f - AppDrop.lower.floatValue }) {
+                    // (Back as the wall behind your apps dims again: see AppsLightUp.)
+                    QuietLine(
+                        onApps = true, onSwitch = onSwitch, onSettings = onSettings, onSayIt = { startVoice() },
+                        modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 6.dp),
+                    )
+                }
                 // The floor line: the app you're on, along the bottom.
                 if (whereFor == null && !CloudSwap.moving.value) list.getOrNull(selected)?.let { a ->
-                    FloorLine(if (layout == GamesLayout.LIST && quietLook()) "" else a.label, "Android", "${selected + 1} / ${list.size}", Modifier.align(Alignment.BottomCenter), place = "${selected + 1} of ${list.size}")
+                    FloorLine(if (layout == GamesLayout.LIST && quietLook()) "" else a.label, "Android", "${selected + 1} / ${list.size}", Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = 1f - AppDrop.lower.floatValue }, place = "${selected + 1} of ${list.size}")
                 }
                 // Say it, fading in over your apps.
                 androidx.compose.animation.AnimatedVisibility(

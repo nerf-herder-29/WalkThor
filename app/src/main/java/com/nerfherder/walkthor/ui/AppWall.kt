@@ -295,6 +295,8 @@ internal fun AppsLightUp() {
         }
         if (lit.value > 0f) lit.animateTo(0f, androidx.compose.animation.core.tween(420, easing = ease))
     }
+    LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { lit.value }.collect { AppDrop.lower.floatValue = it } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { AppDrop.lower.floatValue = 0f } }
     if (going != null || lit.value > 0f) LitWall(top = false) { lit.value }
 }
 

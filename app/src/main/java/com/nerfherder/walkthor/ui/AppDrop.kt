@@ -40,6 +40,8 @@ object AppDrop {
     class Go(val pkg: String, val up: Boolean)
 
     val going = MutableStateFlow<Go?>(null)
+    /** How far up the wall is lit on the bottom screen: the header and the name are gone while it is (read it as you draw). */
+    val lower = androidx.compose.runtime.mutableFloatStateOf(0f)
     /** Where it's landed in the middle of a screen (by display): its launch screen opens out of it there. */
     val landed = java.util.concurrent.ConcurrentHashMap<Int, Spot>()
 
