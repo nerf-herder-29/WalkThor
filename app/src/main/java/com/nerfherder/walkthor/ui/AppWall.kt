@@ -263,13 +263,14 @@ internal fun LitWall(top: Boolean, amount: () -> Float) {
     val wall by AppWall.picture.collectAsState()
     // (Never quite nothing, so the picture's already on this screen when it's wanted: no hitch as you swipe.)
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = amount().coerceIn(0.004f, 1f) }.drawBehind { drawRect(Color.Black) }) {
-        wall?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = 0.92f }) }
+        wall?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (top) 0.92f else 0.58f }) }
         Box(Modifier.fillMaxSize().drawBehind {
             // (On the bottom screen your apps are in front of it, dimmed, so it needn't be darker there.)
             if (top) drawRect(Brush.radialGradient(0.2f to Color.Black.copy(alpha = 0.62f), 1f to Color.Transparent, center = center, radius = size.height * 0.62f))
             drawRect(
                 if (top) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.4f to Color.Transparent)
-                else Brush.verticalGradient(0.6f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)),
+                // (Between the fine rules, as it is while you browse; and less bright, so your apps stand out in front.)
+                else Brush.verticalGradient(0.10f to Color.Black, 0.3f to Color.Transparent, 0.7f to Color.Transparent, 0.92f to Color.Black),
             )
         })
         FineTexture(top, Color.White, words = false)
