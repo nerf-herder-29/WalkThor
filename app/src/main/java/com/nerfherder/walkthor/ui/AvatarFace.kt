@@ -118,8 +118,9 @@ private fun DrawScope.drawAvatar(a: Avatar, bg: Color, pose: AvatarPose) {
             // Behind it: your colour (or its backdrop), and its shadow on that.
             backdrop(a.backdrop, bg)
             // (A tall hat: a little further away, so it's all there.)
-            val k = if (a.extra in TALL_EXTRAS) 0.84f else 0.98f
-            val down = 165f - 194f * k
+            val k = if (a.extra in TALL_EXTRAS) 0.80f else 0.91f
+            // (Enough of its chest to see what it's wearing.)
+            val down = 150f - 194f * k
             if (a.effect == 6) aura(Offset(100f + pose.turn * 4f, down + 134f * k), pose.breath)
             softOval(Color.Black.copy(alpha = 0.3f), Offset(112f, down + 158f * k), 74f, 70f)
             withTransform({ translate(100f, down); scale(k, k, pivot = Offset.Zero) }) { figure(a, bg, pose, legs = false, edge = size.minDimension > 110f) }
