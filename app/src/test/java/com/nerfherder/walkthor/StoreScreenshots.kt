@@ -2401,6 +2401,7 @@ class StoreScreenshots {
     @Config(qualifiers = "w540dp-h470dp-land-xhdpi")
     fun appSwiped() {
         val one = fakeApps().first()
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = true
         com.nerfherder.walkthor.ui.AppWall.make(fakeApps())
         val picked = mutableListOf<Boolean>()
         val round = androidx.compose.runtime.mutableStateOf(0)
@@ -2435,6 +2436,7 @@ class StoreScreenshots {
             round.value++
             compose.mainClock.autoAdvance = true
         }
+        com.nerfherder.walkthor.ui.CloudSwap.inWorld.value = false
         com.nerfherder.walkthor.ui.AppWall.release()
     }
 
