@@ -2431,20 +2431,47 @@ class StoreScreenshots {
         settle(); shot("check-thortop-rest-4")
     }
 
-    /** Your avatar in other proportions, standing and waving. */
+    /** Every part your avatar can have, in rows: hair, outfits, extras, then faces. */
     @Test
     @Config(qualifiers = "w960dp-h540dp-land-xhdpi")
-    fun avatarBuilds() {
-        val b = { h: Float, w: Float, t: Float, l: Float -> com.nerfherder.walkthor.ui.AvatarBuild(h, w, t, l) }
-        val builds = listOf(b(1f, 1f, 1f, 1f), b(1.08f, 1.12f, 0.8f, 0.6f), b(0.85f, 1.2f, 1.05f, 1.1f), b(0.8f, 0.92f, 1.08f, 1.35f), b(0.86f, 0.76f, 1.1f, 1.25f), b(0.6f, 0.84f, 1.1f, 1.6f))
-        content {
+    fun avatarFigures() {
+        val base = com.nerfherder.walkthor.data.Avatar(extra = 0)
+        fun rows(vararg rows: List<Pair<com.nerfherder.walkthor.data.Avatar, com.nerfherder.walkthor.ui.AvatarPose>>, tall: Int): @Composable () -> Unit = {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
-                for (wave in listOf(0f, 1f)) androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.padding(top = 4.dp)) {
-                    builds.forEach { com.nerfherder.walkthor.ui.AvatarBody(com.nerfherder.walkthor.data.Avatar(), 262.dp, androidx.compose.ui.Modifier.padding(horizontal = 14.dp), pose = com.nerfherder.walkthor.ui.AvatarPose(turn = -0.2f, wave = wave, smile = wave), panel = false, build = it) }
+                for (r in rows) androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.padding(top = 12.dp)) {
+                    r.forEach { (a, p) -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.width((960 / r.size).dp), contentAlignment = androidx.compose.ui.Alignment.Center) { com.nerfherder.walkthor.ui.AvatarBody(a, tall.dp, pose = p, panel = false) } }
                 }
             }
         }
-        settle(); shot("check-avatar-builds")
+        val P = com.nerfherder.walkthor.ui.AvatarPose(turn = -0.3f)
+        val page = androidx.compose.runtime.mutableStateOf<@Composable () -> Unit>({})
+        content { page.value() }
+        page.value = rows(
+            (0..7).map { base.copy(hair = it, hairColor = listOf(1, 2, 3, 0, 5, 1, 8, 1)[it], skin = listOf(2, 1, 0, 6, 4, 7, 2, 3)[it], eyeColor = it % 6, shape = it % 4, shirt = listOf(0, 6, 2, 5, 3, 4, 8, 7)[it], freckles = it == 1) to P },
+            (0..6).map { base.copy(outfit = it, shirt = listOf(0, 6, 5, 9, 4, 6, 0)[it], hair = listOf(0, 4, 1, 5, 2, 6, 3)[it], hairColor = listOf(2, 1, 3, 0, 4, 1, 0)[it], skin = listOf(3, 5, 1, 7, 0, 2, 4)[it]) to P.copy(wave = if (it % 2 == 1) 1f else 0f, smile = if (it % 2 == 1) 1f else 0f) },
+            tall = 250)
+        settle(); shot("check-figure-hair-outfits")
+        page.value = rows(
+            (1..10).map { base.copy(extra = it, extraColor = listOf(2, 3, 0, 5, 1, 0, 1, 2, 3, 0)[it - 1], hair = listOf(1, 0, 1, 2, 4, 1, 0, 6, 2, 1)[it - 1], shirt = it % 10) to P },
+            (11..20).map { base.copy(extra = it, extraColor = listOf(0, 6, 7, 1, 2, 3, 6, 0, 0, 1)[it - 11], hair = listOf(1, 2, 2, 2, 4, 3, 1, 0, 6, 1)[it - 11], hairColor = listOf(1, 3, 2, 5, 1, 7, 4, 1, 9, 2)[it - 11], shirt = (it + 3) % 10) to P },
+            tall = 250)
+        settle(); shot("check-figure-extras")
+        page.value = rows(
+            (0..6).map { base.copy(buddy = it, effect = it, shirt = it, hair = it, hairColor = it % 5, extra = if (it == 4) 3 else 0) to P },
+            listOf(P, P.copy(shrug = 1f), P.copy(wave = 1f, swing = 1f, smile = 1f), P.copy(wave = 1f, swing = -1f, smile = 1f), P.copy(tilt = 1f), P.copy(sleep = 0.55f), P.copy(sleep = 1f), P.copy(energy = 0.1f)).map { base.copy(extra = 3, outfit = 2) to it },
+            tall = 250)
+        settle(); shot("check-figure-buddies-poses")
+        page.value = {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
+                for (r in listOf(
+                    (0..3).map { base.copy(eyes = it, eyeColor = listOf(1, 2, 0, 5)[it]) } + (0..3).map { base.copy(brows = it, nose = it, skin = it + 3) },
+                    (0..4).map { base.copy(mouth = it, hair = it) } + (0..2).map { base.copy(shape = it + 1, skin = it * 2) },
+                    (1..4).map { base.copy(beard = it, hairColor = listOf(1, 2, 5, 0)[it - 1], hair = it - 1) } + listOf(4, 6, 16, 8).map { base.copy(extra = it, extraColor = it % 7) },
+                    (1..6).map { base.copy(backdrop = it, buddy = it, extra = 3) } + listOf(base.copy(effect = 6), base.copy(freckles = true, skin = 0, hair = 2, hairColor = 5, extra = 13, extraColor = 7)),
+                )) androidx.compose.foundation.layout.Row { r.forEach { com.nerfherder.walkthor.ui.AvatarFace(it, 112.dp, androidx.compose.ui.Modifier.padding(4.dp), ring = true) } }
+            }
+        }
+        settle(); shot("check-figure-faces")
     }
 
     /** Everything your avatar does standing up, side by side, in a few outfits. */

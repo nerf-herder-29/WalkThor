@@ -50,7 +50,7 @@ internal val TOP_LINE = 98.dp
 /** How tall your avatar's picture is, standing on it (it stands a little shorter than that). */
 private val STANDS = 99.dp
 /** Where its soles are, down its picture. */
-private const val SOLES = 0.9625f
+private const val SOLES = 0.967f
 
 /** What your avatar's doing, on top of breathing, blinking and looking where you go (see LiveAvatar). */
 class AvatarActs {
