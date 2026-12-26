@@ -36,6 +36,9 @@ internal object Backdrop {
 /** How much of the art shows behind your games on the bottom screen: a hint of it, so it doesn't colour everything. */
 internal const val BACKDROP_ART = 0.20f
 
+/** Over a picture that's this screen's own: it shows between the two fine rules, black above the header's and by the name. */
+private val BETWEEN_RULES = Brush.verticalGradient(0.10f to Color.Black, 0.5f to Color.Black.copy(alpha = 0.12f), 0.66f to Color.Black.copy(alpha = 0.12f), 0.92f to Color.Black)
+
 /**
  * The bottom screen's picture ([picture] null: none): the game's art, as one with the top
  * screen's (see ArtLayer), fading from one game's to the next.
@@ -49,7 +52,7 @@ internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
                 p, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = BACKDROP_ART },
             )
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f), 0.5f to Color.Black.copy(alpha = 0.10f), 0.92f to Color.Black)))
+            Box(Modifier.fillMaxSize().background(BETWEEN_RULES))
         } else if (p != null) Box(Modifier.fillMaxSize()) {
             // Black where the name is.
             var whole by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
@@ -61,7 +64,7 @@ internal fun BackdropPicture(picture: Any?, tilt: Tilt? = null) {
                 Modifier.fillMaxSize().background(
                     // (Running on from the top screen, it isn't dark where the two meet.)
                     if (whole) Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.16f), 0.5f to Color.Black.copy(alpha = 0.10f), 0.92f to Color.Black)
-                    else Brush.verticalGradient(0.10f to Color.Black, 0.5f to Color.Black.copy(alpha = 0.12f), 0.66f to Color.Black.copy(alpha = 0.12f), 0.92f to Color.Black),
+                    else BETWEEN_RULES,
                 ),
             )
         }

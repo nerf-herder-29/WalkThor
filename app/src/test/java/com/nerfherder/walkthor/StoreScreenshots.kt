@@ -2380,6 +2380,22 @@ class StoreScreenshots {
         com.nerfherder.walkthor.ui.AppWall.release()
     }
 
+    /** The same picture as a game's (wide) art and as the wall: just as bright all the way down. */
+    @Test
+    @Config(qualifiers = "w540dp-h470dp-land-xhdpi")
+    fun wallAsFaintAsArt() {
+        val white = android.graphics.Bitmap.createBitmap(1440, 600, android.graphics.Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE) }
+        val f = java.io.File(app.cacheDir, "white.png").also { o -> o.outputStream().use { white.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        val art = android.net.Uri.fromFile(f); preload(art)
+        val shown = androidx.compose.runtime.mutableStateOf<Any?>(art)
+        content { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) { com.nerfherder.walkthor.ui.BackdropPicture(shown.value) } }
+        settle(); settle()
+        shot("check-backdrop-game")
+        shown.value = white.asImageBitmap()
+        settle(); settle()
+        shot("check-backdrop-apps")
+    }
+
     /** Swiping an app up or down on the bottom screen: it follows, then goes, over the wall lit up. */
     @Test
     @Config(qualifiers = "w540dp-h470dp-land-xhdpi")
