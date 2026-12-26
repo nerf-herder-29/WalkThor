@@ -943,10 +943,11 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: 
         val shirt = Color(Avatars.SHIRTS[a.shirt])
         val sk = Color(Avatars.SKIN[a.skin])
         val tux = a.outfit == 6
-        val top = if (tux) Color(0xFF1C1C22) else shirt
-        val sleeve = when (a.outfit) { 5 -> Color(0xFFF1E9D8); 6 -> Color(0xFF1C1C22); else -> shirt }
-        val pants = when (a.outfit) { 6 -> Color(0xFF15151A); 4 -> Color(0xFF3B5B8C); else -> Color(0xFF34405E) }
-        val shoes = if (tux) Color(0xFF111114) else Color(0xFFF4F1EA)
+        val top = if (tux) (if (onPanel) Color(0xFF1C1C22) else Color(0xFF34343E)) else shirt
+        val sleeve = when (a.outfit) { 5 -> Color(0xFFF1E9D8); 6 -> if (onPanel) Color(0xFF1C1C22) else Color(0xFF34343E); else -> shirt }
+        // (On its own, against the dark: a tux a little less black, so it doesn't vanish.)
+        val pants = when (a.outfit) { 6 -> if (onPanel) Color(0xFF15151A) else Color(0xFF3A3A46); 4 -> Color(0xFF3B5B8C); else -> Color(0xFF34405E) }
+        val shoes = if (tux) (if (onPanel) Color(0xFF111114) else Color(0xFF4A4A56)) else Color(0xFFF4F1EA)
         withTransform({ translate(0f, pose.bob) }) {
             // Legs and trainers.
             val legs = Brush.verticalGradient(listOf(pants.shade(0.15f), pants.shade(-0.4f)), startY = 290f, endY = 370f)
@@ -954,7 +955,7 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: 
             drawLine(legs, Offset(112f, 292f), Offset(113f, 364f), 22f, cap = StrokeCap.Round)
             for (x in listOf(84f, 116f)) {
                 drawOval(Brush.verticalGradient(listOf(shoes, shoes.shade(-0.15f)), startY = 368f, endY = 386f), Offset(x - 17f, 367f), Size(34f, 18f))
-                drawRoundRect(if (tux) Color(0xFF2A2A30) else Color(0xFFC9C3B8), Offset(x - 17f, 380f), Size(34f, 5f), androidx.compose.ui.geometry.CornerRadius(2.5f))
+                drawRoundRect(if (tux) (if (onPanel) Color(0xFF2A2A30) else Color(0xFF5A5A66)) else Color(0xFFC9C3B8), Offset(x - 17f, 380f), Size(34f, 5f), androidx.compose.ui.geometry.CornerRadius(2.5f))
                 if (!tux) drawLine(bg.shade(0.15f), Offset(x - 12f, 375f), Offset(x - 2f, 375f), 2.5f)
             }
             // The body, in its shirt (or outfit).
@@ -975,8 +976,8 @@ private fun DrawScope.drawBody(a: Avatar, bg: Color, pose: AvatarPose, onPanel: 
                 val up = if (d > 0f) wave else 0f
                 // From the shoulder, by the elbow, to the hand (from the middle, for either side).
                 val sx = 38f; val sy = 190f - 5f * shrug - 2f * up
-                val ex = mix(mix(56f, 66f, shrug), 80f, up); val ey = mix(mix(234f, 266f, shrug), 214f, up)
-                val hx = mix(mix(52f, 80f, shrug), 76f + 9f * pose.swing, up); val hy = mix(mix(276f - b, 226f, shrug), 142f + 3f * kotlin.math.abs(pose.swing), up)
+                val ex = mix(mix(56f, 66f, shrug), 86f, up); val ey = mix(mix(234f, 266f, shrug), 214f, up)
+                val hx = mix(mix(52f, 80f, shrug), 86f + 8f * pose.swing, up); val hy = mix(mix(276f - b, 226f, shrug), 142f + 3f * kotlin.math.abs(pose.swing), up)
                 drawPath(path { moveTo(100f + d * sx, sy); quadraticBezierTo(100f + d * ex, ey, 100f + d * hx, hy) }, arm, style = Stroke(20f, cap = StrokeCap.Round))
                 if (a.outfit == 3) (1f - maxOf(up, shrug) * 2f).let { if (it > 0f) drawLine(Color.White.copy(alpha = 0.85f * it), Offset(100f + d * 49f - 10f, 214f), Offset(100f + d * 49f + 10f, 214f), 4f) }
                 // The hand, just past the cuff.

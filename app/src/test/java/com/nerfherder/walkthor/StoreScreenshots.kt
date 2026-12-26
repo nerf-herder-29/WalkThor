@@ -2426,11 +2426,11 @@ class StoreScreenshots {
         content { com.nerfherder.walkthor.ui.TopSpotlight(now.value) }
         step(1500); shot("check-avatar-stands-1")
         now.value = spot.copy(rom = spot.rom.copy(file = "never.iso", title = "Copper Tide"), playTime = null, lastPlayed = null)
-        step(1700); shot("check-avatar-stands-2")
+        step(960); shot("check-avatar-stands-2")
         now.value = spot.copy(favorite = true)
-        step(1900); shot("check-avatar-stands-3")
+        step(1060); shot("check-avatar-stands-3")
         com.nerfherder.walkthor.ui.Lights.cameBack()
-        step(1500); shot("check-avatar-stands-4")
+        step(840); shot("check-avatar-stands-4")
         compose.mainClock.autoAdvance = true
         com.nerfherder.walkthor.ui.Lights.backAt.value = 0L
         com.nerfherder.walkthor.ui.Frontend.setTopMotion(app, false)
